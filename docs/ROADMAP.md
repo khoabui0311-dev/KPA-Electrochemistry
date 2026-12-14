@@ -15,6 +15,6 @@
 
 Alpha after WP1; pilot after WP3–4; V1 only after WP8 with validated subset. Each gate requires independent known-answer tests, real instrument fixtures where applicable, edge cases and owner approval. Do not treat number of passing tests as evidence of scientific validity alone.
 
-Use pinned Library catalogue for source references. For WP1, SP01–08 (import/workbook/workspace), SP09–21 (graph interaction and formatting), SP24–25 (results and formula UI), SP29–32 (publication). SP26 formula evaluator and SP35 electrochemistry are HOLD; redesign/validate rather than copying. Thuan reference excerpts are now publicly archived with publication permission, but remain unavailable for production reuse until full original source, scope of reuse rights and independent validation are confirmed.
+Use pinned Library catalogue for source references. For WP1, SP01–08 (import/workbook/workspace), SP09–21 (graph interaction and formatting), SP24–25 (results and formula UI), SP29–32 (publication). SP26 formula evaluator and SP35 electrochemistry are HOLD; redesign/validate rather than copying. Both Thuan original HTML files are now archived with verified byte identity and publication permission. Source availability is resolved; scope of production reuse rights and independent validation remain mandatory gates.
 
 No calendar commitment or scheduled work; product owner chooses implementation order after UX approval.

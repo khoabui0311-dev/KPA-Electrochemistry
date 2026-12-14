@@ -1,17 +1,18 @@
 {
   "repository": "khoabui0311-dev/Library",
-  "commit": "18ede47e6a557e09c368d1ff0c0e304afa77ad10",
+  "commit": "cf4f78d5db93fa5c128222713a4033f3408e0b4f",
   "upstream": {
     "repository": "lephong2810/SciPlotStudio",
     "commit": "cde89d0d2f2ee3c50e449568f6ef6c90f54ad1ba"
   },
   "status": "planning-only",
-  "restricted_source": "Public reference publication authorized by project owner 2026-12-14; partial extracts only, full original bytes and production reuse/validation pending.",
+  "restricted_source": "Public reference publication authorized by project owner 2026-12-14; both full original HTML files archived with verified blob hashes. Production reuse rights and validation remain pending.",
   "thuan_reference": {
     "path": "sources/thuan-electrochemistry/SOURCE.json",
-    "status": "PARTIAL_EXCERPTS",
-    "excerpt_count": 10,
+    "status": "FULL_ORIGINALS_ARCHIVED",
+    "original_count": 2,
     "source_groups": 25,
+    "module_index": "sources/thuan-electrochemistry/MODULE_INDEX.json",
     "production_ready": false
   }
 }
