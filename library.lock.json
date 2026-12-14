@@ -1,0 +1,10 @@
+{
+  "repository": "khoabui0311-dev/Library",
+  "commit": "f2d609dfac15e8608f8cc8824b0844606a550ef3",
+  "upstream": {
+    "repository": "lephong2810/SciPlotStudio",
+    "commit": "cde89d0d2f2ee3c50e449568f6ef6c90f54ad1ba"
+  },
+  "status": "planning-only",
+  "restricted_source": "not published; permission and original source required"
+}

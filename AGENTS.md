@@ -1,0 +1,7 @@
+# Agent instructions
+
+Before any implementation, read docs/PRODUCT_DESIGN.md, docs/ROADMAP.md and library.lock.json. Use the exact Library commit recorded there. Read Library/AGENTS.md and MANIFEST.json. Search with `python tools/find_tool.py "graph-interaction"` or `python tools/find_tool.py --id SP11` in the Library checkout.
+
+Record tool IDs, upstream commit, source path, dependencies, license, adaptation and independent acceptance tests in each task. ARCHIVED/HOLD is not production-ready. Never copy a complete reference app into this application. Keep raw data immutable, separate semantic and cosmetic settings, and expose warnings rather than silently guessing or falling back.
+
+No public redistribution of restricted source, private experimental data, or collaborator code with unknown rights. Do not start implementation without authorized work package and approved predecessor gate. Use one implementer and an independent reviewer; no automatic scheduled workers. Do not modify VitriFit or PolyLab from this repository.
