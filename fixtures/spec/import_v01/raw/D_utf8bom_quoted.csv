@@ -1,0 +1,5 @@
+﻿f/Hz,Re/Ohm,Im/Ohm,Note
+100,5,-2,"échantillon, A"
+10,50,-40,"line 1
+line 2"
+10,51,-39,"quoted ""value"""
