@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EIS Studio — KPA Electrochemistry</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.mjs"></script></head>
+<body>
+<header class="app-header"><div class="brand"><div class="brand-mark" aria-hidden="true">∿</div><div><h1>EIS Studio</h1><p>KPA Electrochemistry</p></div></div><div class="mode"><span class="dot"></span> Local · synthetic preview</div></header>
+<div class="toolbar" aria-label="Workspace actions"><button class="primary" id="load">Load sample</button><button id="import" disabled>Import</button><button id="plot" disabled>Plot preview</button><button disabled title="Fitting not integrated">Analyze</button><button disabled title="Export not integrated">Export</button></div>
+<div class="layout"><aside class="sidebar" aria-label="Datasets"><h2>Datasets</h2><p class="muted">Quick analysis</p><div id="datasets"><p class="muted">Load the synthetic sample to begin.</p></div><div class="sidebar-note"><strong>Read-only sample</strong><p>Real file import and project saving are not connected in this architecture spike.</p></div></aside>
+<main><div class="main-head"><div><p class="eyebrow">WORKSPACE</p><h2 id="dataset-name">Quick analysis</h2></div><span class="sample-tag" id="sample-tag" hidden>Synthetic fixture</span></div>
+<nav class="tabs" aria-label="Workspace views"><button data-tab="workbook" aria-current="page">Workbook</button><button data-tab="graph">Graph</button><button data-tab="analysis">Analysis</button><button data-tab="results">Results</button></nav>
+<div id="notice" role="status" aria-live="polite">Load the sample to inspect the local workbook.</div>
+<section id="panel" aria-label="Active workspace view"><div class="empty"><h3>No sample loaded</h3><p>Inspect a known synthetic EIS spectrum without importing experimental data.</p></div></section>
+</main></div><footer><span id="status">Local architecture spike · no production analysis</span><span>WP EIS-01A</span></footer>
+</body></html>
