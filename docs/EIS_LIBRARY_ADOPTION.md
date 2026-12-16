@@ -1,0 +1,113 @@
+# EIS-00B — Library adoption and dependency handoff v0.1
+Date 2026-12-16. **SUBMITTED planning candidate. No transfer or production approval.** Application task [#3](https://github.com/khoabui0311-dev/KPA-Electrochemistry/issues/3), relating to [#2](https://github.com/khoabui0311-dev/KPA-Electrochemistry/issues/2) and draft PR #1. All source review is read-only. Source ownership and independent review remain mandatory; no source-archive publication, code, lock, Library, scheduling or release changes.
+
+## 1. Exact baseline and inspection evidence
+- App main `d4013f8b02e27d79cde56585630f192656fcebf6`, prior draft head `3e320252cc0cd83b0c914e3efc93f515a737d578`. App's planning-only Library lock stays `410f68e791bea28d96216ee78a6b49b190507093`.
+- Library research baseline `35ff213f7d7b2909668317ab40aca596c0c3831c`, tree `301f9bd042e767bcd48f6a574c7cf86939998c03`. MANIFEST blob `b4b00c9f5cf658ec222cbc8c6d67552a9466455a`, recipes/INDEX.json `04f52e7a48e344991529398645bd8fca78bd1277`, tools/get_component.py `70006eca489cd7eb7f6ee7e91181823e7ccafa47`. Main unchanged at preflight. release_ready=false; 34 component IDs overall, none READY.
+- Recomputed union of `scientific-workspace` (28 IDs) and `publication-bundle` (3 IDs) using resolver's explicit path union logic: **31 IDs, 110 distinct listed files, all 110 paths present** in exact recursive GitHub tree (310 records, not truncated). 3 EXTRACTED and 28 TESTED IDs in this union; not a runtime dependency lock and not approved for transfer.
+- Retrieved exact contents through authenticated GitHub connector, compared reported blob SHA to same pinned tree: **33/33 runtime/demo paths, 28/28 distinct source-record files, 36/36 listed Python/JS test paths matched**. Inspected Python imports, ESM imports, static asset routing, test helper imports and source evidence records. No native exact checkout, package install, tests or browser run in this review. A connector blob comparison is not execution or a local rehash.
+- Among 217 occurrences of repository-local recorded historical blob references inspected (excluding one external upstream path), 39 refer to earlier blobs across 17 distinct paths, including `figure_document.py`, `workspace.py`, `overlay.mjs`, `transactions.py`, `result_graph.py`, `analysis_workspace.py`, `project_store.py` and example UI/tests. This is expected evolution, **not a defect verdict**, and is precisely why historical per-component test counts cannot qualify today's combined checkout. Retain the old evidence and rerun current combined suite.
+- Concrete qualification-closure gap: the recipe includes `tests/test_shared_graph.py`, whose direct import `from test_studio_canonical import ...` requires `tests/test_studio_canonical.py`, which is not listed. That helper imports `examples/figure_studio.py` and reads `figure_studio.mjs/html`, also absent. All four exist in exact Library tree (see appendix). Therefore retrieving the 110-file recipe alone does not close even that known test dependency. Prefer full exact checkout for qualification; if PM decides to amend recipe, add explicit helper/assets with regression on the resolver; do not silently relabel a subset as full checkout.
+- Current Library roadmap LIB-S02, LIB-Q01 and LIB-T01 remain BLOCKED. #12 S02-PREP has submitted analytical/static method contract only. #9 is claimed by a manual CORE session for restricted frozen-result corrections; #10 open. These are upstream PM-owned; this application does not change or duplicate them, nor depend on unmerged heads. No new schedule.
+
+## 2. Staged adoption — choose the minimum coherent layer, not all code
+Use existing approved component retrieval and interfaces, not an app-local copy of the complete reference applications. Proposed versioned transfer bundles are **scope suggestions**, not a second registry; canonical IDs/paths remain in Library MANIFEST and recipes. All require a separate exact accepted consumer pin, source/license/dependency closure, owner approval, and independent acceptance; no direct copy from current main. A restricted pilot may expose fewer methods than imported internal dependency code, but only where independently qualified and rights authorize its transfer.
+
+| Batch / app gate | Components and implementation role | Actual dependency / limitation | Transfer prerequisite |
+|---|---|---|---|
+| A — 01A/01B.1: numeric intake | KPA-NUMERIC-01 (`core.py` parser only for intake), WB-SNAPSHOT-01 (`workbook.py`), WB-IMPORT-01 (`table_import.py`) | table_import imports core and workbook; core imports NumPy; conditional openpyxl for XLSX. Import accepts explicit bytes/encoding/header/columns, rejects ragged CSV and invalid mapped cells, not a row-quarantine preview, locale/role detector or instrument importer. Workbook numeric-only snapshot strict schema, separate immutable raw archive/metadata receipt needed. | independent focused parser/snapshot tests, applicable source rights, exact approval; general EIS methods are not implicitly accepted by using parser |
+| B — 02A/02B: linked graphs and interactions | WB-GRAPH-01, GI-RENDER-01, GI-DOC-DEMO-01, GI-GEOMETRY-01, GI-PICK-01, GI-DOM-01, GI-TRANSACTION-01, GI-SCHEDULER-01, GI-VIEWPORT-01, GI-RANGE-01, GI-FORMAT-01, GI-TEMPLATE-01, GI-WORKSPACE-01, GI-WORKSPACE-VIEWS-01; include analysis_selection.py | Python graph document -> render_bridge -> Matplotlib/Pillow; workspace -> template registry/transactions/analysis_selection; JS geometry -> overlay/range/viewport and scheduler -> workspace views. Existing document single-panel, fixed preview canvas, linear/log axes, no equal-aspect guarantee; workbook binding identity transforms only and one book, at least two rows. EIS transformed quantities, multiple spectra, one-point inspection and frequency receipts need explicit adapter/approved shared extension. | direct actual browser graph edits, exact row/identity and masks; current Library corrections reviewed where relevant; native HTTP on intended environments |
+| C — 01C/03C/05A: workspace/result/persistence | ANA-WORKSPACE-01, ANA-RESULT-GRAPH-01, ANA-PROJECT-STORE-01, GI-WORKSPACE-STORE-01, ANA-PROJECT-UI-01, ANA-WORKBOOK-UI-01, ANA-DUAL-IMPORT-01, GI-WORKSPACE-APP-01 | AnalysisWorkspace imports OLS and peak_area: ANA-OLS-01 and ANA-PEAK-AREA-01/ANA-PEAK-WORKSPACE-01 are implementation dependencies in existing combined workspace, not EIS features to expose. Result adapter VIEWS recognizes only OLS/peak-area; new EIS method contract needed; do not route EIS into OLS. ProjectStore imports current controller and graph/workspace store; no raw bytes, assumes one serialized writer, max64 MiB/256 graphs, no full migration/backup/security audit. Example UI and HTTPServer are starting seam/demo, not production shell. | accepted result semantic corrections (#9/#10 as applicable), independent fit/receipt and restore tests (no solver replay), versioning and approved app wrapper, raw archive and migration limits |
+| D — 01B.3/.4: instrument layer | SP01–08 (Phong MIT design/reference); TH-REF-V3 IMP-03/04/05/06 and EIS-01 (Instr, Mpr, XLSXIO, Memb) | EIS-specific header/role/module metadata grouped through common intake; no separate duplicated generic parser. MPT first; MPR requires file-format/unknown-layout review and paired private fixture parity. Reference modules remain HOLD for production reuse, not runtime deps of A/B/C. | rights or independently written approved adapter based on reviewed requirements; all I01–I11 as applicable; no binary success with guessed widths or silently omitted modules |
+| E — 03A–04C: scientific service | KPA-NUMERIC-01 selected independent rc_impedance/conductivity methods; EIS-01/02/03 and COND-01/02/03 as reference only | only ideal Rs+(R||C) analytic forward, explicit geometry and covariance sum; no qualified generic circuit grammar/solver, complex fit, resistance extraction or EIS result adapter. New scientific methods remain canonical SCI responsibility/owner-approved extension; use next 00C contract. | LIB-S02 explicit scope/independent oracles plus new fit tests, method version/context and warnings; no adoption of raw reference solver without rights |
+| F — 02C/05B: publication | existing shared graph document and LIB-C02-A artist-builder/export candidate; PUB-CORE/PREFLIGHT/BUNDLE-01 may be reference/auxiliary only | PUB-BUNDLE standalone flat CSV and single x/y, separate renderer, not integrated frozen analysis document; do not create an alternate renderer or export path. C02-A candidate and subsequent accepted composition gates required. | one shared artist path for preview/export; resolved semantic corrections and exact/native qualification; intended dimensions and reproducible frozen source/result IDs |
+
+Use gate order: A then B then C as needed, with D scoped by import contract and E dependent on scientific gate. F later. A/B infrastructure need not expose CV/peak/other scientific workflows. Before 01A, choose platform via usability and packaging spike rather than importing another framework. Recommended first prototype shell based on existing local browser/Python architecture, Windows Python 3.12 feasibility to be tested; current external package versions are merely historic Linux/Python 3.13 observations. SQLite or React adoption is not required in the first spike and remains a product choice; no new dependencies accepted here.
+
+## 3. Concrete integration gaps and requested owner routes
+| ID | Static finding | Scope and owner action (proposed, not assigned) |
+|---|---|---|
+| G01 | WB-IMPORT-01 cannot preserve an invalid mapped token and still import valid rows; parser rejects ragged tables, no whitespace delimiter or suggestions. | CORE contract review of raw record dispositions, quarantining vs whole-file error and preview. Add source+receipt+row reasons compatibly (I01–I03); no new generic parser. |
+| G02 | WB-SNAPSHOT-01 strict numeric schema and ordered IDs; raw bytes not archived, no instrument metadata or row-level reason field. | App-specific immutable raw archive and instrument metadata envelope, with source hash and revision cross-check; coordinate generic schema evolution only through CORE. No second dataset registry. |
+| G03 | Identity-only binding, fixed single-panel renderer and minimum two rows; no registered transformed roles or equal-aspect Nyquist. Multiple spectra need approved dataset binding design. | CORE/SCI contract: explicit source row identity, transform metadata for -Im, magnitude, phase; same graph doc for ordinary/analysis/export. One-point spectrum inspectable even if graph method refuses; no fake point or inferred value. Preserve all points and units. |
+| G04 | GI-RANGE-01/analysis_selection.py selects by graph X plus optional row scope; Nyquist X is ReZ not f. | EIS adapter uses Bode f-axis or reviewed numeric frequency interval and validates both Re and Im (same row); no Nyquist real-axis range masquerading as frequency. Cross-view row link. No implicit fit, style/zoom never mutates selection. |
+| G05 | ANA-RESULT-GRAPH-01 has method-specific OLS and peak schemas only; #9 active independent semantic correction task, no EIS result registry entry. | SCI 00C method/result contract then PM-authorized canonical extension and independent tests. Use same graph editor/renderer, fit revision and receipt, both residual components, nonconvergence and identifiability; do not reuse linear fit for impedance. |
+| G06 | ProjectStore raw archives external, version-specific private fields, limits and no persistent undo. | App prototype persists original bytes keyed by digest plus lineage-aware metadata and existing store; verify atomic save/reopen, stale results and compatibility; no forced database migration. |
+| G07 | Recipe lacks test helper/studio assets and historic evidence spans earlier blobs; no native browser HTTP or target Python 3.12/Windows proof. | Report to Library PM as qualification handoff; use all authoritative checked-out source, repeat full regression in approved environment; never waive isolation. |
+| G08 | Thuan publication permission is not blanket code reuse; `Mpr.parse` can accept first module, infer unknown widths. | Scope permission from rights holders or independently written adapter under reviewed contract. Use representative EC-Lab .mpt first, .mpr separately paired with verified text export; fail closed on unsupported layouts. |
+| G09 | PUB-BUNDLE is independent flat-data export; library's owner explicitly requires same graph system. | Only accepted shared artist/export path for scientific results; use publication bundle utilities selectively after parity/rights, no parallel renderer. |
+
+## 4. Rights and transfer gate
+Read-only source policy `licenses/README.md` blob `9fca10fd63be19b0aa69bb9193d905744cc080be`: SciPlotStudio upstream MIT + third-party notices; adapted geometry retains upstream attribution/MIT; new KPA contribution licensing to be confirmed by owner; no blanket repository license (no root LICENSE observed at exact tree). Both Library and application have public repository visibility per repository metadata: public read access is not permission to redistribute all contents. Owner's reuse strategy is product intent, not blanket copyright license. For a transfer candidate identify each path's rights holder, originating evidence/license and dependencies; owner records exact KPA-owned scope and permission to put that subset into the public app repository. No third-party or collaborator rights assumed, no private experiments, binaries or fonts redistributed.
+- **Phong:** retain upstream MIT notices and separate third-party notices; no wholesale copy. Verify adapted code provenance/dependency terms on exact candidate.
+- **Thuan:** reference-only; authorized archival publication does not certify reuse/distribution. No copying into app absent explicit rights; source group and known limitations guide independent contract/benchmarks. Do not equate public with MIT.
+- **KPA independent components:** owner permission scope for transfer and formal licensing remains a decision tracked separately; until explicit grant covering specific paths and public app destination, hold code transfer. No license file written here.
+- **Runtime:** observed third-party imports NumPy, SciPy, Matplotlib, Pillow, openpyxl; test tooling pytest, Playwright, Chromium, Node.js. Audit exact versions, transitive runtime and packaging distribution terms/notices/SBOM before release. No claim Python 3.12 or Windows is tested; historical environment 3.13.5 and dependencies from prior runs only.
+
+Transfer acceptance sequence: (1) approved construction and exact candidate identity (commit/tree/source blob); (2) canonical resolver/inventory + manually expanded closure and notices; (3) independent unit/method/actual browser tests on exact checkout; (4) scoped consumer fixture tests on exact approved app branch; (5) owner approval, record exact public code/rights subset and update `library.lock.json` in a separately authorized PR only. Record independently accepted limits and excluded methods. Blank or missing gate blocks transfer, not planning work.
+
+## 5. Reproducible qualification runbook — not executed in this task
+On an authorized environment with exact native checkout, never disable TLS or authentication controls. Use the actual accepted candidate SHA rather than this planning baseline if it advances. Validate the candidate tree first; run from Library root (Python 3.12 target + Linux/Windows as applicable).
+```sh
+git rev-parse HEAD
+git rev-parse HEAD^{tree}
+python tools/get_component.py --id WB-IMPORT-01 --verify
+python tools/get_component.py --id KPA-NUMERIC-01 --verify
+python tools/get_component.py --recipe scientific-workspace --verify
+python tools/get_component.py --recipe publication-bundle --verify
+python -m pytest -q tests/test_get_component.py
+python -m pytest -q tests/test_electrochemistry_core.py tests/test_import_fit.py tests/test_workbook_bridge.py
+python -m pytest -q tests/test_analysis_selection.py tests/test_shared_graph.py tests/test_studio_canonical.py tests/test_render_bridge.py
+node --check examples/workspace-app.mjs
+python -m pytest -q tests/test_dual_axis_import.py tests/test_analysis_workspace.py tests/test_project_store.py
+python -m pytest -q tests/test_result_graph.py tests/test_peak_workspace.py tests/test_workspace_app.py tests/test_workspace_app_browser.py tests/test_checkpoint_app.py
+```
+Check test filenames against exact candidate; use actual file(s) listed in manifest, not guessed aliases. Execute complete authoritative test commands and full suite under PM scope; example snippet is an ordered starting plan, and any newly accepted correction tests must be included. Run actual local browser using native HTTP navigation to show import, linked plots, direct editing, explicit selection and reopen. A browser injected test harness is useful but not native transport. Run test cases I01–I11 and EIS-specific scientific known-answer suite; support only verified instrument/layouts. EIS app has no implementation yet, so consumer integration commands must be defined in 01A branch/issue before writing. Outputs: exact git identity; dependency versions and rights; command/logs, expected/actual, pass/fail/skip, screenshots/physical export verification; no report of green on incomplete execution.
+
+## 6. Candidate source-path appendix
+Reference snapshot only, not a lockfile; omit demo/reference-only code from runtime distribution unless separately scoped. The full 110-file inventory is reproducible with canonical resolver and recipes; the following runtime/demo paths were retrieved and compared by exact blob identity (33 paths).
+| Path | Git blob at research baseline | Canonical component(s) |
+|---|---|---|
+| `components/graph-interaction/geometry.mjs` | `7fa05549c6aca5bfa5736b3f2e5a07bf61e8914e` | GI-GEOMETRY-01 |
+| `components/graph-interaction/curve-picking.mjs` | `473d0933b849677f140e3fabd9813f15cca02f62` | GI-PICK-01 |
+| `components/publication/publication.py` | `4745fb83234483bcacfe9279994acbfde0911776` | PUB-CORE-01 |
+| `components/electrochemistry/core.py` | `76cef8994ccde2a466790bb08d866843e661e162` | KPA-NUMERIC-01 |
+| `components/publication/journal_preflight.py` | `b2e8215d7fc94df7ac0774135dc34388f2f50000` | PUB-PREFLIGHT-01 |
+| `components/publication/figure_bundle.py` | `8f76bc0e02504373d5df1bad457741e89805d7e8` | PUB-BUNDLE-01 |
+| `components/graph-interaction/render_bridge.py` | `665035d15a115a46b9cf48fd6c756f0a498cb966` | GI-RENDER-01 |
+| `components/graph-interaction/figure_document.py` | `aee0cdf1254f1e170de9b5799fe9010d90615daf` | GI-DOC-DEMO-01 |
+| `components/graph-interaction/overlay.mjs` | `93e54cae0adf6c9481757301e2a0fefbb0fb1f07` | GI-DOM-01 |
+| `components/graph-interaction/transactions.py` | `ff19b0ecd2b2d66c2b3d40fed2c9953004f016e8` | GI-TRANSACTION-01 |
+| `components/graph-interaction/render-scheduler.mjs` | `3a3b4f59c9a755367d16397e60ebba7fa8cb1af6` | GI-SCHEDULER-01 |
+| `components/graph-interaction/viewport.mjs` | `055490f173c92bf1ae2e15d17c0dbd53e7fd881c` | GI-VIEWPORT-01 |
+| `components/graph-interaction/range-tool.mjs` | `bd43882ac986e2de9c4b3bed2365863aa7bb4ed4` | GI-RANGE-01 |
+| `components/graph-interaction/format_transfer.py` | `93fbded20540b5ea44c471789bc598e30ed069af` | GI-FORMAT-01 |
+| `components/graph-interaction/template_registry.py` | `9e87bc54f6e3f2a31bb4770427b88e07050f6fa2` | GI-TEMPLATE-01 |
+| `components/workbook/workbook.py` | `91b6e99015ecf8a2af470789b13761ebefb3b7c0` | WB-SNAPSHOT-01 |
+| `components/workbook/analysis_bridge.py` | `9d1ac897de2d5a6c9bd04911607a1f96cb53d012` | WB-GRAPH-01 |
+| `components/graph-interaction/workspace.py` | `d5f8b251d3e798998eb8c633da86b8c4ce889fb5` | GI-WORKSPACE-01 |
+| `components/workbook/table_import.py` | `d2d7f252cb30a3e2eb418625d9bb266e50497141` | WB-IMPORT-01 |
+| `components/workbook/linear_fit.py` | `0ec8c5fbb6aa84035b8ef770b7a20061d71e917d` | ANA-OLS-01 |
+| `components/workbook/result_graph.py` | `afe04142b6eecba698c1a360ad47a89c9e84b230` | ANA-RESULT-GRAPH-01 |
+| `components/graph-interaction/workspace-views.mjs` | `37e3590cc1f56e577b1e8d3d1637809edba1673a` | GI-WORKSPACE-VIEWS-01 |
+| `examples/workspace_app.py` | `aa247cfde3e5d0e134762074187e3b7f526a708c` | GI-WORKSPACE-APP-01, ANA-PROJECT-UI-01 |
+| `components/graph-interaction/workspace_store.py` | `aba0bbbaaf3ffa8c13e17ec4223ee0ab88d223fb` | GI-WORKSPACE-STORE-01 |
+| `components/workbook/analysis_workspace.py` | `801fb0a085a4e7af3b244e44d1e20b2d86d617e0` | ANA-WORKSPACE-01, ANA-PEAK-WORKSPACE-01 |
+| `components/workbook/project_store.py` | `08ed70ec11499f9a2846835223bdcda65228e041` | ANA-PROJECT-STORE-01 |
+| `examples/analysis-ui.mjs` | `45948fe8e8eced90b07f4accdaabe45ce689119c` | ANA-WORKBOOK-UI-01, ANA-DUAL-IMPORT-01 |
+| `components/workbook/peak_area.py` | `b4d10333703b040fb8fc1d1b6d1a4629d5601fc5` | ANA-PEAK-AREA-01 |
+| `components/graph-interaction/analysis_selection.py` | `42f068e58065cc2229885fee360afa25c0126c98` | recipe asset |
+| `examples/workspace_app.html` | `1f85a1c8ddc9d7922630d128c41294cd241a6689` | recipe asset |
+| `examples/workspace-app.mjs` | `119e26aac1579b2d75210e40d68e829a6e57fa2f` | recipe asset |
+| `examples/figure_demo.py` | `9137f047d785acfcba360ef3c7ae52971732d27d` | recipe asset |
+| `examples/figure_demo.html` | `355e4fd1d6dfc1733146026e4d623fe03b777ae6` | recipe asset |
+Known additional qualification paths absent from the combined recipe list; helper was read directly, studio assets located in exact tree (no runtime execution):
+| Path | Git blob |
+|---|---|
+| `tests/test_studio_canonical.py` | `7ae94ced5840b661b44f83e75bbc96a7b3da526b` |
+| `examples/figure_studio.py` | `bcd50c0bc2c26492559f9a2147862d835ffd7059` |
+| `examples/figure_studio.html` | `168c5bc600abe4f7cf1edd59bf9750ed32e19865` |
+| `examples/figure_studio.mjs` | `e2df30c02d8e5a732b1e5dd61b82e89291552d03` |
+
+## 7. Immediate handover
+EIS-00B planning submission to #3. Do not activate construction before predecessor/transfer gates. Ask Library PM to assess G01–G09 and recipe closure as part of existing scope; no competing CORE or SCI claims, no new Library issue created or changes by app agent. Next EIS-00C: method-specific scientific contract (canonical impedance, Nyquist/Bode and precise simple R/C series-parallel modeling and complex fit, explicit resistance/geometry, residual/uncertainty/identifiability and invalid-input criteria), building on existing #12 SCI analytical evidence rather than rewriting the solver. Prioritize user-visible first vertical slice as soon as a scoped accepted A/B transfer can be authorized. Current planning findings are precise enough to prepare this handoff, but not permission to copy code.
