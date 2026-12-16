@@ -1,0 +1,7 @@
+Frequency (kHz);Re(Z) (ohm);-Im(Z) (ohm);Cycle;Comment
+1,0;5,0;2,0;1;first
+0,1;55,0;50,0;1;second
+0,1;55,5;49,5;1;repeat
+0,0;10,0;1,0;1;invalid f
+0,01;100,0;;1;missing imaginary
+1,0;3,0;-6,283185307;2;inductive

@@ -1,0 +1,2 @@
+# Preserve source-byte hashes and authored line endings on every checkout.
+raw/* -text
