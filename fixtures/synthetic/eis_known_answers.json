@@ -1,0 +1,558 @@
+{
+  "schema_version": "0.1-draft",
+  "kind": "synthetic analytic reference only",
+  "description": "No experimental or collaborator data. No production engine invoked. All quantities SI-derived where stated; row order is meaningful. Numeric tolerances predeclared for future implementation.",
+  "comparison": {
+    "forward_and_derived": {
+      "rtol": 1e-10,
+      "atol": 1e-12
+    },
+    "fit_noiseless_parameters": {
+      "rtol": 0.000001,
+      "atol": 1e-12
+    },
+    "analytic_linear_fit_parameter": {
+      "rtol": 1e-7,
+      "atol": 1e-8
+    },
+    "objective": {
+      "rtol": 1e-8,
+      "atol": 1e-10
+    }
+  },
+  "cases": [
+    {
+      "id": "F01",
+      "model": "R",
+      "parameters": {
+        "R_ohm": 100
+      },
+      "rows": [
+        {
+          "row_id": "r1",
+          "f_Hz": 100,
+          "Z_re_ohm": 100,
+          "Z_im_ohm": 0
+        },
+        {
+          "row_id": "r2",
+          "f_Hz": 1,
+          "Z_re_ohm": 100,
+          "Z_im_ohm": 0
+        },
+        {
+          "row_id": "r3",
+          "f_Hz": 10,
+          "Z_re_ohm": 100,
+          "Z_im_ohm": 0
+        },
+        {
+          "row_id": "r4",
+          "f_Hz": 10,
+          "Z_re_ohm": 100,
+          "Z_im_ohm": 0
+        }
+      ],
+      "expects": {
+        "preserve_acquisition_order": true,
+        "preserve_duplicate_frequency": true
+      }
+    },
+    {
+      "id": "F02",
+      "model": "C",
+      "parameters": {
+        "C_F": 0.0001
+      },
+      "rows": [
+        {
+          "row_id": "r1",
+          "f_Hz": 0.1,
+          "Z_re_ohm": 0,
+          "Z_im_ohm": -15915.494309189533
+        },
+        {
+          "row_id": "r2",
+          "f_Hz": 1,
+          "Z_re_ohm": 0,
+          "Z_im_ohm": -1591.5494309189535
+        },
+        {
+          "row_id": "r3",
+          "f_Hz": 10,
+          "Z_re_ohm": 0,
+          "Z_im_ohm": -159.15494309189532
+        },
+        {
+          "row_id": "r4",
+          "f_Hz": 100,
+          "Z_re_ohm": 0,
+          "Z_im_ohm": -15.915494309189533
+        },
+        {
+          "row_id": "r5",
+          "f_Hz": 1000,
+          "Z_re_ohm": 0,
+          "Z_im_ohm": -1.5915494309189535
+        }
+      ],
+      "expects": {
+        "phase_deg": -90
+      }
+    },
+    {
+      "id": "F03",
+      "model": "series(R,C)",
+      "parameters": {
+        "R_ohm": 5,
+        "C_F": 0.0001
+      },
+      "rows": [
+        {
+          "row_id": "r1",
+          "f_Hz": 0.1,
+          "Z_re_ohm": 5,
+          "Z_im_ohm": -15915.494309189533
+        },
+        {
+          "row_id": "r2",
+          "f_Hz": 1,
+          "Z_re_ohm": 5,
+          "Z_im_ohm": -1591.5494309189535
+        },
+        {
+          "row_id": "r3",
+          "f_Hz": 10,
+          "Z_re_ohm": 5,
+          "Z_im_ohm": -159.15494309189532
+        },
+        {
+          "row_id": "r4",
+          "f_Hz": 100,
+          "Z_re_ohm": 5,
+          "Z_im_ohm": -15.915494309189533
+        },
+        {
+          "row_id": "r5",
+          "f_Hz": 1000,
+          "Z_re_ohm": 5,
+          "Z_im_ohm": -1.5915494309189535
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "model": "parallel(R,C)",
+      "parameters": {
+        "R_ohm": 100,
+        "C_F": 0.0001
+      },
+      "rows": [
+        {
+          "row_id": "r1",
+          "f_Hz": 0.15915494309189535,
+          "Z_re_ohm": 99.9900009999,
+          "Z_im_ohm": -0.9999000099990001
+        },
+        {
+          "row_id": "r2",
+          "f_Hz": 0.477464829275686,
+          "Z_re_ohm": 99.91008092716557,
+          "Z_im_ohm": -2.997302427814967
+        },
+        {
+          "row_id": "r3",
+          "f_Hz": 1.5915494309189535,
+          "Z_re_ohm": 99.00990099009901,
+          "Z_im_ohm": -9.900990099009901
+        },
+        {
+          "row_id": "r4",
+          "f_Hz": 4.77464829275686,
+          "Z_re_ohm": 91.74311926605503,
+          "Z_im_ohm": -27.52293577981651
+        },
+        {
+          "row_id": "r5",
+          "f_Hz": 15.915494309189533,
+          "Z_re_ohm": 50,
+          "Z_im_ohm": -50
+        },
+        {
+          "row_id": "r6",
+          "f_Hz": 31.830988618379067,
+          "Z_re_ohm": 20,
+          "Z_im_ohm": -40
+        },
+        {
+          "row_id": "r7",
+          "f_Hz": 47.7464829275686,
+          "Z_re_ohm": 10,
+          "Z_im_ohm": -30
+        },
+        {
+          "row_id": "r8",
+          "f_Hz": 159.15494309189535,
+          "Z_re_ohm": 0.9900990099009901,
+          "Z_im_ohm": -9.900990099009901
+        },
+        {
+          "row_id": "r9",
+          "f_Hz": 1591.5494309189532,
+          "Z_re_ohm": 0.009999000099989885,
+          "Z_im_ohm": -0.9999000099990001
+        }
+      ],
+      "expects": {
+        "f_corner_Hz": 15.915494309189533
+      }
+    },
+    {
+      "id": "F05",
+      "model": "series(Rs,parallel(R,C))",
+      "parameters": {
+        "Rs_ohm": 5,
+        "R_ohm": 100,
+        "C_F": 0.0001
+      },
+      "rows": [
+        {
+          "row_id": "r1",
+          "f_Hz": 0.15915494309189535,
+          "Z_re_ohm": 104.9900009999,
+          "Z_im_ohm": -0.9999000099990001
+        },
+        {
+          "row_id": "r2",
+          "f_Hz": 0.477464829275686,
+          "Z_re_ohm": 104.91008092716557,
+          "Z_im_ohm": -2.997302427814967
+        },
+        {
+          "row_id": "r3",
+          "f_Hz": 1.5915494309189535,
+          "Z_re_ohm": 104.00990099009901,
+          "Z_im_ohm": -9.900990099009901
+        },
+        {
+          "row_id": "r4",
+          "f_Hz": 4.77464829275686,
+          "Z_re_ohm": 96.74311926605503,
+          "Z_im_ohm": -27.52293577981651
+        },
+        {
+          "row_id": "r5",
+          "f_Hz": 15.915494309189533,
+          "Z_re_ohm": 55,
+          "Z_im_ohm": -50
+        },
+        {
+          "row_id": "r6",
+          "f_Hz": 31.830988618379067,
+          "Z_re_ohm": 25,
+          "Z_im_ohm": -40
+        },
+        {
+          "row_id": "r7",
+          "f_Hz": 47.7464829275686,
+          "Z_re_ohm": 15,
+          "Z_im_ohm": -30
+        },
+        {
+          "row_id": "r8",
+          "f_Hz": 159.15494309189535,
+          "Z_re_ohm": 5.99009900990099,
+          "Z_im_ohm": -9.900990099009901
+        },
+        {
+          "row_id": "r9",
+          "f_Hz": 1591.5494309189532,
+          "Z_re_ohm": 5.00999900009999,
+          "Z_im_ohm": -0.9999000099990001
+        }
+      ],
+      "expects": {
+        "f_corner_Hz": 15.915494309189533,
+        "low_frequency_limit_ohm": 105,
+        "high_frequency_limit_ohm": 5,
+        "circle_center_re_ohm": 55,
+        "circle_radius_ohm": 50
+      }
+    },
+    {
+      "id": "F06",
+      "model": "sign_oracle_only_NOT_supported_inductor",
+      "parameters": {
+        "L_H": 0.01
+      },
+      "rows": [
+        {
+          "row_id": "r1",
+          "f_Hz": 100,
+          "Z_re_ohm": 0,
+          "Z_im_ohm": 6.283185307179586
+        }
+      ],
+      "expects": {
+        "nyquist_y_ohm": -6.283185307179586,
+        "phase_deg": 90
+      }
+    },
+    {
+      "id": "F07",
+      "model": "series(Rs,parallel(R,C))",
+      "source_case": "F05",
+      "row_ids": [
+        "r1",
+        "r2",
+        "r3"
+      ],
+      "expects": {
+        "partial_arc_warning": true,
+        "no_automatic_bulk_resistance": true,
+        "fit_recovery_not_asserted": true
+      }
+    },
+    {
+      "id": "T01",
+      "model": "series(Rs,parallel(R,C))",
+      "source_case": "F05",
+      "fit": {
+        "weighting": "unweighted",
+        "free": [
+          "Rs_ohm",
+          "R_ohm",
+          "C_F"
+        ],
+        "initial": {
+          "Rs_ohm": 8,
+          "R_ohm": 80,
+          "C_F": 0.00015
+        },
+        "bounds": {
+          "Rs_ohm": [
+            0.01,
+            100
+          ],
+          "R_ohm": [
+            0.1,
+            1000
+          ],
+          "C_F": [
+            1e-8,
+            0.1
+          ]
+        },
+        "all_rows": true
+      },
+      "expects": {
+        "parameters": {
+          "Rs_ohm": 5,
+          "R_ohm": 100,
+          "C_F": 0.0001
+        },
+        "sum_squared_residual_ohm2_upper_bound": 1e-10,
+        "rank": 3
+      }
+    },
+    {
+      "id": "T02",
+      "model": "R",
+      "rows": [
+        {
+          "row_id": "r1",
+          "f_Hz": 1,
+          "Z_re_ohm": 96,
+          "Z_im_ohm": -1
+        },
+        {
+          "row_id": "r2",
+          "f_Hz": 10,
+          "Z_re_ohm": 105,
+          "Z_im_ohm": 2
+        },
+        {
+          "row_id": "r3",
+          "f_Hz": 100,
+          "Z_re_ohm": 99,
+          "Z_im_ohm": -3
+        }
+      ],
+      "fit": {
+        "weighting": "unweighted",
+        "free": [
+          "R_ohm"
+        ],
+        "bounds": {
+          "R_ohm": [
+            1,
+            1000
+          ]
+        },
+        "initial": {
+          "R_ohm": 85
+        }
+      },
+      "expects": {
+        "R_ohm": 100,
+        "sum_squared_residual_ohm2": 56,
+        "rank": 1,
+        "dof": 5
+      }
+    },
+    {
+      "id": "T03",
+      "model": "R",
+      "source_case": "T02",
+      "fit": {
+        "weighting": "observed_modulus",
+        "free": [
+          "R_ohm"
+        ],
+        "bounds": {
+          "R_ohm": [
+            1,
+            1000
+          ]
+        },
+        "initial": {
+          "R_ohm": 85
+        }
+      },
+      "expects": {
+        "R_ohm": 99.7257832150782,
+        "sum_squared_dimensionless_residual": 0.005470576094047431,
+        "rank": 1,
+        "dof": 5
+      }
+    },
+    {
+      "id": "T04",
+      "model": "parallel(R1,R2)",
+      "note": "Diagnostic fixture for later general grammar, not a required MVP selectable model. Alternatively reject topology explicitly.",
+      "rows": [
+        {
+          "row_id": "r1",
+          "f_Hz": 1,
+          "Z_re_ohm": 50,
+          "Z_im_ohm": 0
+        },
+        {
+          "row_id": "r2",
+          "f_Hz": 10,
+          "Z_re_ohm": 50,
+          "Z_im_ohm": 0
+        },
+        {
+          "row_id": "r3",
+          "f_Hz": 100,
+          "Z_re_ohm": 50,
+          "Z_im_ohm": 0
+        }
+      ],
+      "equivalent_parameter_pairs_ohm": [
+        [
+          100,
+          100
+        ],
+        [
+          75,
+          150
+        ]
+      ],
+      "expects": {
+        "rank_if_both_free": 1,
+        "parameter_covariance_available": false,
+        "unique_R1_R2": false
+      }
+    },
+    {
+      "id": "D01",
+      "method": "conductivity",
+      "geometry": "through_plane",
+      "inputs": {
+        "R_ohm": 100,
+        "thickness_um": 100,
+        "area_cm2": 1
+      },
+      "expects": {
+        "sigma_S_per_cm": 0.0001,
+        "sigma_S_per_m": 0.01
+      }
+    },
+    {
+      "id": "D02",
+      "method": "conductivity",
+      "geometry": "in_plane",
+      "inputs": {
+        "R_ohm": 100,
+        "thickness_um": 100,
+        "gap_cm": 1,
+        "width_cm": 1
+      },
+      "expects": {
+        "sigma_S_per_cm": 1,
+        "sigma_S_per_m": 100
+      }
+    },
+    {
+      "id": "D03",
+      "method": "relative_uncertainty_through_plane",
+      "source_case": "D01",
+      "relative_standard_uncertainty": {
+        "thickness": 0.02,
+        "R": 0.03,
+        "area": 0.04
+      },
+      "expects": {
+        "independent": 0.053851648071345036,
+        "rho_thickness_R_plus_one": 0.0412310562561766,
+        "unknown_covariance": null
+      }
+    },
+    {
+      "id": "D04",
+      "method": "unit_conversion",
+      "inputs": {
+        "f_kHz": 1,
+        "f_rad_per_s": 6283.185307179586
+      },
+      "expects": {
+        "f_Hz_from_kHz": 1000,
+        "f_Hz_from_rad_per_s": 1000
+      }
+    },
+    {
+      "id": "D05",
+      "method": "sign_mapping",
+      "source_rows": [
+        {
+          "row_id": "s1",
+          "f_Hz": 100,
+          "Re_Z_ohm": 0,
+          "negative_Im_Z_ohm": 2
+        },
+        {
+          "row_id": "s2",
+          "f_Hz": 100,
+          "Re_Z_ohm": 0,
+          "negative_Im_Z_ohm": -2
+        }
+      ],
+      "expects": {
+        "Z_im_ohm": [
+          -2,
+          2
+        ],
+        "nyquist_y_ohm": [
+          2,
+          -2
+        ],
+        "phase_deg": [
+          -90,
+          90
+        ]
+      }
+    }
+  ]
+}

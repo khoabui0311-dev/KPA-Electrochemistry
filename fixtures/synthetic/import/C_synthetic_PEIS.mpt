@@ -1,0 +1,7 @@
+EC-Lab ASCII FILE
+Nb header lines : 4
+Synthetic PEIS (NOT AN INSTRUMENT EXPORT)
+freq/Hz	Re(Z)/Ohm	-Im(Z)/Ohm	z cycle
+1000	5	2	1
+100	55	50	1
+1000	3	-6	2

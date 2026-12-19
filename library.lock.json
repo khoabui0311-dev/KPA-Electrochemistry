@@ -1,25 +1,13 @@
 {
   "repository": "khoabui0311-dev/Library",
-  "commit": "410f68e791bea28d96216ee78a6b49b190507093",
-  "upstream": {
-    "repository": "lephong2810/SciPlotStudio",
-    "commit": "cde89d0d2f2ee3c50e449568f6ef6c90f54ad1ba"
-  },
-  "status": "planning-only; reference and tested candidate tools, not production release",
-  "restricted_source": "Public reference publication authorized by project owner 2026-12-14; both full original HTML files archived with verified blob hashes. Production reuse rights and validation remain pending.",
-  "thuan_reference": {
-    "path": "sources/thuan-electrochemistry/SOURCE.json",
-    "status": "FULL_ORIGINALS_AND_EXTRACTED_MODULES",
-    "original_count": 2,
-    "source_groups": 26,
-    "module_index": "sources/thuan-electrochemistry/modules/INDEX.json",
-    "production_ready": false,
-    "unique_modules": 14,
-    "reference_tests": 22
-  },
-  "tool_resolver": "tools/get_tool.py",
-  "independent_candidates": [
-    "KPA-NUMERIC-01",
-    "KPA-OVERLAY-01"
-  ]
+  "commit": "499e6c1ce234b2659279b90aa057faf85705392a",
+  "copied_to": "app/lib/",
+  "files": [
+    "toolbox/kpa_instrument_io.mjs",
+    "toolbox/kpa_eis.mjs",
+    "toolbox/kpa_membrane.mjs",
+    "toolbox/kpa_plot_geometry.mjs",
+    "toolbox/kpa_curve_picking.mjs"
+  ],
+  "note": "Copies are unchanged. Fix problems in the Library, then run tools/update_lib.sh. Thuan PHAM code used with his permission (owner, 2026-12-19)."
 }

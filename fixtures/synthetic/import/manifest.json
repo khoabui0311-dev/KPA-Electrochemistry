@@ -1,0 +1,860 @@
+{
+  "schema": "eis-import-spec.v0.1",
+  "scope": "synthetic planning acceptance inputs, not real EC-Lab exports or candidate validation",
+  "base": "1258e87e0ba22ff497a37e07bbc5dc94a0674739",
+  "comparison": "canonical: abs(error)<=1e-10*abs(expected)+1e-12; raw cells, line spans, order and disposition exact; physical line indices 1-based inclusive; columns 0-based",
+  "cases": [
+    {
+      "id": "A",
+      "path": "raw/A_french_decimal.csv",
+      "bytes": 211,
+      "sha256": "0f84d7b6084bcb90f83bce53d8ed8f8122992eb96722620ca0b6357e9a6734a2",
+      "git_blob": "41b5b36f3e123732543ad985463cfee419184891",
+      "encoding": "utf-8",
+      "delimiter": ";",
+      "header_lines": 1,
+      "headers": [
+        "Frequency (kHz)",
+        "Re(Z) (ohm)",
+        "-Im(Z) (ohm)",
+        "Cycle",
+        "Comment"
+      ],
+      "expected_status": "review_then_confirm",
+      "settings": {
+        "decimal": ",",
+        "f_col": 0,
+        "f_unit": "kHz",
+        "re_col": 1,
+        "re_unit": "ohm",
+        "im_col": 2,
+        "im_unit": "ohm",
+        "im_sign": "negative_imaginary",
+        "cycle_col": 3
+      },
+      "expected_data_rows": 6,
+      "expected_eligible_rows": 4,
+      "rows": [
+        {
+          "physical_lines": [
+            2,
+            2
+          ],
+          "raw_tokens": [
+            "1,0",
+            "5,0",
+            "2,0",
+            "1",
+            "first"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 1000,
+            "Z_re_ohm": 5,
+            "Z_im_ohm": -2,
+            "cycle": 1
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            3,
+            3
+          ],
+          "raw_tokens": [
+            "0,1",
+            "55,0",
+            "50,0",
+            "1",
+            "second"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 100,
+            "Z_re_ohm": 55,
+            "Z_im_ohm": -50,
+            "cycle": 1
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            4,
+            4
+          ],
+          "raw_tokens": [
+            "0,1",
+            "55,5",
+            "49,5",
+            "1",
+            "repeat"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 100,
+            "Z_re_ohm": 55.5,
+            "Z_im_ohm": -49.5,
+            "cycle": 1
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            5,
+            5
+          ],
+          "raw_tokens": [
+            "0,0",
+            "10,0",
+            "1,0",
+            "1",
+            "invalid f"
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "nonpositive_frequency"
+        },
+        {
+          "physical_lines": [
+            6,
+            6
+          ],
+          "raw_tokens": [
+            "0,01",
+            "100,0",
+            "",
+            "1",
+            "missing imaginary"
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "missing_imaginary"
+        },
+        {
+          "physical_lines": [
+            7,
+            7
+          ],
+          "raw_tokens": [
+            "1,0",
+            "3,0",
+            "-6,283185307",
+            "2",
+            "inductive"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 1000,
+            "Z_re_ohm": 3,
+            "Z_im_ohm": 6.283185307,
+            "cycle": 2
+          },
+          "reason": null
+        }
+      ],
+      "checks": [
+        "I01",
+        "I02",
+        "I04",
+        "I05"
+      ],
+      "expected_logical_records_after_header": 6
+    },
+    {
+      "id": "B",
+      "path": "raw/B_angular_frequency.csv",
+      "bytes": 100,
+      "sha256": "92293f948e2a1d18cd5b47cf06afc280ab9292349b106a902e51f44859ef310e",
+      "git_blob": "7e6a361a2f5845441ef6f63cbb1732dbc8bf1178",
+      "encoding": "utf-8",
+      "delimiter": ",",
+      "header_lines": 1,
+      "headers": [
+        "angular_frequency_rad_s",
+        "Zreal_kohm",
+        "Zimag_ohm"
+      ],
+      "expected_status": "review_then_confirm",
+      "settings": {
+        "decimal": ".",
+        "f_col": 0,
+        "f_unit": "rad/s",
+        "re_col": 1,
+        "re_unit": "kohm",
+        "im_col": 2,
+        "im_unit": "ohm",
+        "im_sign": "imaginary"
+      },
+      "expected_data_rows": 2,
+      "expected_eligible_rows": 2,
+      "rows": [
+        {
+          "physical_lines": [
+            2,
+            2
+          ],
+          "raw_tokens": [
+            "6283.185307179586",
+            "0.005",
+            "-2"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 1000,
+            "Z_re_ohm": 5,
+            "Z_im_ohm": -2,
+            "cycle": null
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            3,
+            3
+          ],
+          "raw_tokens": [
+            "628.3185307179587",
+            "0.055",
+            "-50"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 100,
+            "Z_re_ohm": 55,
+            "Z_im_ohm": -50,
+            "cycle": null
+          },
+          "reason": null
+        }
+      ],
+      "checks": [
+        "I04"
+      ],
+      "expected_logical_records_after_header": 2
+    },
+    {
+      "id": "C",
+      "path": "raw/C_synthetic_PEIS.mpt",
+      "bytes": 159,
+      "sha256": "076660b960bc0f55dcb57c3bbee82c07ce8b519ecbbae3fc82487aec98b37c8b",
+      "git_blob": "a5c03918fb3913b4b1304f36448960856079974c",
+      "encoding": "utf-8",
+      "delimiter": "\t",
+      "header_lines": 4,
+      "headers": [
+        "freq/Hz",
+        "Re(Z)/Ohm",
+        "-Im(Z)/Ohm",
+        "z cycle"
+      ],
+      "expected_status": "review_then_confirm",
+      "settings": {
+        "decimal": ".",
+        "f_col": 0,
+        "f_unit": "Hz",
+        "re_col": 1,
+        "re_unit": "ohm",
+        "im_col": 2,
+        "im_unit": "ohm",
+        "im_sign": "negative_imaginary",
+        "cycle_col": 3,
+        "declared_header_lines": 4
+      },
+      "expected_data_rows": 3,
+      "expected_eligible_rows": 3,
+      "rows": [
+        {
+          "physical_lines": [
+            5,
+            5
+          ],
+          "raw_tokens": [
+            "1000",
+            "5",
+            "2",
+            "1"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 1000,
+            "Z_re_ohm": 5,
+            "Z_im_ohm": -2,
+            "cycle": 1
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            6,
+            6
+          ],
+          "raw_tokens": [
+            "100",
+            "55",
+            "50",
+            "1"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 100,
+            "Z_re_ohm": 55,
+            "Z_im_ohm": -50,
+            "cycle": 1
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            7,
+            7
+          ],
+          "raw_tokens": [
+            "1000",
+            "3",
+            "-6",
+            "2"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 1000,
+            "Z_re_ohm": 3,
+            "Z_im_ohm": 6,
+            "cycle": 2
+          },
+          "reason": null
+        }
+      ],
+      "checks": [
+        "I04",
+        "I05",
+        "I06"
+      ],
+      "expected_logical_records_after_header": 3
+    },
+    {
+      "id": "D",
+      "path": "raw/D_utf8bom_quoted.csv",
+      "bytes": 109,
+      "sha256": "09cccef23e09e1c26f838b09990a220f992329add21c2887a53e4e67773dc9dd",
+      "git_blob": "b2a673946380b11430c4a5d283ef4c048dba4b7f",
+      "encoding": "utf-8-sig",
+      "delimiter": ",",
+      "header_lines": 1,
+      "headers": [
+        "f/Hz",
+        "Re/Ohm",
+        "Im/Ohm",
+        "Note"
+      ],
+      "expected_status": "review_then_confirm",
+      "settings": {
+        "decimal": ".",
+        "f_col": 0,
+        "f_unit": "Hz",
+        "re_col": 1,
+        "re_unit": "ohm",
+        "im_col": 2,
+        "im_unit": "ohm",
+        "im_sign": "imaginary"
+      },
+      "expected_data_rows": 3,
+      "expected_eligible_rows": 3,
+      "rows": [
+        {
+          "physical_lines": [
+            2,
+            2
+          ],
+          "raw_tokens": [
+            "100",
+            "5",
+            "-2",
+            "échantillon, A"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 100,
+            "Z_re_ohm": 5,
+            "Z_im_ohm": -2,
+            "cycle": null
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            3,
+            4
+          ],
+          "raw_tokens": [
+            "10",
+            "50",
+            "-40",
+            "line 1\nline 2"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 10,
+            "Z_re_ohm": 50,
+            "Z_im_ohm": -40,
+            "cycle": null
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            5,
+            5
+          ],
+          "raw_tokens": [
+            "10",
+            "51",
+            "-39",
+            "quoted \"value\""
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 10,
+            "Z_re_ohm": 51,
+            "Z_im_ohm": -39,
+            "cycle": null
+          },
+          "reason": null
+        }
+      ],
+      "checks": [
+        "I01",
+        "I03",
+        "I05"
+      ],
+      "expected_logical_records_after_header": 3
+    },
+    {
+      "id": "E",
+      "path": "raw/E_utf16le_duplicate_headers.tsv",
+      "bytes": 114,
+      "sha256": "13ac8bde5bf65434a72ef65d566e40e236110358f021c932e1a3458bc9391ba6",
+      "git_blob": "40c07f11da9f18ba1c43e1deda7f24f75961e8e3",
+      "encoding": "utf-16",
+      "delimiter": "\t",
+      "header_lines": 1,
+      "headers": [
+        "Re/Ohm",
+        "f/Hz",
+        "Im/Ohm",
+        "Re/Ohm"
+      ],
+      "expected_status": "requires_mapping_then_confirm",
+      "settings": {
+        "decimal": ".",
+        "f_col": 1,
+        "f_unit": "Hz",
+        "re_col": 0,
+        "re_unit": "ohm",
+        "im_col": 2,
+        "im_unit": "ohm",
+        "im_sign": "imaginary",
+        "note": "Select first Re column explicitly by identity; choosing second gives different physical values."
+      },
+      "expected_data_rows": 2,
+      "expected_eligible_rows": 2,
+      "rows": [
+        {
+          "physical_lines": [
+            2,
+            2
+          ],
+          "raw_tokens": [
+            "5",
+            "100",
+            "-2",
+            "200"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 100,
+            "Z_re_ohm": 5,
+            "Z_im_ohm": -2,
+            "cycle": null
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            3,
+            3
+          ],
+          "raw_tokens": [
+            "55",
+            "10",
+            "-50",
+            "300"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 10,
+            "Z_re_ohm": 55,
+            "Z_im_ohm": -50,
+            "cycle": null
+          },
+          "reason": null
+        }
+      ],
+      "checks": [
+        "I01",
+        "I03"
+      ],
+      "expected_logical_records_after_header": 2
+    },
+    {
+      "id": "F",
+      "path": "raw/F_ambiguous_decimal.txt",
+      "bytes": 30,
+      "sha256": "72b434778256f9fd2fafd8704435dbaa5f7a230d7d7c5bfa88f265e806d75199",
+      "git_blob": "860fb019b0764d78c08411bc92714c8d68d3ad8f",
+      "encoding": "utf-8",
+      "delimiter": ";",
+      "header_lines": 1,
+      "headers": [
+        "f/Hz",
+        "Re/Ohm",
+        "Im/Ohm"
+      ],
+      "expected_status": "block_pending_locale",
+      "settings": null,
+      "expected_data_rows": 1,
+      "expected_eligible_rows": 0,
+      "rows": [
+        {
+          "physical_lines": [
+            2,
+            2
+          ],
+          "raw_tokens": [
+            "1,234",
+            "5",
+            "-2"
+          ],
+          "status": "pending",
+          "canonical": null,
+          "reason": "ambiguous_numeric_locale"
+        }
+      ],
+      "checks": [
+        "I01",
+        "I02"
+      ],
+      "expected_logical_records_after_header": 1
+    },
+    {
+      "id": "G",
+      "path": "raw/G_bad_header_count.mpt",
+      "bytes": 102,
+      "sha256": "ca23d92b02abea3019c86253a66519509fa8904ec5147aa076002188574efb60",
+      "git_blob": "6c73f8f342a888f861ebda2fd610729edcd68dd6",
+      "encoding": "utf-8",
+      "delimiter": "\t",
+      "header_lines": 8,
+      "headers": null,
+      "expected_status": "reject_header",
+      "settings": {
+        "declared_header_lines": 8,
+        "actual_physical_lines": 5
+      },
+      "expected_data_rows": null,
+      "expected_eligible_rows": null,
+      "rows": [],
+      "checks": [
+        "I06"
+      ]
+    },
+    {
+      "id": "H",
+      "path": "raw/H_area_normalized.csv",
+      "bytes": 36,
+      "sha256": "357478790199e6f40842941b44f17c99636f9ac0a916753fdda3498bdb28fad2",
+      "git_blob": "2b828987f7e047b78f3fac22e5e3b3dabb66f973",
+      "encoding": "utf-8",
+      "delimiter": ",",
+      "header_lines": 1,
+      "headers": [
+        "f/Hz",
+        "Re/Ohm.cm2",
+        "Im/Ohm.cm2"
+      ],
+      "expected_status": "block_canonical_ohm",
+      "settings": null,
+      "expected_data_rows": 1,
+      "expected_eligible_rows": 0,
+      "rows": [
+        {
+          "physical_lines": [
+            2,
+            2
+          ],
+          "raw_tokens": [
+            "100",
+            "5",
+            "-2"
+          ],
+          "status": "pending",
+          "canonical": null,
+          "reason": "area_normalized_not_ohm"
+        }
+      ],
+      "checks": [
+        "I04"
+      ],
+      "expected_logical_records_after_header": 1
+    },
+    {
+      "id": "I",
+      "path": "raw/I_no_frequency.csv",
+      "bytes": 26,
+      "sha256": "8eb36f001c3928116576dca143574ef05dc15cf5ee06fbf2e90e47cdb38eb8c9",
+      "git_blob": "0699ad56f8f93857af1fe96c415f756dcd316583",
+      "encoding": "utf-8",
+      "delimiter": ",",
+      "header_lines": 1,
+      "headers": [
+        "Re/Ohm",
+        "Im/Ohm"
+      ],
+      "expected_status": "nyquist_only_after_explicit_confirmation",
+      "settings": {
+        "decimal": ".",
+        "re_col": 0,
+        "re_unit": "ohm",
+        "im_col": 1,
+        "im_unit": "ohm",
+        "im_sign": "imaginary"
+      },
+      "expected_data_rows": 2,
+      "expected_eligible_rows": 0,
+      "rows": [
+        {
+          "physical_lines": [
+            2,
+            2
+          ],
+          "raw_tokens": [
+            "5",
+            "-2"
+          ],
+          "status": "nyquist_only",
+          "canonical": {
+            "f_Hz": null,
+            "Z_re_ohm": 5,
+            "Z_im_ohm": -2,
+            "cycle": null
+          },
+          "reason": "missing_frequency"
+        },
+        {
+          "physical_lines": [
+            3,
+            3
+          ],
+          "raw_tokens": [
+            "55",
+            "-50"
+          ],
+          "status": "nyquist_only",
+          "canonical": {
+            "f_Hz": null,
+            "Z_re_ohm": 55,
+            "Z_im_ohm": -50,
+            "cycle": null
+          },
+          "reason": "missing_frequency"
+        }
+      ],
+      "checks": [
+        "I04"
+      ],
+      "expected_logical_records_after_header": 2
+    },
+    {
+      "id": "J",
+      "path": "raw/J_invalid_rows.csv",
+      "bytes": 95,
+      "sha256": "d713ae382b5739ea085f6c30e4e80049496718c2b773a16c0da3a3bd00331588",
+      "git_blob": "ea61223d2cf85cc1b3b1b44dbebac8d1f2de9098",
+      "encoding": "utf-8",
+      "delimiter": ",",
+      "header_lines": 1,
+      "headers": [
+        "f/Hz",
+        "Re/Ohm",
+        "Im/Ohm"
+      ],
+      "expected_status": "review_dispositions_then_confirm",
+      "settings": {
+        "decimal": ".",
+        "f_col": 0,
+        "f_unit": "Hz",
+        "re_col": 1,
+        "re_unit": "ohm",
+        "im_col": 2,
+        "im_unit": "ohm",
+        "im_sign": "imaginary"
+      },
+      "expected_data_rows": 9,
+      "expected_eligible_rows": 1,
+      "rows": [
+        {
+          "physical_lines": [
+            2,
+            2
+          ],
+          "raw_tokens": [
+            "1e2",
+            "-5",
+            "2"
+          ],
+          "status": "eligible",
+          "canonical": {
+            "f_Hz": 100,
+            "Z_re_ohm": -5,
+            "Z_im_ohm": 2,
+            "cycle": null
+          },
+          "reason": null
+        },
+        {
+          "physical_lines": [
+            3,
+            3
+          ],
+          "raw_tokens": [
+            "NaN",
+            "5",
+            "-2"
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "nonfinite_frequency"
+        },
+        {
+          "physical_lines": [
+            4,
+            4
+          ],
+          "raw_tokens": [
+            "10",
+            "Inf",
+            "-2"
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "nonfinite_real"
+        },
+        {
+          "physical_lines": [
+            5,
+            5
+          ],
+          "raw_tokens": [
+            "-1",
+            "5",
+            "-2"
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "nonpositive_frequency"
+        },
+        {
+          "physical_lines": [
+            6,
+            6
+          ],
+          "raw_tokens": [
+            "0",
+            "5",
+            "-2"
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "nonpositive_frequency"
+        },
+        {
+          "physical_lines": [
+            7,
+            7
+          ],
+          "raw_tokens": [
+            "10",
+            "5",
+            ""
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "missing_imaginary"
+        },
+        {
+          "physical_lines": [
+            8,
+            8
+          ],
+          "raw_tokens": [],
+          "status": "nondata",
+          "canonical": null,
+          "reason": "blank_record"
+        },
+        {
+          "physical_lines": [
+            9,
+            9
+          ],
+          "raw_tokens": [
+            "1",
+            "5"
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "missing_field"
+        },
+        {
+          "physical_lines": [
+            10,
+            10
+          ],
+          "raw_tokens": [
+            "1",
+            "5",
+            "-2",
+            "extra"
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "extra_field"
+        },
+        {
+          "physical_lines": [
+            11,
+            11
+          ],
+          "raw_tokens": [
+            "1",
+            "wat",
+            "-2"
+          ],
+          "status": "quarantine",
+          "canonical": null,
+          "reason": "invalid_numeric_token"
+        }
+      ],
+      "checks": [
+        "I02",
+        "I04"
+      ],
+      "expected_logical_records_after_header": 10
+    }
+  ],
+  "not_covered": [
+    "Actual EC-Lab version or header dialect qualification",
+    "MPR real paired binary parity and corruption I07/I08",
+    "XLSX I09",
+    "Browser/persistence and row-linked graph I10/I11",
+    "Legacy encoding and whitespace-delimited inputs require further cases"
+  ]
+}

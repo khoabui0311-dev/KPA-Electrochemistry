@@ -1,0 +1,84 @@
+# Execution plan
+
+**Goal:** a local app where a researcher opens EC-Lab impedance files, sees Nyquist/Bode plots, gets membrane resistance and conductivity, fits circuits, and exports figures — without Excel or Origin.
+
+**Approach:** the science already exists in the Library (EIS-01, MEMBRANE-01, INSTRUMENT-IO-01), copied unchanged into `app/lib/`. We build the screens and connect them. Plain JavaScript in the browser, started by a small local launcher.
+
+## Milestones
+
+| # | Result | Tasks | Owner checks |
+|---|---|---|---|
+| M1 | Open data → plots → conductivity → save | A–E | Real `.mpt` files give the same σ as the old Excel |
+| M2 | Circuit fit and temperature series | F–G | Fits agree with EC-Lab Z Fit |
+| M3 | Figure export, `.mpr`, Windows → **v1.0** | H | 2–3 lab members use it for two weeks |
+
+The owner checks only at the end of each milestone. In between, agents just build tasks in order.
+
+## Tasks
+
+One task = one branch = one pull request. Take the first `todo` whose "Needs" are `done`.
+Size: S ≈ 1–2 days, M ≈ 3–5 days.
+
+### A — Setup
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| A1 | Copy Library tools into `app/lib/`, record commit in `library.lock.json`, add `tools/update_lib.sh` | S | — | Files load in Node | **done** |
+| A2 | App skeleton `app/index.html`, `app/main.mjs`; launcher `run.py` + `run.cmd` (local server, opens browser) | S | A1 | Double-click opens the app | todo |
+| A3 | Tests with `node --test app/tests/`; one GitHub Actions job | S | A2 | CI is green | todo |
+
+### B — Import
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| B1 | Read `.mpt`, CSV/TXT, pasted text into spectra `{id, name, rows:[{rowId, f, re, im}], meta}` using INSTRUMENT-IO-01 and MEMBRANE-01 readers | M | A1 | Fixtures A, B, C in `fixtures/synthetic/import/` load correctly | todo |
+| B2 | Import dialog: columns, roles (f, Re, Im or −Im), units, rows with problems | M | B1 | User can fix a wrong column and import | todo |
+| B3 | Split cycles into separate spectra; dataset list in sidebar | S | B1 | File with 2 cycles gives 2 spectra | todo |
+
+### C — Plots
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| C1 | Nyquist plot (SVG), equal-axes option | M | B1 | Shows −Im vs Re | todo |
+| C2 | Bode plot: \|Z\| and phase vs log f | S | C1 | Two panels | todo |
+| C3 | Overlay several spectra, legend, colors | S | C1 | Spectra chosen in sidebar are overlaid | todo |
+| C4 | Zoom/pan/reset; click a point to highlight its row (GI-PICK-01) | M | C1 | Click highlights row in table | todo |
+| C5 | Data table tab | S | B1 | Table matches the plot | todo |
+
+### D — Resistance and conductivity
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| D1 | Resistance panel: method (auto / HF / arc / manual), frequency window, marker on Nyquist (`membraneResistance`) | M | C1 | R and method shown | todo |
+| D2 | Geometry form (through-plane / in-plane, sizes, uncertainties) + σ (`conductivity`) | S | D1 | σ in S/cm and S/m with uncertainty; D01–D02 known answers pass | todo |
+| D3 | Results table for all samples, CSV export | S | D2 | CSV opens in Excel | todo |
+
+### E — Project file
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| E1 | Save/open project (JSON with raw files, settings, results) | M | B2, D3 | Reopen gives same screen and numbers | todo |
+| E2 | Mark results "stale" when data or settings change | S | E1 | Changing thickness marks old σ stale | todo |
+
+### F — Circuit fit
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| F1 | Circuit picker: presets R-p(R,CPE), R-p(R,CPE)-W, two arcs; typed circuit text | S | C1 | Bad text shows an error | todo |
+| F2 | Run fit (`fitEIS`): parameters ± errors, warnings, fitted curve, residual plot | M | F1 | T01 known answer recovered | todo |
+| F3 | Use fitted resistance for σ | S | F2, D2 | σ labelled "from fit" | todo |
+
+### G — Temperature series
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| G1 | Temperature series: many spectra + T, plateaus (`temperatureSeries`) | M | D2 | σ vs T table | todo |
+| G2 | Arrhenius and VTF plot + table | S | G1 | Ea in kJ/mol and eV | todo |
+
+### H — Export and Windows
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| H1 | Figure export SVG/PNG at chosen size and DPI | M | C3 | SVG opens in Inkscape | todo |
+| H2 | Turn on `.mpr` import after owner's real `.mpr` matches `.mpt` | S | B1 | Same points as `.mpt` | todo |
+| H3 | Windows portable zip with launcher | S | A2 | Runs on a clean Windows PC | todo |
+
+### Later
+Kramers–Kronig check, CV (CV-01), charge–discharge (GCD-01), Tafel (ECHEM-BASIC-01), DRT, batch processing.
+
+## Owner to-do (outside the code)
+
+- Collect 5–10 real `.mpt` files (plus `.mpr` of the same runs) and the conductivity values you got in Excel. Keep them private, not in this repo.
+- Keep Thuan PHAM's written permission with your records.

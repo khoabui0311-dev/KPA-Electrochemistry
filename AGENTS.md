@@ -4,10 +4,10 @@ This repository is the KPA electrochemistry app (EIS and membrane conductivity f
 
 ## How to work
 
-1. Open `docs/TASKS.md`. Take the first `todo` task whose "Needs" are `done`, or the task the owner names.
+1. Open `PLAN.md`. Take the first `todo` task whose "Needs" are `done`, or the task the owner names.
 2. Make a branch, write the code, and add a few unit tests for the code you wrote.
 3. Run only those tests (`node --test app/tests/`). Fix failures.
-4. Set the task to `done` in `docs/TASKS.md`, open a pull request, then take the next task.
+4. Set the task to `done` in `PLAN.md`, open a pull request, then take the next task.
 
 Keep pull request descriptions to a few lines: what was built and how to try it.
 
