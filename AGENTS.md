@@ -1,12 +1,31 @@
 # Agent instructions
 
-Before any implementation, read docs/PRODUCT_DESIGN.md, docs/ROADMAP.md and library.lock.json. Use the exact Library commit recorded there. Read Library/AGENTS.md and MANIFEST.json. Search with `python tools/find_tool.py "graph-interaction"` or `python tools/find_tool.py --id SP11` in the Library checkout.
+This repository is the KPA electrochemistry app (EIS and membrane conductivity first). Your job is to **write working code**.
 
-Record tool IDs, upstream commit, source path, dependencies, license, adaptation and independent acceptance tests in each task. ARCHIVED/HOLD is not production-ready. Never copy a complete reference app into this application. Keep raw data immutable, separate semantic and cosmetic settings, and expose warnings rather than silently guessing or falling back.
+## How to work
 
-No public redistribution of restricted source, private experimental data, or collaborator code with unknown rights. Do not start implementation without authorized work package and approved predecessor gate. Use one implementer and an independent reviewer; no automatic scheduled workers. Do not modify VitriFit or PolyLab from this repository.
+1. Open `docs/TASKS.md`. Take the first `todo` task whose "Needs" are `done`, or the task the owner names.
+2. Make a branch, write the code, and add a few unit tests for the code you wrote.
+3. Run only those tests (`node --test app/tests/`). Fix failures.
+4. Set the task to `done` in `docs/TASKS.md`, open a pull request, then take the next task.
 
-Thuan reference intake: public publication authorization recorded in Library/sources/thuan-electrochemistry/SOURCE.json. Search IMP-03, CV-03, COND-01, SIG-01 and other groups using the shared CLI. Both original HTML sources are now available. ARCHIVED denotes complete original source availability, not validation. Read the source paths and exact module ranges in the pinned MANIFEST.json; legacy excerpts are historical probes only. Publication approval does not establish a general software license or scientific release approval. Do not treat either as production-ready.
+Keep pull request descriptions to a few lines: what was built and how to try it.
 
-## Library v0.4 draft
-Use the exact commit in library.lock.json. From Library root: `python tools/get_tool.py --wp WP3`, `python tools/get_tool.py --id EIS-03 --verify`, or `python tools/get_tool.py --id EIS-03 --bundle ./scratch/eis-reference`. The extracted reference modules are not production-approved. Follow docs/AGENT_TOOL_WORKFLOW.md in Library. KPA independent numerical and overlay candidates passed limited local tests; independent validation and approval are still required. No implementation gate is opened by this pin.
+## Do not
+
+- Do not write review reports, audit documents, evidence tables or long status comments.
+- Do not re-run or re-verify other people's work, and do not run the whole Library test suite.
+- Do not stop to ask for "gates" or approvals between tasks. Stop only if a task is unclear or blocked, and say why in one or two sentences.
+- Do not edit files in `app/lib/`. They are copies of Library tools. If one needs a fix, tell the owner.
+- Do not commit private lab data. Use synthetic test files only.
+- Do not modify VitriFit or PolyLab from this repository. DMA and other non-electrochemistry work belong elsewhere.
+
+## Science tools
+
+Use the Library toolbox (https://github.com/khoabui0311-dev/Library, `toolbox/`): INSTRUMENT-IO-01, EIS-01, MEMBRANE-01, GI-GEOMETRY-01, GI-PICK-01. Each file's header documents its API and limits. Thuan PHAM's code is used here with his permission; keep file headers unchanged.
+
+## Scientific rules (keep them simple)
+
+- Never change raw data; keep the sign of Im(Z); show −Im(Z) only on Nyquist plots.
+- Show warnings from the tools to the user; do not hide them or guess silently.
+- Always show which method produced a resistance or fit.
