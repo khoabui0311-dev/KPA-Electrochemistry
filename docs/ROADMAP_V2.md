@@ -1,150 +1,116 @@
-# EIS Studio — Roadmap v2 (proposal)
+# KPA Electrochemistry — Roadmap v2 (proposal)
 
-Status: **proposal for owner review** (2026-12-19). It does not replace `docs/ROADMAP.md` until the owner accepts it. It authorizes no code by itself; each release starts only when the owner says "go" for it.
+Status: **proposal for owner review**, revised 2026-12-19. It replaces `docs/ROADMAP.md` and the EIS-first proposal in draft PR #1 once the owner accepts it. Each release starts only when the owner says "go".
 
-This roadmap replaces the EIS-first proposal in draft PR #1 (`docs/EIS_FIRST_ROADMAP.md`). It keeps the scientific content of the three Phase 0 specs in that PR (import contract, scientific spec, Library adoption notes) and the synthetic known-answer fixtures, which were checked and are correct. What changes is the order of the work, the size of each step, and how gates work.
+This repository is for **electrochemistry only**. Other analyses (e.g. DMA) belong in other repositories.
 
-## 1. What we are building and for whom
+## 1. What changed since the first draft
 
-A local, offline app for researchers who measure impedance (EIS) on membranes, electrolytes and electrodes, and who today use EC-Lab plus Excel/Origin to get from a spectrum to a conductivity value or a fitted circuit.
+On 2026-12-18 the Library became a toolbox of copy-ready files. The EIS work that PR #1 planned to build from scratch already exists there:
 
-The jobs it must do well, in priority order:
-
-1. **Look at spectra.** Open BioLogic `.mpt` or a CSV, see Nyquist and Bode plots, compare several spectra.
-2. **Get conductivity.** Choose a resistance in a named, traceable way and compute σ from the sample geometry, with uncertainty.
-3. **Fit a circuit.** Fit a small set of standard circuits, including CPE, with honest diagnostics.
-4. **Report.** Export publication figures and a result table that can be reproduced later.
-
-Things the first version will not do: instrument control, cloud accounts, AI interpretation, DRT, CV/GCD/Tafel, or a promise to read every instrument format.
-
-## 2. Principles kept from the Phase 0 specs
-
-These are good and stay unchanged:
-
-- Raw files are never modified. Every source row has a stable ID. Acquisition order, duplicates and invalid rows are kept and shown, never silently dropped.
-- Im(Z) is stored with its sign. Nyquist plots −Im(Z) as a display transform only. Sign and units are never guessed from the shape of the curve; Hz vs rad/s and Ω vs kΩ are explicit.
-- No hidden averaging, smoothing, sorting, extrapolation or fitting. Zoom and style never change data, masks or results.
-- Results store their inputs: data revision, selected rows, model, weighting, settings, software version, residuals and diagnostics. Changing the data marks old results stale instead of overwriting them.
-- "Bulk resistance" is never assumed. The user picks a named resistance method (see Release 2).
-- Thuan's code is reference only. Phong's MIT code keeps its notices. Private lab data never goes into this public repository.
-
-## 3. Decisions the owner needs to make first (Release 0)
-
-Release 0 is a short, decision-only step. Each item gets a one-line answer from the owner, recorded in this file.
-
-| # | Decision | Recommendation | Why |
-|---|---|---|---|
-| D1 | Who owns the EIS science code (models, fitting, conductivity)? | **This app owns it** in a self-contained Python package (`eis_core/`) with its own tests. Offer it to the Library later. | The plan in PR #1 waits on Library tasks LIB-S02/Q01/T01, which are BLOCKED, so fitting had no path to delivery. |
-| D2 | What is in the first usable version? | Import → plots → resistance → conductivity. **Fitting comes in Release 3**, with CPE. | Fitting only ideal R‖C cannot fit real membrane/electrode data (depressed arcs). Conductivity is the most common need and has less scientific risk. |
-| D3 | Default fit weighting | Modulus weighting as default, unweighted as an explicit option. Both are always shown on the result. | Unweighted fitting lets low-frequency, large-\|Z\| points dominate. Modulus weighting is the common EIS practice. |
-| D4 | Third-party libraries | Evaluate before building: **impedance.py** (circuit fitting; believed MIT — verify) as an engine or at least a benchmark; **galvani** (`.mpr` reading; believed GPL — check fit with your licensing). | Could save weeks of building and validating parsers and solvers. |
-| D5 | Platform | Keep the spike's architecture: local Python server + browser UI, packaged for Windows. Test Windows packaging in Release 1, not at the end. | Packaging is the main engineering risk. |
-| D6 | Who does scientific review | A named person (owner or an electrochemist colleague), not another agent run from the same account. | AGENTS.md requires an independent reviewer. Self-review by the same agent setup is not independent. |
-| D7 | Real test files | Owner collects 5–10 private `.mpt` files (and paired `.mpr` if possible) from the EC-Lab versions actually used, plus expected values (e.g. a known conductivity). Kept outside this repo. | Import cannot be qualified on synthetic data alone. |
-| D8 | Library relationship | The app may reuse Library components that work today (graph, workbook) at a pinned commit, with license notices. Missing features are built in the app and offered upstream, not waited for. | Keeps the Library as a source, not a blocker. |
-
-Exit of Release 0: answers to D1–D8 written below in section 8; PR #1 updated or closed; `docs/ROADMAP.md` replaced by this file; draft PRs #6, #7, #8 either rebased on the accepted plan or closed.
-
-## 4. Releases
-
-Each release is a working app a user can try, not a document. Sizes are rough effort for one developer (S ≈ 1 week, M ≈ 2–3 weeks, L ≈ 4–6 weeks), not deadlines.
-
-### Release 1 — "See my data" (M)
-
-Scope:
-- Import CSV/TSV/TXT and clipboard with a preview: delimiter, decimal comma/dot, encoding, column roles (f, Re Z, Im Z or −Im Z), units, and a list of every row with its status.
-- Import BioLogic `.mpt` (header, column labels, cycles/loops as separate spectra).
-- Linked Nyquist (equal-aspect option) and Bode (|Z| and phase) plots; overlay several spectra; click a point to see its source row.
-- Save and reopen a project file; the raw file is stored with its SHA-256.
-- Windows build that starts with a double-click on a clean machine.
-
-Done when:
-- The import fixtures A, B, C and checks I01–I06, I10, I11 from `EIS_IMPORT_CONTRACT.md` pass as automated tests.
-- The owner's real `.mpt` files import with the correct number of points, frequencies and signs, checked against EC-Lab.
-- The owner tries it on Windows and signs off on the import screen and plots.
-
-Not in Release 1: `.mpr`, XLSX, masking, any calculation.
-
-### Release 2 — "Get conductivity" (M)
-
-Scope:
-- Select a frequency range (on the Bode plot or by numbers) and exclude points with a reason.
-- Three named resistance methods: (1) Re(Z) at a chosen measured point; (2) high-frequency real-axis intercept by an explicit, documented method (e.g. linear interpolation between the two points where −Im Z changes sign), flagged as an estimate; (3) typed manual value with a reason.
-- Conductivity: through-plane σ = L/(R·A) and in-plane σ = gap/(R·w·t), in S/cm and S/m, with first-order uncertainty when the user enters uncertainties; "unknown" when they don't.
-- Result table across several samples or temperatures; CSV export; frozen result that reopens without recalculating.
-
-Done when:
-- Known answers D01–D05 and V11–V14 pass.
-- Conductivity from the owner's real files matches their existing Excel/Origin numbers within an agreed tolerance.
-- Scientific reviewer (D6) signs off on the resistance methods and warnings.
-
-### Release 3 — "Fit a circuit" (L)
-
-Scope:
-- Circuit presets: R, Rs+(R‖C), **Rs+(R‖CPE)**, **Rs+(R‖CPE)+W** (Warburg), Rs+(R1‖CPE1)+(R2‖CPE2). No free-text circuit strings; a safe structured circuit format only.
-- Complex nonlinear least squares with modulus (default) or unweighted weighting, bounds, fixed/free parameters, starting values.
-- Diagnostics: residual plots for Re and Im vs frequency, parameter standard errors only when the Jacobian has full rank, warnings for parameters at bounds, partial arcs and ill-conditioning (rules from `EIS_SCIENTIFIC_SPEC.md` §3).
-- **Lin-KK consistency check** as a data-quality screen.
-- Use a fitted parameter as the resistance for conductivity (method 3 of the spec).
-- Failed or cancelled fits never overwrite the previous result.
-
-Done when:
-- T01–T04 and F01–F07 pass; plus new noisy fixtures for CPE models with tolerances written down before testing.
-- On the owner's real spectra, fitted parameters agree with an independent tool (EC-Lab Z Fit or impedance.py) within an agreed tolerance.
-- Scientific reviewer signs off on presets, weighting and diagnostics.
-
-### Release 4 — "Publish and pilot" (M)
-
-Scope:
-- Publication export (SVG/PDF/PNG at set physical size and DPI) from the same plots, with editable axes, legend and fonts.
-- Reproducible bundle: figure, data, settings and result record.
-- `.mpr` support **only if** paired `.mpr`/`.mpt` files from the owner match exactly; otherwise `.mpr` shows a clear "export as .mpt" message.
-- Optional XLSX import.
-- Windows installer or portable zip; backup/restore of projects.
-- Pilot with 2–3 real users for two weeks; collect issues.
-
-Done when the pilot users can do their usual analysis without Excel/Origin and the owner approves release as **v1.0**.
-
-### Later (each needs its own short spec first)
-
-Temperature series and Arrhenius plots; batch processing; DRT; more circuit elements and a circuit editor; other instrument formats (Gamry, Autolab, CH); CV/Dunn, GCD and Tafel modules from the original `ROADMAP.md`; phone viewer.
-
-## 5. Order of work inside a release
-
-1. Write or update the short spec for the release (one page; reuse the existing PR #1 specs, don't re-derive them).
-2. Write the known-answer tests first, from the spec, before product code.
-3. Build the smallest slice that runs end to end, then widen it.
-4. Owner tries it; scientific reviewer reviews the science part.
-5. Merge to `main`, tag the release.
-
-## 6. How gates work (simpler than PR #1)
-
-- **One gate per release**, not per work package. The gate is: tests pass in CI on Linux and Windows, the owner tried it, and (for Releases 2–3) the named scientific reviewer agreed.
-- **PRs are merged to `main`** when reviewed; no long stacks of drafts built on unaccepted bases.
-- **Docs are written for people**: short sentences, decisions listed at the top, commit hashes only where they are needed for reproducibility.
-- Agents may implement and test; they do not sign their own work off as "independent review".
-- Restricted source and private data rules from `AGENTS.md` stay in force.
-
-## 7. Main risks
-
-| Risk | Mitigation |
-|---|---|
-| Real `.mpt` files differ between EC-Lab versions | Collect real files in Release 0 (D7); test each version |
-| Fitting gives misleading numbers | Modulus weighting, Lin-KK, residual plots, rank checks, comparison with an independent tool |
-| Windows packaging of Python + SciPy is hard | Build and test the Windows package in Release 1 |
-| Library work is blocked | App owns EIS code (D1, D8) |
-| Licensing of reused code is unclear | Check each dependency's license before adoption (D4); Thuan code stays reference-only |
-| Scope creep into CV/GCD/DRT | Listed under "Later"; each needs its own decision |
-
-## 8. Owner decisions (to fill in)
-
-| # | Answer | Date |
+| Library tool | File | What we use it for |
 |---|---|---|
-| D1 | | |
-| D2 | | |
-| D3 | | |
-| D4 | | |
-| D5 | | |
-| D6 | | |
-| D7 | | |
-| D8 | | |
+| INSTRUMENT-IO-01 | `toolbox/kpa_instrument_io.mjs` | Read BioLogic `.mpt`/`.mpr`, other instrument text exports, `.xlsx` |
+| EIS-01 | `toolbox/kpa_eis.mjs` | Circuits (R, C, L, CPE, Warburg), circuit fit with standard errors, HF intercept, arc, Bode data |
+| MEMBRANE-01 | `toolbox/kpa_membrane.mjs` | Membrane resistance, conductivity with uncertainty, temperature plateaus, Arrhenius and VTF |
+| GI-GEOMETRY-01, GI-PICK-01 | `toolbox/kpa_plot_geometry.mjs`, `toolbox/kpa_curve_picking.mjs` | Interactive plot maths: pixel ↔ data, nearest point with its source row (experimental) |
+| CV-01, GCD-01, ECHEM-BASIC-01 | `toolbox/kpa_cv.mjs`, `kpa_gcd.mjs`, `kpa_echem_basic.mjs` | Later modules: CV/Dunn, charge–discharge, Tafel and basic electrochemistry |
+
+All of these are plain JavaScript with no dependencies. So the app can be a browser page that runs the science directly, without NumPy/SciPy. That removes the main Windows packaging risk.
+
+**Permission:** EIS-01, MEMBRANE-01 and INSTRUMENT-IO-01 are ported from Thuan PHAM's code. On 2026-12-19 the owner reported that Thuan PHAM allows this code to be used in this public repository. Keep the license header in every copied file. Recommended: keep the written confirmation (email/message) with the owner's records.
+
+**Not yet proven:** "usable" in the Library means the tool runs alone and passes its tests. It does **not** mean independently validated. The `.mpr` reader has only been tested on synthetic files. Our releases therefore include checks against real files and EC-Lab.
+
+## 2. Who it is for and what it does
+
+Researchers who measure impedance on membranes and electrolytes, and today go from EC-Lab to Excel/Origin to get a conductivity value or a fitted circuit.
+
+Jobs, in priority order:
+1. Open EC-Lab files and look at Nyquist/Bode plots, several spectra together.
+2. Get membrane resistance and conductivity, with uncertainty.
+3. Fit an equivalent circuit.
+4. Follow conductivity over temperature (Arrhenius/VTF).
+5. Export publication figures and a reproducible result table.
+
+Not in v1: instrument control, cloud, AI interpretation, DRT, CV/GCD (planned later).
+
+## 3. Rules kept from the Phase 0 specs
+
+- Raw files are never changed. Every row keeps a stable ID. Invalid rows are shown with a reason, never dropped silently.
+- Im(Z) keeps its sign; Nyquist shows −Im(Z) as a display choice only. Units and sign are never guessed from the curve shape.
+- No hidden averaging, smoothing or fitting. Zoom and style never change data or results.
+- A result stores what produced it: file hash, selected points, method, settings, tool version. Changing the data marks old results "stale".
+- The resistance method is always named on the result (HF intercept, arc, fit parameter, manual).
+- Private lab files never go into this public repository.
+
+## 4. How we use Library tools
+
+- Copy each tool file **unchanged** into `app/lib/` and record the Library commit in `library.lock.json`.
+- If a tool has a bug or misses something, fix it in the Library (with a test), then copy the new file. Never edit the copy.
+- Our own code is the screens, the project file, and the glue between tools.
+- The synthetic known answers from PR #1 (`fixtures/spec/eis_v01_known_answers.json`, already checked correct) become automated tests run against the copied tools.
+
+## 5. Decisions (owner)
+
+| # | Decision | Recommendation | Answer |
+|---|---|---|---|
+| D1 | Use Library toolbox files as the science engine | Yes | |
+| D2 | Thuan PHAM code in this public repo | — | **Allowed** (owner, 2026-12-19) |
+| D3 | App type | Browser page + small local launcher (as in the spike PR #6); desktop wrapper later only if needed | |
+| D4 | Who checks the science | A named person (owner or colleague), not an AI reviewing itself | |
+| D5 | Real test files | Owner collects 5–10 private `.mpt` files, plus `.mpr` of the same measurements, plus known results (e.g. conductivity from Excel). Kept outside this repo | |
+| D6 | Old draft PRs #1, #6, #7, #8 | Keep the fixtures and spike ideas; close the PRs after this roadmap is accepted | |
+
+## 6. Releases
+
+Sizes are rough effort for one developer (S ≈ 1 week, M ≈ 2–3 weeks), not deadlines.
+
+### Release 1 — "Open my data and get conductivity" (M)
+
+- Open `.mpt`, CSV/TXT or paste; a preview shows columns, units, sign of Im(Z), and rows with problems.
+- Nyquist (equal axes option) and Bode plots, several spectra overlaid; click a point to see its row.
+- Membrane resistance with a chosen, named method (MEMBRANE-01 `membraneResistance`).
+- Conductivity, through-plane or in-plane, with uncertainty (MEMBRANE-01 `conductivity`).
+- Save/reopen a project; export a CSV result table.
+- Runs on Windows with a double-click.
+
+Done when: the synthetic known answers pass against the tools; the owner's real `.mpt` files give the same points as EC-Lab and the same conductivity as the owner's Excel (within an agreed tolerance); the owner tries it on Windows and is happy with the screens.
+
+### Release 2 — "Fit circuits and temperature series" (M)
+
+- Circuit fit (EIS-01 `fitEIS`) with presets such as R-p(R,CPE), R-p(R,CPE)-W, two arcs; also typed circuits.
+- Show residuals, standard errors, and the tool's warnings (not converged, parameter not determined).
+- Use a fitted resistance for conductivity.
+- Temperature series: plateaus, Arrhenius and VTF (MEMBRANE-01 `temperatureSeries`).
+
+Done when: fits on the owner's real spectra agree with EC-Lab Z Fit within an agreed tolerance; Arrhenius results match the owner's previous analysis; the scientific reviewer (D4) agrees.
+
+### Release 3 — "Publish and pilot" (S–M)
+
+- Publication export (SVG/PDF/PNG at set size and DPI).
+- `.mpr` support switched on **only if** the owner's real `.mpr` files give the same data as their `.mpt` exports; otherwise a clear "please export .mpt" message.
+- Two or three lab members use it for two weeks; fix what they find.
+
+Done when pilot users can do their normal EIS analysis without Excel/Origin and the owner approves **v1.0**.
+
+### Later (each needs a one-page plan first)
+
+Kramers–Kronig data check (not in EIS-01 yet; add to the Library), CV/Dunn (CV-01), charge–discharge (GCD-01), Tafel/basic electrochemistry (ECHEM-BASIC-01), DRT, more instrument formats, batch processing.
+
+## 7. Way of working
+
+- One release at a time. One gate per release: tests pass on Linux and Windows, the owner tried it, and (Release 2) the science reviewer agreed.
+- Work on a branch, open a pull request, merge to `main` after review. No long stacks of draft PRs.
+- Documents are short and written for people.
+- Library fixes go to the Library repository, not into this one.
+
+## 8. Main risks
+
+| Risk | What we do |
+|---|---|
+| Real EC-Lab files differ from the synthetic ones | Real files in D5; test each EC-Lab version used |
+| `.mpr` reader wrong on real files | `.mpr` stays off until it matches `.mpt` exports |
+| Library tools not independently validated | Compare with EC-Lab and Excel on real data before each release |
+| Fits look good but mean little | Show residuals, standard errors and warnings; resistance method always named |
+| Library changes break the app | Pin the Library commit; update copies on purpose, with tests |
