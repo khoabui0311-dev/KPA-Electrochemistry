@@ -4,8 +4,9 @@
 import { membraneResistance, conductivity } from '../lib/kpa_membrane.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 import { IMPORTER_VERSION } from './importer.mjs';
+import { lookForArc } from './arc_check.mjs';
 
-export const CHECKS = 2;                                  // version of the checks in this file; older graphical results are marked out of date
+export const CHECKS = 3;                                  // version of the checks in this file; older graphical results are marked out of date
 const MIN_AUTO = 8;                                       // with fewer points the Library tool cannot see an arc at all
 
 export const METHODS = {
@@ -120,6 +121,12 @@ function graphical(a, ok, out, errors, need) {
     errors.push('The spectrum shows an arc whose low-frequency end the automatic method cannot determine; it would report the series resistance instead. Fit a circuit, or use a measured point at the low-frequency end of the arc.');
     return;
   }
+  // the low-frequency end can be cut off before the tool sees an arc: compare with one arc fitted to the same points
+  const seen = !r.arc && !missed && hasF ? lookForArc({ f: r.s.f, x: r.s.x, y: r.s.y }) : null, arcAt = seen?.arc && `${+seen.arc.f.toPrecision(2)} Hz${seen.arc.inside ? '' : ', below the measured frequencies'}`;
+  if (a.method === 'auto' && seen?.arc) {
+    errors.push(`Two readings are possible: the points follow an arc that is cut off at its low-frequency end (top near ${arcAt}), and the high-frequency end alone would be the series resistance R_s. The automatic method does not decide this. Measure to lower frequency, fit a circuit and tick the membrane resistor, or choose "High-frequency intercept" if you know that the membrane is R_s.`);
+    return;
+  }
   // the tool falls back to the intercept when it finds no arc: that is another quantity, so it is refused here
   if (a.method === 'arc' && r.used !== 'arc') { errors.push('No complete arc was found (an arc needs a maximum and a minimum of −Z″ inside the window). Use another method or window.'); return; }
   const f = used.map(p => p.f), marker = r.used === 'arc' && r.arc ? r.arc.hi : r.R + (blank || 0);
@@ -131,6 +138,8 @@ function graphical(a, ok, out, errors, need) {
   if (/last point/.test(r.note)) warn('−Z″ never becomes positive: Z′ of the last point was used, not an intercept.');
   if (a.method === 'hf' && used.length < MIN_AUTO) warn(`Only ${used.length} points: an arc cannot be recognised.`);
   if (a.method === 'hf' && (r.arc || missed)) warn('An arc is visible, so this is the series resistance (R_s), not the membrane arc.');
+  if (a.method === 'hf' && seen?.arc) warn(`The points follow an arc that is cut off at its low-frequency end (top near ${arcAt}): this is the series resistance (R_s) at the high-frequency end; the arc is not included.`);
+  else if (seen && !seen.match && r.used !== 'spike') warn(`The points do not follow a resistor with a blocking electrode (misfit ${(100 * seen.chi).toPrecision(2)} % of |Z|), which this reading assumes: check in a circuit fit what the high-frequency end contains.`);
   if (r.arc && r.arcIdx && r.used !== 'hf' && arcIn(line, r.arcIdx.cusp)) warn('There is another arc at lower frequency. This resistance ends at the first arc and does not contain the second.');
   // intercept or line through the first points: compare with the R + CPE (+ L) model of the same tool
   if (r.used === 'hf' && !r.arc && !missed && hasF && used.length >= 6) {

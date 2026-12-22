@@ -1,0 +1,72 @@
+// Which arc is which. In R1-p(R2,CPE1)-p(R3,CPE2) the two arcs can change places without changing the curve, so a fit may
+// call the membrane R2 in one spectrum and R3 in the next. This module names every arc by the frequency of its top, asks the
+// user where the membrane arc lies, and compares. It never exchanges parameters and never picks an arc.
+import { topFrequency } from './arc_check.mjs';
+
+export const placeName = (k, n) => (+k === 1 ? 'the highest-frequency arc' : +k === n ? 'the lowest-frequency arc' : `arc ${k} from the high-frequency side`);
+/* c: circuit as read by readCircuit; f: settings {pars}. -> {arcs: [{R, el (CPE1 or C1), cpe, group}], open(use)}
+   group: arcs that can change places; open(use): ticked resistors whose name does not say which arc they are */
+export function arcsOf(c, f) {
+  const name = u => c.params.find(p => p.u === u).name, arcs = [];
+  let group = 0;
+  const walk = n => {
+    if (n.t === 'e') return;
+    if (n.t === 's') {
+      const mine = [];
+      for (const q of n.c) if (q.t === 'p' && q.c.length === 2 && q.c.every(e => e.t === 'e')) {
+        const R = q.c.find(e => e.k === 'R'), C = q.c.find(e => e.k === 'CPE' || e.k === 'C');
+        if (R && C) mine.push({ R: name(R.u), el: name(C.u), cpe: C.k === 'CPE', group: null });
+      }
+      // a fixed resistance or capacitance that differs from arc to arc tells them apart; the same or none does not
+      const fixed = a => [a.R, a.cpe ? `${a.el}.Q` : a.el].map(k => (f.pars[k]?.fix ? String(+f.pars[k].init) : '')).join();
+      if (mine.length > 1) { group++; for (const a of mine) if (mine.some(b => b !== a && fixed(b) === fixed(a))) a.group = group; }
+      arcs.push(...mine);
+    } else if (n.c.length === 2 && n.c.every(e => e.t === 'e')) {                    // the whole circuit is one arc
+      const R = n.c.find(e => e.k === 'R'), C = n.c.find(e => e.k === 'CPE' || e.k === 'C');
+      if (R && C && n === c.tree) arcs.push({ R: name(R.u), el: name(C.u), cpe: C.k === 'CPE', group: null });
+    }
+    n.c.forEach(walk);
+  };
+  walk(c.tree);
+  // all arcs of a group ticked: only their sum is used, and that does not depend on the names
+  const open = use => arcs.filter(a => a.group && use.includes(a.R) && arcs.some(b => b.group === a.group && !use.includes(b.R))).map(a => a.R).sort();
+  return { arcs, open };
+}
+/* the arcs of a fit: [{R, el, value, f (Hz), se (relative error of f), inside, place, of, group, stated}], highest frequency first */
+export function arcResults(c, inputs, params, window) {
+  const P = new Map(params.map(p => [p.key, p])), { arcs } = arcsOf(c, inputs);
+  const out = arcs.map(a => {
+    const R = P.get(a.R), Q = P.get(a.cpe ? `${a.el}.Q` : a.el), n = a.cpe ? P.get(`${a.el}.n`) : { value: 1, se: null, fixed: true };
+    const f = topFrequency(R.value, Q.value, n.value), part = (p, d) => (p.fixed ? 0 : p.se === null ? NaN : d * p.se / p.value);
+    const se = Math.hypot(part(R, 1 / n.value), part(Q, 1 / n.value), part(n, Math.log(R.value * Q.value) / n.value));
+    return { R: a.R, el: a.el, value: R.value, f, se: Number.isFinite(se) ? se : null, inside: f >= window.fLow && f <= window.fHigh, group: a.group, stated: inputs.place?.[a.R] || null };
+  }).sort((a, b) => b.f - a.f);
+  for (const a of out) { const g = a.group ? out.filter(b => b.group === a.group) : [a]; a.of = g.length; a.place = g.indexOf(a) + 1; }
+  return out;
+}
+const hz = v => `${+v.toPrecision(3)} Hz`, say = a => `${a.R} is the arc at ${hz(a.f)} (${+a.value.toPrecision(4)} Ω)`;
+/* -> {ok, notes (why the assignment cannot be used), doubts (it can, but look)} */
+export function identityOf(c, inputs, results) {
+  const notes = [], doubts = [];
+  for (const R of arcsOf(c, inputs).open(inputs.use)) {
+    const a = results.find(q => q.R === R), group = results.filter(q => q.group === a.group), all = `${group.map(say).join('; ')}.`;
+    if (!a.stated) notes.push(`These arcs can change places in this circuit without changing the curve, so the name ${R} does not say which one is the membrane. Here ${all} State next to ${R} where the membrane arc lies, then fit again.`);
+    else if (+a.stated !== a.place) { const b = group[+a.stated - 1]; notes.push(`You stated that the membrane is ${placeName(a.stated, a.of)}, but here ${all} ${b ? `Tick ${b.R} instead of ${R} (and state its place)` : 'Tick the resistor you mean'}, or type starting values, then fit again. Nothing was exchanged for you.`); }
+    else {
+      const near = group.filter(b => b !== a).find(b => a.se === null || b.se === null || Math.abs(Math.log(a.f / b.f)) <= 2 * Math.hypot(a.se, b.se));
+      if (near) doubts.push(`The tops of ${R} (${hz(a.f)}) and ${near.R} (${hz(near.f)}) are not told apart by these points (two standard errors): which arc is the membrane is uncertain.`);
+    }
+  }
+  return { ok: !notes.length, notes, doubts };
+}
+/* neighbouring temperatures: does the chosen arc continue as the other arc? list: [{name, C, arcs, use}] in order of temperature.
+   Compares the total distance of the arcs (log frequency and log resistance) as named with the distance when exchanged. */
+export function swaps(list) {
+  const out = [], d = (a, b) => Math.log(a.f / b.f) ** 2 + Math.log(a.value / b.value) ** 2;
+  for (let i = 1; i < list.length; i++) {
+    const [p, q] = [list[i - 1], list[i]], pick = s => { const a = s.arcs?.filter(o => s.use.includes(o.R)), b = s.arcs?.filter(o => !s.use.includes(o.R)); return a?.length === 1 && b.length ? { a: a[0], b } : null; }, P = pick(p), Q = pick(q);
+    if (!P || !Q) continue;
+    for (const pb of P.b) for (const qb of Q.b) if (!out.some(o => o[1] === q) && d(P.a, qb) + d(pb, Q.a) < d(P.a, Q.a) + d(pb, qb)) out.push([p, q, P.a, Q.a, qb]);
+  }
+  return out;
+}

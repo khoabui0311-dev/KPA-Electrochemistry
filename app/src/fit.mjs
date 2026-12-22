@@ -6,6 +6,7 @@ import { parseCircuit, circuitText, circuitParams, circuitGuess, fitEIS, model, 
 import { typed, geometryResult, GEOMETRY } from './analysis.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 import { IMPORTER_VERSION } from './importer.mjs';
+import { arcsOf, arcResults, identityOf, placeName } from './arcs.mjs';
 
 export const PRESETS = [
   ['R1-CPE1', 'Blocking cell: R in series with a CPE'], ['R1-C1', 'Blocking cell: R in series with a capacitor'], ['L1-R1-CPE1', 'Blocking cell with cable inductance'],
@@ -15,8 +16,9 @@ export const PRESETS = [
 ];
 export const ELEMENTS = Object.fromEntries(Object.entries(EL).map(([k, e]) => [k, e.name]));
 
-/* settings of a spectrum: values as typed; pars {key: {init, fix}}; use = elements whose resistance is the membrane */
-export const newFit = () => ({ circuit: '', pars: {}, use: [], fmin: '', fmax: '', exclude: [] });
+/* settings of a spectrum: values as typed; pars {key: {init, fix}}; use = elements whose resistance is the membrane;
+   place {R2: '1'}: where the user says the arc of a ticked resistor lies, counted from the highest frequency */
+export const newFit = () => ({ circuit: '', pars: {}, use: [], place: {}, fmin: '', fmax: '', exclude: [] });
 
 /* -> {error} or {tree, text (elements numbered by position), params, resistors} */
 export function readCircuit(text) {
@@ -30,13 +32,13 @@ export function readCircuit(text) {
    changes, starting values, fixed values and the resistor choice are cleared. -> text for the user or '' */
 export function setCircuit(fit, text) {
   const raw = String(text || '').trim(), c = raw ? readCircuit(raw) : { error: '' };
-  const next = c.error === undefined ? c.text : raw;
-  if (next === fit.circuit) return '';
+  const next = c.error === undefined ? c.text : raw, notes = [], names = (t, re) => (t.match(re) || []).join();
+  // said also when the numbered text is the circuit already in use: the names in the typed text do not mean what they say
+  if (c.error === undefined && names(raw.replace(/\s+/g, '').replace(/\+/g, '-'), /(CPE|Wo|Ws|Q|R|C|L|W)\d+/gi) !== names(next, /(CPE|Wo|Ws|R|C|L|W)\d+/g)) notes.push(`Elements are numbered by their position: ${next}.`);
+  if (next === fit.circuit) { if (notes.length && fit.use.length) notes.push(`Your choices stay with ${fit.use.join(' and ')} of this circuit: check that this is the element you mean.`); return notes.join(' '); }
   const had = Object.keys(fit.pars).length || fit.use.length;
-  Object.assign(fit, { circuit: next, pars: {}, use: [] });
+  Object.assign(fit, { circuit: next, pars: {}, use: [], place: {} });
   if (c.error !== undefined) return c.error;
-  const plain = raw.replace(/\s+/g, '').replace(/\+/g, '-'), notes = [];
-  if ((plain.match(/(CPE|Wo|Ws|Q|R|C|L|W)\d+/gi) || []).join() !== (next.match(/(CPE|Wo|Ws|R|C|L|W)\d+/g) || []).join()) notes.push(`Elements are numbered by their position: ${next}.`);
   if (had) notes.push('The circuit changed, so starting values, fixed values and the choice of resistors were cleared.');
   return notes.join(' ');
 }
@@ -55,7 +57,9 @@ const t = v => String(v ?? '').trim();
 export function fitInputs(project, x) {
   const f = x.fit, ids = new Set(x.rows.map(r => r.rowId));
   const pars = Object.fromEntries(Object.keys(f.pars).sort().filter(k => t(f.pars[k].init) || f.pars[k].fix).map(k => [k, { init: t(f.pars[k].init), fix: !!f.pars[k].fix }]));
-  return { data: dataOf(project, x), circuit: f.circuit, pars, use: [...f.use].sort(), fmin: t(f.fmin), fmax: t(f.fmax), exclude: f.exclude.filter(id => ids.has(id)).sort(), library: LIBRARY_COMMIT };
+  // recorded only where the names of the arcs can be exchanged; other fits keep the inputs they always had
+  const c = f.circuit ? readCircuit(f.circuit) : { error: 1 }, need = c.error === undefined ? arcsOf(c, f).open(f.use) : [];
+  return { data: dataOf(project, x), circuit: f.circuit, pars, use: [...f.use].sort(), ...(need.length ? { place: Object.fromEntries(need.map(k => [k, t(f.place?.[k])])) } : {}), fmin: t(f.fmin), fmax: t(f.fmax), exclude: f.exclude.filter(id => ids.has(id)).sort(), library: LIBRARY_COMMIT };
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const isFitStale = (project, x) => !!x.fitResult && !same(x.fitResult.inputs, fitInputs(project, x));
@@ -119,12 +123,16 @@ export function finish({ job, inputs, rows, starts }, r, now = new Date()) {
   const undetermined = params.some(p => !p.fixed && (p.se === null || p.se > 0.5 * p.value) && !(c.params.find(q => q.key === p.key).n && p.value > 0.9999));
   const use = [...job.opt.use], f = rows.map(q => q.f), sumKnown = r.Rse !== null;
   if (use.length && !sumKnown) ident.push(`The resistance ${use.join(' + ')} is not determined by these points.`);
-  const badSearch = search.some(w => /bound|collapsed/.test(w));
+  const badSearch = search.some(w => /bound|collapsed/.test(w)), window = { fLow: Math.min(...f), fHigh: Math.max(...f), points: rows.length };
+  const arcs = arcResults(c, inputs, params, window), identity = identityOf(c, inputs, arcs);
+  // the limit is three times the scatter, and widely spaced points make a curve look like scatter: say when that lets a misfit pass
+  const passed = !quality.length && r.noise !== null && r.chi > r.noise && r.chi > 0.002 ? [`The rms residual (${(100 * r.chi).toPrecision(2)} % of |Z|) is larger than the scatter of the points (${(100 * r.noise).toPrecision(2)} %, estimated from neighbouring points, which includes the bend of the curve when points are widely spaced: here ${perDecade(f).toPrecision(2)} per decade). It passes only because the limit is three times that scatter. Look at the residuals: a run of the same sign means that the circuit misses something.`] : [];
   return { inputs: JSON.parse(JSON.stringify(inputs)), computedAt: now.toISOString(), app: APP_VERSION, tool: `EIS-01 (KPA Library ${LIBRARY_COMMIT.slice(0, 7)})`, weighting: 'modulus (residuals relative to |Z|)',
-    circuit: c.text, params, chi: r.chi, noise: r.noise, limit, restarts: r.restarts, rows: rows.map(q => q.rowId), window: { fLow: Math.min(...f), fHigh: Math.max(...f), points: rows.length },
-    search: { ok: !badSearch, evaluated, notes: search }, quality: { ok: !quality.length, notes: quality }, ident: { ok: !undetermined && (!use.length || sumKnown), notes: ident },
-    use, R: use.length ? r.R : null, Rse: use.length && !evaluated && !use.every(n => (n.startsWith('R') ? n : `${n}.R`) in fixed) ? r.Rse : null, flagged: badSearch || quality.length > 0 || undetermined || (use.length > 0 && !sumKnown) };
+    circuit: c.text, params, chi: r.chi, noise: r.noise, limit, restarts: r.restarts, rows: rows.map(q => q.rowId), window, arcs, identity,
+    search: { ok: !badSearch, evaluated, notes: search }, quality: { ok: !quality.length, notes: quality, passed }, ident: { ok: !undetermined && (!use.length || sumKnown), notes: ident },
+    use, R: use.length ? r.R : null, Rse: use.length && !evaluated && !use.every(n => (n.startsWith('R') ? n : `${n}.R`) in fixed) ? r.Rse : null, flagged: badSearch || quality.length > 0 || undetermined || (use.length > 0 && !sumKnown) || !identity.ok };
 }
+const perDecade = f => (f.length - 1) / Math.max(Math.log10(Math.max(...f) / Math.min(...f)), 1e-9);
 /* fit without a worker (tests) */
 export function fitNow(project, x, now) {
   const p = prepare(project, x);
@@ -155,17 +163,19 @@ export function sigmaInputs(project, x) {
     geometry: { kind: g.kind, ...(geo ? Object.fromEntries([...Object.keys(geo.fields), ...Object.keys(geo.u)].map(k => [k, t(g[k])])) : {}) }, library: LIBRARY_COMMIT };
 }
 export const isSigmaStale = (project, x) => !!x.fitSigma && !same(x.fitSigma.inputs, JSON.parse(JSON.stringify(sigmaInputs(project, x))));
+const arcNote = r => (r.arcs || []).filter(a => r.use.includes(a.R)).map(a => `; ${a.R}: arc with its top at ${+a.f.toPrecision(3)} Hz${a.stated ? `, stated as ${placeName(a.stated, a.of)}` : ''}`).join('');
 /* -> {result} in the form of analysis.calculate, or {errors} */
 export function fitConductivity(project, x, now = new Date()) {
   const r = x.fitResult;
   if (!r) return { errors: ['Fit the circuit first.'] };
   if (isFitStale(project, x)) return { errors: ['The fit is out of date: fit again first.'] };
   if (!r.use.length) return { errors: ['Tick which resistor (or resistors) of the circuit represent the membrane, then fit again.'] };
+  if (r.identity && !r.identity.ok) return { errors: r.identity.notes };
   if (!(r.R > 0)) return { errors: ['The chosen resistance is not more than zero.'] };
-  const names = r.use.join(' + '), warnings = [...r.search.notes, ...r.quality.notes, ...r.ident.notes];
+  const names = r.use.join(' + '), warnings = [...r.search.notes, ...r.quality.notes, ...(r.quality.passed || []), ...r.ident.notes, ...(r.identity?.doubts || [])];
   const out = { inputs: JSON.parse(JSON.stringify(sigmaInputs(project, x))), computedAt: now.toISOString(), app: APP_VERSION, tool: `${r.tool}, MEMBRANE-01`,
-    R: r.R, Rse: r.Rse, quantity: 'circuit', used: 'circuit', kind: r.search.evaluated ? 'fixed by the user' : 'fitted', note: `${names} of ${r.circuit}, residual ${(100 * r.chi).toPrecision(3)} % of |Z|`,
-    window: { fmin: null, fmax: null, ...r.window }, blank: null, marker: null, rejected: null, flagged: r.flagged, warnings, circuit: r.circuit, use: r.use,
+    R: r.R, Rse: r.Rse, quantity: 'circuit', used: 'circuit', kind: r.search.evaluated ? 'fixed by the user' : 'fitted', note: `${names} of ${r.circuit}, residual ${(100 * r.chi).toPrecision(3)} % of |Z|${arcNote(r)}`,
+    window: { fmin: null, fmax: null, ...r.window }, blank: null, marker: null, rejected: null, flagged: r.flagged, warnings, circuit: r.circuit, use: r.use, ...(r.arcs?.length ? { arcs: r.arcs } : {}),
     sigma: null, sigmaSm: null, uRel: null, geometry: null, sigmaError: null };
   geometryResult(x.analysis.geometry, out);
   return { result: out };
