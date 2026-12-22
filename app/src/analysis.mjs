@@ -18,6 +18,8 @@ export const METHODS = {
 /* what kind of number each `used` of the tool is */
 const KIND = { fit: 'fitted', hf: 'graphical estimate', arc: 'graphical estimate', spike: 'graphical estimate', point: 'measured point', manual: 'typed value' };
 const USED = { fit: 'equivalent-circuit fit', hf: 'high-frequency intercept', arc: 'arc (circle)', spike: 'low-frequency line', point: 'measured point', manual: 'typed value' };
+USED.circuit = 'equivalent-circuit fit (your circuit)';
+export const methodName = m => (m === 'circuit' ? 'Circuit fit' : METHODS[m]?.name);
 export const usedName = r => USED[r.used] || r.used;
 
 export const GEOMETRY = {
@@ -79,7 +81,7 @@ export function calculate(project, x, now = new Date()) {
   else errors.push('Choose a method.');
   if (errors.length) return { errors };
   if (!(out.R > 0)) return { errors: [`The resistance is ${Number.isFinite(out.R) ? `${+out.R.toPrecision(5)} Ω` : 'not a number'}; it must be more than zero.`] };
-  geometry(a.geometry, out);
+  geometryResult(a.geometry, out);
   return { result: out };
 }
 
@@ -138,7 +140,8 @@ function graphical(a, ok, out, errors, need) {
   if (!hasF) warn('No frequencies: the high-frequency end was guessed from the shape of the curve.');
 }
 
-function geometry(g, out) {
+/* conductivity of out.R with the typed geometry g, written into out */
+export function geometryResult(g, out) {
   const geo = GEOMETRY[g.kind];
   if (!geo) { out.sigmaError = 'Choose the geometry to get a conductivity.'; return; }
   const v = { kind: g.kind }, bad = [], missing = [];

@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { suggest, decodeBytes } from '../src/importer.mjs';
 import { newProject, addImport } from '../src/project.mjs';
 import { calculate, isStale } from '../src/analysis.mjs';
+import { setCircuit, fitNow, fitConductivity, isFitStale, isSigmaStale } from '../src/fit.mjs';
 import { resultRows } from '../src/results.mjs';
 import { saveProject, openProject, stateText } from '../src/project_file.mjs';
 
@@ -14,6 +15,7 @@ async function demo() {
     await addImport(p, { name, bytes, source: 'file', settings: suggest(decodeBytes(name, bytes)) });
   }
   for (const x of p.spectra.slice(0, 3)) { Object.assign(x.analysis.geometry, { kind: 'through', thick: '50', area: '1', dArea: '2' }); x.result = calculate(p, x).result; }
+  const b = p.spectra[2]; setCircuit(b.fit, 'R1-p(R2,CPE1)-CPE2'); b.fit.use = ['R2']; b.fitResult = fitNow(p, b).result; b.fitSigma = fitConductivity(p, b).result;
   p.name = 'Série 1';
   return p;
 }
@@ -24,7 +26,7 @@ test('save, open and save again gives the same project, results and CSV', async 
   assert.deepEqual(q, p); assert.deepEqual(notes, []);
   assert.equal(saveProject(q, view, now), text);
   assert.equal(stateText(q), stateText(p)); assert.deepEqual(resultRows(q), resultRows(p));
-  assert.ok(q.spectra.slice(0, 3).every(x => !isStale(q, x)));
+  assert.ok(q.spectra.slice(0, 3).every(x => !isStale(q, x))); assert.equal(isFitStale(q, q.spectra[2]) || isSigmaStale(q, q.spectra[2]), false); assert.equal(resultRows(q).length, 5);
 });
 test('old results are kept as saved and marked, never recalculated', async () => {
   const d = JSON.parse(saveProject(await demo()));
@@ -40,13 +42,14 @@ test('a stale result is still stale after reopening', async () => {
 });
 test('damaged or foreign files are refused with a reason', async () => {
   await assert.rejects(openProject('{"a":'), /damaged/); await assert.rejects(openProject('{}'), /not a KPA/); await assert.rejects(openProject('null'), /not a KPA/);
-  await broken(d => { d.version = 2; }, /newer version/);
+  await broken(d => { d.version = 99; }, /newer version/);
   await broken(d => { d.files[1].base64 = 'AAAA'; }, /checksum/);
   await broken(d => { d.spectra[0].rows[3].re += 1; }, /differ from its original file/);
   await broken(d => { d.imports[0].settings.f.unit = 'kHz'; }, /cannot be applied|differ/);
   await broken(d => { d.spectra[1].id = d.spectra[0].id; }, /not unique/);
   await broken(d => { d.spectra[0].result.R = 'x'; }, /result of/);
   await broken(d => { d.spectra[0].result.sigma *= 10; }, /result of/);
+  await broken(d => { d.spectra[2].fitResult.params[1].value = null; }, /circuit fit of/); await broken(d => { d.spectra[2].fitSigma.R *= 2; }, /result of/);
   await broken(d => { delete d.spectra; }, /parts are missing/);
 });
 test('a project saved by M1 opens with every value unchanged; graphical results are marked for a new check', async () => {

@@ -69,9 +69,9 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 ### F — Circuit fit
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| F1 | Circuit picker: presets R-p(R,CPE), R-p(R,CPE)-W, two arcs; typed circuit text | S | C1 | Bad text shows an error | todo |
-| F2 | Run fit (`fitEIS`): parameters ± errors, warnings, fitted curve, residual plot | M | F1 | T01 known answer recovered | todo |
-| F3 | Use fitted resistance for σ | S | F2, D2 | σ labelled "from fit" | todo |
+| F1 | Circuit picker: presets R-p(R,CPE), R-p(R,CPE)-W, two arcs; typed circuit text | S | C1 | Bad text shows an error | **done** |
+| F2 | Run fit (`fitEIS`): parameters ± errors, warnings, fitted curve, residual plot | M | F1 | T01 known answer recovered | **done** |
+| F3 | Use fitted resistance for σ | S | F2, D2 | σ labelled "from fit" | **done** |
 
 ### G — Temperature series
 | ID | Task | Size | Needs | Done when | Status |

@@ -2,11 +2,12 @@
 // the settings and the results as they were calculated. Opening checks the data and never recalculates a result.
 import { sha256 } from './project.mjs';
 import { decodeBytes, review, IMPORTER_VERSION } from './importer.mjs';
+import { newFit, readCircuit } from './fit.mjs';
 import { newAnalysis, METHODS, GEOMETRY, CHECKS } from './analysis.mjs';
 import { conductivity } from '../lib/kpa_membrane.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 
-export const FORMAT = 'kpa-electrochemistry-project', VERSION = 1, EXTENSION = '.kpa.json';
+export const FORMAT = 'kpa-electrochemistry-project', VERSION = 2, EXTENSION = '.kpa.json';
 
 const toBase64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(t); };
 const fromBase64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -62,15 +63,24 @@ export async function openProject(text) {
     } else check(x.rows.every(r => isText(r.rowId) && [r.f, r.re, r.im].every(num)), `the values of "${x.name}" cannot be read`);
     const base = newAnalysis(), analysis = { ...base, ...x.analysis, geometry: { ...base.geometry, ...x.analysis?.geometry } };
     check(METHODS[analysis.method], `the settings of "${x.name}" cannot be read`);
+    const fit = { ...newFit(), ...x.fit };
+    check(isText(fit.circuit) && [fit.use, fit.exclude].every(l => Array.isArray(l) && l.every(isText)) && fit.pars && typeof fit.pars === 'object', `the fit settings of "${x.name}" cannot be read`);
+    if (x.fitResult) check(fitOk(x.fitResult, isText), `the circuit fit of "${x.name}" cannot be read`);
+    if (x.fitSigma) checkResult(x.fitSigma, ok => check(ok && x.fitSigma.inputs.fit && Array.isArray(x.fitSigma.use) && num(x.fitSigma.Rse), `the result of "${x.name}" cannot be read`), num, isText);
     if (x.result) checkResult(x.result, ok => check(ok, `the result of "${x.name}" cannot be read`), num, isText);
-    return { ...x, visible: !!x.visible, analysis, result: x.result || null };
+    return { ...x, visible: !!x.visible, analysis, result: x.result || null, fit, fitResult: x.fitResult || null, fitSigma: x.fitSigma || null };
   });
   if (spectra.some(x => x.result?.window && x.result.inputs.checks !== CHECKS)) notes.push('Some results were calculated before the checks for missed arcs were added. They are shown as saved and marked out of date: press Calculate to check them.');
-  if (spectra.some(x => x.result && x.result.inputs.library !== LIBRARY_COMMIT)) notes.push('Some results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
+  if (spectra.some(x => [x.result, x.fitResult].some(r => r && r.inputs.library !== LIBRARY_COMMIT))) notes.push('Some results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
   return { project: { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
 }
+const fitOk = (r, isText) => {
+  const c = isText(r.circuit) ? readCircuit(r.circuit) : { error: 1 }, fin = Number.isFinite;
+  return !c.error && r.inputs?.data && Array.isArray(r.params) && c.params.length === r.params.length && c.params.every((p, i) => r.params[i].key === p.key && fin(r.params[i].value) && r.params[i].value > 0 && (r.params[i].se === null || fin(r.params[i].se)))
+    && Array.isArray(r.rows) && r.rows.every(isText) && [r.chi, r.limit, r.window?.fLow, r.window?.fHigh].every(fin) && [r.search, r.quality, r.ident].every(v => v && Array.isArray(v.notes) && v.notes.every(isText)) && Array.isArray(r.use) && (r.R === null || fin(r.R)) && isText(r.computedAt) && isText(r.tool);
+};
 function checkResult(r, check, num, isText) {
-  check(r.inputs && METHODS[r.inputs.method] && r.inputs.data && typeof r.R === 'number' && r.R > 0 && [r.sigma, r.sigmaSm, r.uRel, r.marker, r.blank].every(num));
+  check(r.inputs && (METHODS[r.inputs.method] || r.inputs.method === 'circuit') && r.inputs.data && typeof r.R === 'number' && r.R > 0 && [r.sigma, r.sigmaSm, r.uRel, r.marker, r.blank].every(num));
   check(Array.isArray(r.warnings) && r.warnings.every(isText) && [r.used, r.note, r.tool, r.computedAt].every(isText) && Number.isFinite(Date.parse(r.computedAt)));
   check((r.sigma === null) === (r.sigmaSm === null) && (r.sigma === null || (GEOMETRY[r.geometry?.kind] && r.sigma > 0)) && (r.uRel === null || Array.isArray(r.uFrom)));
   if (r.sigma !== null) { const c = conductivity(r.R, r.geometry), same = (a, b) => Math.abs(a / b - 1) < 1e-9; check(!c.error && same(r.sigma, c.sig) && same(r.sigmaSm, c.sig * 100)); }

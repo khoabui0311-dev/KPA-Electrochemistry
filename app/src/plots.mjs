@@ -21,6 +21,9 @@ export function points(rows, kind) {
   return out.map((p, i) => ({ rowId: p.rowId, x: b.f[i], y: kind === 'mod' ? b.mod[i] : b.phase[i], breakBefore: p.breakBefore })).filter(p => kind !== 'mod' || p.y > 0);
 }
 
+/* a calculated curve [{f, re, im}] as plot points */
+export const curvePoints = (list, kind) => list.map(p => (kind === 'nyquist' ? { x: p.re, y: -p.im } : { x: p.f, y: kind === 'mod' ? Math.hypot(p.re, p.im) : Math.atan2(p.im, p.re) * 180 / Math.PI }));
+
 const KINDS = {
   nyquist: { title: 'Nyquist', x: { scale: 'linear' }, y: { scale: 'linear' }, xLabel: u => `Z′ (${u})`, yLabel: u => `−Z″ (${u})`, zero: true },
   mod: { title: 'Bode: modulus', x: { scale: 'log' }, y: { scale: 'log' }, xLabel: () => 'Frequency (Hz)', yLabel: u => `|Z| (${u})` },
@@ -72,6 +75,10 @@ export class Plot {
         pts.map(p => svg('path', { d: markerPath(st.marker, p.x, p.y, q.active ? 4.5 : 3.8), fill: st.open ? '#fff' : st.color, stroke: st.open ? st.color : '#fff', 'stroke-width': st.open ? 1.5 : 0.8, class: q.dim?.has(p.rowId) ? 'dim' : null, 'data-row': p.rowId }))));
       return { id: q.id, points: pts.map(p => ({ ...p, visible: p.x >= box[0] && p.x <= box[2] && p.y >= box[1] && p.y <= box[3] })) };
     });
+    for (const c of this.curves || []) {                                     // fitted curves: a plain dark line over the points
+      const pts = c.points.filter(p => (this.X.scale !== 'log' || p.x > 0) && (this.Y.scale !== 'log' || p.y > 0)).map(p => this.at(p));
+      data.append(svg('path', { class: 'fitline', 'data-fit': c.id, d: pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(''), fill: 'none', 'stroke-dasharray': c.stale ? '3 3' : null }, svg('title', {}, c.name)));
+    }
     for (const m of this.marks || []) {                                      // resistance used for a result, on the Z′ axis
       if (m.x < x[0] || m.x > x[1] || y[0] > 0 || y[1] < 0) continue;
       const p = this.at({ x: m.x, y: 0 }), c = styleOf(m.slot).color;

@@ -4,19 +4,23 @@ import { decodeBytes, review, suggest } from './src/importer.mjs';
 import { importDialog, pasteDialog } from './src/import_dialog.mjs';
 import { newProject, addImport, planRemap, applyRemap, removeSpectra, originalCells } from './src/project.mjs';
 import { renderSidebar, swatch } from './src/sidebar.mjs';
-import { Plot, points } from './src/plots.mjs';
+import { Plot, points, curvePoints } from './src/plots.mjs';
 import { interact } from './src/interact.mjs';
 import { renderTable } from './src/datatable.mjs';
 import { show } from './src/scale.mjs';
 import { analysisPanel, resultsTable } from './src/panel.mjs';
 import { calculate, isStale, typed } from './src/analysis.mjs';
-import { resultsCsv } from './src/results.mjs';
+import { resultsCsv, resultsOf } from './src/results.mjs';
+import { setCircuit, prepare, finish, curve, fitRows, fitConductivity, fitInputs, isFitStale, isSigmaStale } from './src/fit.mjs';
+import { fitSheet } from './src/fit_view.mjs';
+import { FitRunner } from './src/fit_runner.mjs';
 import { saveProject, openProject, stateText, EXTENSION } from './src/project_file.mjs';
 
 const $ = id => document.getElementById(id);
 let project = newProject();
 const view = { activeId: null, selected: null };          // selected: {id, rowId} of a measured row
-let tab = 'data';                                         // below the plots: 'data' or 'results'
+const TABS = ['data', 'fit', 'results'];
+let tab = 'data';                                         // below the plots
 let busy = false;
 
 const active = () => project.spectra.find(x => x.id === view.activeId) || null;
@@ -88,7 +92,7 @@ function download(name, data, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 function exportCsv(sep) {
-  const old = project.spectra.filter(x => isStale(project, x)).length;
+  const old = project.spectra.flatMap(x => resultsOf(project, x)).filter(o => o.stale).length;
   download(`conductivity_${new Date().toISOString().slice(0, 10)}.csv`, resultsCsv(project, sep), 'text/csv');
   setStatus(`Results exported to your download folder.${old ? ` ${old} of them ${old > 1 ? 'are' : 'is'} marked OUT OF DATE in the file.` : ''}`, old ? 'warn' : 'info');
 }
@@ -117,10 +121,11 @@ async function mayLeave(what) {
   return !dirty() || !!await ask('Unsaved changes', `"${project.name}" has changes that are not saved. ${what} anyway?`, [{ label: 'Cancel', value: false, primary: true }, { label: `${what} without saving`, value: true }]);
 }
 function useProject(p, v = {}) {
+  runner.cancel();
   project = p;
-  errorsOf.clear();
+  errorsOf.clear(); fitErrors.clear(); fitNotes.clear();
   Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null });
-  tab = v.tab === 'results' ? 'results' : 'data';
+  tab = TABS.includes(v.tab) ? v.tab : 'data';
   plots.nyquist.equal = equalBox.checked = v.equalAxes !== false;
   showAllPoints();
   nameInput.value = project.name;
@@ -171,7 +176,7 @@ const table = h('div', { id: 'table' }), tabs = h('div', { id: 'tabs', role: 'ta
 el.center.append(legend, h('div', { id: 'plots' }, plots.nyquist.el, h('div', {}, plots.mod.el, plots.phase.el)), tabs, table);
 
 function pick(id, rowId) {
-  tab = 'data';
+  if (tab !== 'fit') tab = 'data';
   view.selected = { id, rowId };
   view.activeId = id;
   render();
@@ -186,11 +191,12 @@ for (const [a, b] of [[plots.mod, plots.phase], [plots.phase, plots.mod]]) a.cha
 
 let cellCache = {};
 function renderData(x) {
-  const n = project.spectra.filter(o => o.result).length;
+  const n = project.spectra.reduce((k, o) => k + resultsOf(project, o).length, 0);
   const button = (id, label) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(tab === id), onclick: () => { tab = id; keepFocus(render); } }, label);
-  fill(tabs, button('data', `Data: ${x.name}`), button('results', `Results (${n})`), h('span', { class: 'gap' }),
+  fill(tabs, button('data', `Data: ${x.name}`), button('fit', 'Circuit fit'), button('results', `Results (${n})`), h('span', { class: 'gap' }),
     tab === 'results' && n > 0 && [h('button', { type: 'button', id: 'export-csv', title: 'Commas between cells, decimal points', onclick: () => exportCsv(',') }, 'Export CSV'), h('button', { type: 'button', id: 'export-csv-semi', title: 'Semicolons between cells, decimal commas: for Excel in French, German, Vietnamese…', onclick: () => exportCsv(';') }, 'Export CSV (1,5 ;)')]);
-  if (tab === 'results') return fill(table, resultsTable(project, { activeId: x.id, isStale: o => isStale(project, o) }, samples));
+  if (tab === 'results') return fill(table, resultsTable(project, { activeId: x.id }, samples));
+  if (tab === 'fit') return keepFocus(() => fill(table, fitSheet(x, { busy: runner.busy, errors: fitErrors.get(x.id), note: fitNotes.get(x.id), stale: isFitStale(project, x), sigmaStale: isSigmaStale(project, x), selectedRow: view.selected?.id === x.id ? view.selected.rowId : null }, fitting)));
   if (cellCache.settings !== importOf(x).settings) cellCache = { settings: importOf(x).settings, ...originalCells(project, x.importId) };
   renderTable(table, { spectrum: x, header: cellCache.header, cells: cellCache.cells, selected: view.selected?.id === x.id ? view.selected.rowId : null, dim: outside(x) }, rowId => pick(x.id, rowId));
 }
@@ -199,7 +205,7 @@ function renderPlots() {
   const shown = project.spectra.filter(x => x.visible);
   fill(legend, shown.map(x => h('span', { class: x.id === view.activeId ? 'active' : '' }, swatch(x.slot), x.name)));
   for (const [kind, p] of Object.entries(plots)) p.update(shown.map(x => ({ id: x.id, slot: x.slot, active: x.id === view.activeId, points: points(x.rows, kind), dim: outside(x) })),
-    { selected: view.selected, marks: kind === 'nyquist' ? shown.filter(x => x.result?.marker > 0).map(x => ({ slot: x.slot, x: x.result.marker, stale: isStale(project, x), name: `${x.name}: R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}` })) : [] });
+    { selected: view.selected, curves: shown.filter(x => x.fitResult).map(x => ({ id: x.id, name: `${x.name}: fit of ${x.fitResult.circuit}${isFitStale(project, x) ? ' (out of date)' : ''}`, stale: isFitStale(project, x), points: curvePoints(curveOf(x), kind) })), marks: kind === 'nyquist' ? shown.filter(x => x.result?.marker > 0).map(x => ({ slot: x.slot, x: x.result.marker, stale: isStale(project, x), name: `${x.name}: R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}` })) : [] });
 }
 const showAllPoints = () => Object.values(plots).forEach(p => { p.view = null; });
 function render() {
@@ -219,11 +225,60 @@ function render() {
 }
 /* rows outside the frequency window are drawn faint */
 function outside(x) {
+  if (tab === 'fit') return fitRows(x).out;
   const a = x.analysis;
   if (!['auto', 'hf', 'arc'].includes(a.method)) return null;
   const lo = typed(a.fmin, '').v, hi = typed(a.fmax, '').v;
   return lo || hi ? new Set(x.rows.filter(r => r.f && ((lo && r.f < lo) || (hi && r.f > hi))).map(r => r.rowId)) : null;
 }
+const curves = new WeakMap();                            // fit result -> its curve
+const curveOf = x => { if (!curves.has(x.fitResult)) curves.set(x.fitResult, curve(x.fitResult)); return curves.get(x.fitResult); };
+
+/* ---------- circuit fits ---------- */
+const fitErrors = new Map(), fitNotes = new Map();
+const runner = new FitRunner(() => { if (project.spectra.length) render(); });
+function startFits(list) {
+  const tasks = [];
+  let ok = 0, bad = 0, dropped = 0;
+  const report = () => setStatus([ok && `${ok} fit${ok > 1 ? 's' : ''} finished.`, bad && `${bad} not fitted: ${list.filter(x => fitErrors.has(x.id)).map(x => `${x.name}: ${fitErrors.get(x.id).join(' ')}`).join(' | ')}`, dropped && `${dropped} thrown away because the settings changed meanwhile.`].filter(Boolean).join(' '), bad ? 'error' : dropped || list.some(x => x.fitResult?.flagged) ? 'warn' : 'info');
+  for (const x of list) {
+    const p = prepare(project, x);
+    fitErrors.delete(x.id);
+    if (p.errors) { fitErrors.set(x.id, p.errors); bad++; continue; }
+    const key = JSON.stringify(p.inputs);
+    tasks.push({ job: p.job, done: r => {
+      if (!project.spectra.includes(x) || JSON.stringify(fitInputs(project, x)) !== key) dropped++;
+      else if (r.error) { fitErrors.set(x.id, [r.error]); bad++; } else { x.fitResult = finish(p, r); ok++; }
+      if (runner.queue.length === 0) report();
+    } });
+  }
+  if (!tasks.length) { render(); return report(); }
+  setStatus(`Fitting ${tasks.length} sample${tasks.length > 1 ? 's' : ''}…`);
+  runner.add(tasks);
+}
+const editFit = fn => { const x = active(); fn(x.fit, x); fitErrors.delete(x.id); afterPointer(render); };
+const fitting = {
+  circuit(text) { editFit((f, x) => { const note = setCircuit(f, text); if (note && !/cannot be read/.test(note)) fitNotes.set(x.id, note); else fitNotes.delete(x.id); }); },
+  par(key, v) { editFit(f => { f.pars[key] = { init: '', fix: false, ...f.pars[key], ...v }; if (!f.pars[key].init && !f.pars[key].fix) delete f.pars[key]; }); },
+  use(name, on) { editFit(f => { f.use = on ? [...f.use, name] : f.use.filter(n => n !== name); }); },
+  field(k, v) { editFit(f => { f[k] = v; }); },
+  exclude() { editFit(f => { const id = view.selected.rowId; f.exclude = f.exclude.includes(id) ? f.exclude.filter(o => o !== id) : [...f.exclude, id]; }); },
+  include() { editFit(f => { f.exclude = []; }); },
+  fit() { startFits([active()]); },
+  fitAll() { startFits(ticked()); },
+  cancel() { runner.cancel(); setStatus('Fit stopped; nothing changed.'); },
+  copy() {
+    const from = active(), to = ticked().filter(x => x !== from);
+    for (const x of to) { x.fit = { ...structuredClone(from.fit), exclude: x.fit.exclude }; fitErrors.delete(x.id); fitNotes.delete(x.id); }
+    render(); setStatus(`Circuit, fixed values, resistor choice and window copied to ${to.length} sample${to.length === 1 ? '' : 's'}.`);
+  },
+  sigma() {
+    const x = active(), r = fitConductivity(project, x);
+    if (r.errors) fitErrors.set(x.id, r.errors); else { x.fitSigma = r.result; fitErrors.delete(x.id); }
+    render(); setStatus(r.errors ? r.errors.join(' ') : r.result.sigma === null ? `No conductivity: ${r.result.sigmaError}` : 'Conductivity calculated from the fitted resistance.', r.errors ? 'error' : r.result.flagged || r.result.sigmaError ? 'warn' : 'info');
+  },
+};
+
 const errorsOf = new Map();                              // spectrum id -> messages of its last failed calculation
 function run(list) {
   let done = 0;

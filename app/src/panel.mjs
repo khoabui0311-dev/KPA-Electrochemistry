@@ -1,6 +1,7 @@
 // Resistance and conductivity panel of the active sample.
 import { h } from './dom.mjs';
 import { METHODS, GEOMETRY, usedName } from './analysis.mjs';
+import { quantityName, resultsOf } from './results.mjs';
 import { show } from './scale.mjs';
 
 const field = (id, label, unit, value, onchange, extra = {}) => h('label', { class: 'field' }, h('span', {}, label), h('input', { id, value, inputmode: 'decimal', autocomplete: 'off', onchange: e => onchange(e.target.value.trim()), ...extra }), h('span', { class: 'unit' }, unit));
@@ -31,38 +32,38 @@ export function analysisPanel(x, { stale, selectedRow, errors }, on) {
     errors && h('div', { class: 'msg error', id: 'calc-errors' }, errors.map(e => h('div', {}, e))),
     x.result && card(x.result, stale));
 }
-function card(r, stale) {
+export function card(r, stale, id = 'result') {
+  const at = n => (id === 'result' ? n : `${id}-${n}`);
   const w = r.window, geo = r.geometry && GEOMETRY[r.geometry.kind];
   const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
-  return h('section', { id: 'result', class: `card${stale ? ' stale' : ''}` },
-    stale && h('p', { class: 'msg warn', id: 'stale' }, h('strong', {}, 'Out of date. '), 'The data or settings changed after this result was calculated. Press Calculate to update it.'),
+  return h('section', { id, class: `card${stale ? ' stale' : ''}` },
+    stale && h('p', { class: 'msg warn', id: at('stale') }, h('strong', {}, 'Out of date. '), 'The data or settings changed after this result was calculated. Press Calculate to update it.'),
     h('dl', {},
-      line(r.quantity === 'diam' ? 'R (arc diameter)' : 'R', h('strong', { id: 'out-r' }, `${show(r.R)} Ω`)),
-      line('Found by', [usedName(r), ' ', h('span', { class: `chip ${r.kind === 'fitted' ? 'fit' : ''}`, id: 'out-kind' }, r.kind)]),
+      line(r.quantity === 'total' ? 'R' : `R (${quantityName(r)})`, h('strong', { id: at('out-r') }, `${show(r.R)}${r.Rse ? ` ± ${show(r.Rse)}` : ''} Ω`)),
+      line('Found by', [usedName(r), ' ', h('span', { class: `chip ${r.kind === 'fitted' ? 'fit' : ''}`, id: at('out-kind') }, r.kind)]),
       line('Detail', r.note),
       w && line('Window', `${w.fLow === null ? 'all points' : `${show(w.fLow)} to ${show(w.fHigh)} Hz`} (${w.points} points)`),
       r.blank ? line('Subtracted', `${show(r.blank)} Ω`) : null,
       r.rejected && line('Rejected', `${show(r.rejected.R)} Ω (${usedName(r.rejected)})`),
-      r.sigma !== null ? [line('σ', [h('strong', { id: 'out-scm' }, `${sigmaText(r)} S/cm`), h('br'), h('span', { id: 'out-sm' }, `${sigmaText(r, 100)} S/m`)]),
+      r.sigma !== null ? [line('σ', [h('strong', { id: at('out-scm') }, `${sigmaText(r)} S/cm`), h('br'), h('span', { id: at('out-sm') }, `${sigmaText(r, 100)} S/m`)]),
         line('Geometry', `${geo.name.toLowerCase()}: ${Object.entries(geo.fields).map(([k, [n, u]]) => `${n.toLowerCase()} ${r.geometry[k]} ${u}`).join(', ')}`),
-        line('Uncertainty', r.uRel === null ? 'not given' : `${(100 * r.uRel).toFixed(1)} % from ${r.uFrom.join(', ')}, taken as independent; the uncertainty of R is not included`)]
-        : line('σ', h('span', { id: 'sigma-error' }, `not calculated. ${r.sigmaError}`))),
+        line('Uncertainty', r.uRel === null ? 'not given' : `${(100 * r.uRel).toFixed(1)} % from ${r.uFrom.join(', ')}, taken as independent; the uncertainty of R is not included`), r.quantity === 'circuit' && line('± of R', r.Rse === null ? 'not available' : `${(100 * r.Rse / r.R).toPrecision(2)} % (one standard error of the fit, only if this circuit is right)`)]
+        : line('σ', h('span', { id: at('sigma-error') }, `not calculated. ${r.sigmaError}`))),
     r.warnings.map(t => h('p', { class: 'msg warn' }, t)),
     h('p', { class: 'help' }, `${r.flagged ? 'Check this value before using it. ' : ''}An estimate from the chosen method, not a validated measurement. ${r.tool}, ${new Date(r.computedAt).toLocaleString()}.`));
 }
 
 /* the results of all samples; on: {activate(id), exportCsv(sep)} */
-export function resultsTable(project, { activeId, isStale }, on) {
-  const list = project.spectra.filter(x => x.result);
+export function resultsTable(project, { activeId }, on) {
+  const list = project.spectra.flatMap(x => resultsOf(project, x).map(o => ({ x, ...o })));
   if (!list.length) return h('p', { class: 'empty small' }, 'No results yet. Choose a method and geometry on the right, then Calculate.');
   return h('div', { class: 'table-wrap' }, h('table', { id: 'results-table' },
-    h('thead', {}, h('tr', {}, ['Sample', 'Status', 'R (Ω)', 'Found by', 'Kind', 'Geometry', 'σ (S/cm)', 'σ (S/m)', '± geometry'].map(t => h('th', {}, t)))),
-    h('tbody', {}, list.map(x => {
-      const r = x.result, old = isStale(x);
+    h('thead', {}, h('tr', {}, ['Sample', 'Status', 'R (Ω)', 'R is', 'Found by', 'Kind', 'Geometry', 'σ (S/cm)', 'σ (S/m)', '± geometry'].map(t => h('th', {}, t)))),
+    h('tbody', {}, list.map(({ x, r, stale: old }) => {
       return h('tr', { class: [x.id === activeId ? 'selected' : '', old ? 'old' : ''].join(' ').trim(), onclick: () => on.activate(x.id) },
         h('td', { class: 'left' }, x.name),
         h('td', { class: 'left' }, old ? h('span', { class: 'chip old' }, 'out of date') : r.flagged || r.sigmaError ? h('span', { class: 'chip old', title: [...r.warnings, r.sigmaError].filter(Boolean).join('\n') }, r.flagged ? 'check' : 'no σ') : 'current'),
-        h('td', {}, show(r.R)), h('td', { class: 'left' }, usedName(r)), h('td', { class: 'left' }, r.kind), h('td', { class: 'left' }, r.geometry ? GEOMETRY[r.geometry.kind].name : '–'),
+        h('td', {}, show(r.R)), h('td', { class: 'left' }, quantityName(r)), h('td', { class: 'left' }, usedName(r)), h('td', { class: 'left' }, r.kind), h('td', { class: 'left' }, r.geometry ? GEOMETRY[r.geometry.kind].name : '–'),
         h('td', {}, r.sigma === null ? '–' : r.sigma.toExponential(3).replace('-', '−')), h('td', {}, r.sigma === null ? '–' : r.sigmaSm.toExponential(3).replace('-', '−')), h('td', {}, r.uRel === null ? 'not given' : `${(100 * r.uRel).toFixed(1)} %`));
     }))));
 }
