@@ -8,12 +8,14 @@ import { Plot, points } from './src/plots.mjs';
 import { interact } from './src/interact.mjs';
 import { renderTable } from './src/datatable.mjs';
 import { show } from './src/scale.mjs';
-import { analysisPanel } from './src/panel.mjs';
+import { analysisPanel, resultsTable } from './src/panel.mjs';
 import { calculate, isStale, typed } from './src/analysis.mjs';
+import { resultsCsv } from './src/results.mjs';
 
 const $ = id => document.getElementById(id);
 const project = newProject();
 const view = { activeId: null, selected: null };          // selected: {id, rowId} of a measured row
+let tab = 'data';                                         // below the plots: 'data' or 'results'
 let busy = false;
 
 const active = () => project.spectra.find(x => x.id === view.activeId) || null;
@@ -76,6 +78,18 @@ async function loadDemo() {
   } catch (e) { setStatus(`Demo: ${e.message}`, 'error'); }
 }
 
+/* ---------- files out ---------- */
+function download(name, data, type) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function exportCsv(sep) {
+  const old = project.spectra.filter(x => isStale(project, x)).length;
+  download(`conductivity_${new Date().toISOString().slice(0, 10)}.csv`, resultsCsv(project, sep), 'text/csv');
+  setStatus(`Results exported to your download folder.${old ? ` ${old} of them ${old > 1 ? 'are' : 'is'} marked OUT OF DATE in the file.` : ''}`, old ? 'warn' : 'info');
+}
+
 /* ---------- samples ---------- */
 async function editMapping(x) {
   const imp = importOf(x), file = fileOf(x);
@@ -106,10 +120,11 @@ const plots = { nyquist: new Plot('nyquist', { height: 442 }), mod: new Plot('mo
 const legend = h('div', { id: 'legend' });
 const equalBox = h('input', { type: 'checkbox', id: 'equal', checked: true, onchange: e => { plots.nyquist.equal = e.target.checked; plots.nyquist.draw(); } });
 plots.nyquist.el.querySelector('figcaption').append(h('label', { class: 'tick' }, equalBox, 'equal axes'));
-const table = h('div', { id: 'table' });
-el.center.append(legend, h('div', { id: 'plots' }, plots.nyquist.el, h('div', {}, plots.mod.el, plots.phase.el)), table);
+const table = h('div', { id: 'table' }), tabs = h('div', { id: 'tabs', role: 'tablist' });
+el.center.append(legend, h('div', { id: 'plots' }, plots.nyquist.el, h('div', {}, plots.mod.el, plots.phase.el)), tabs, table);
 
 function pick(id, rowId) {
+  tab = 'data';
   view.selected = { id, rowId };
   view.activeId = id;
   render();
@@ -124,6 +139,11 @@ for (const [a, b] of [[plots.mod, plots.phase], [plots.phase, plots.mod]]) a.cha
 
 let cellCache = {};
 function renderData(x) {
+  const n = project.spectra.filter(o => o.result).length;
+  const button = (id, label) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(tab === id), onclick: () => { tab = id; keepFocus(render); } }, label);
+  fill(tabs, button('data', `Data: ${x.name}`), button('results', `Results (${n})`), h('span', { class: 'gap' }),
+    tab === 'results' && n > 0 && [h('button', { type: 'button', id: 'export-csv', title: 'Commas between cells, decimal points', onclick: () => exportCsv(',') }, 'Export CSV'), h('button', { type: 'button', id: 'export-csv-semi', title: 'Semicolons between cells, decimal commas: for Excel in French, German, Vietnamese…', onclick: () => exportCsv(';') }, 'Export CSV (1,5 ;)')]);
+  if (tab === 'results') return fill(table, resultsTable(project, { activeId: x.id, isStale: o => isStale(project, o) }, samples));
   if (cellCache.settings !== importOf(x).settings) cellCache = { settings: importOf(x).settings, ...originalCells(project, x.importId) };
   renderTable(table, { spectrum: x, header: cellCache.header, cells: cellCache.cells, selected: view.selected?.id === x.id ? view.selected.rowId : null, dim: outside(x) }, rowId => pick(x.id, rowId));
 }
@@ -144,7 +164,7 @@ function render() {
   }
   if (!active()) view.activeId = project.spectra[0].id;
   if (!el.side.isConnected) fill($('workspace'), el.side, el.center, el.panel);
-  renderSidebar(el.side, { project, activeId: view.activeId }, samples);
+  renderSidebar(el.side, { project, activeId: view.activeId, badge: x => x.result && h('small', { class: isStale(project, x) ? 'old' : '' }, `R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}`) }, samples);
   renderPlots();
   renderData(active());
   keepFocus(() => renderPanel(active()));

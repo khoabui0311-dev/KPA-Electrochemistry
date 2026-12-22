@@ -50,3 +50,19 @@ function card(r, stale) {
     r.warnings.map(t => h('p', { class: 'msg warn' }, t)),
     h('p', { class: 'help' }, `${r.flagged ? 'Check this value before using it. ' : ''}An estimate from the chosen method, not a validated measurement. ${r.tool}, ${new Date(r.computedAt).toLocaleString()}.`));
 }
+
+/* the results of all samples; on: {activate(id), exportCsv(sep)} */
+export function resultsTable(project, { activeId, isStale }, on) {
+  const list = project.spectra.filter(x => x.result);
+  if (!list.length) return h('p', { class: 'empty small' }, 'No results yet. Choose a method and geometry on the right, then Calculate.');
+  return h('div', { class: 'table-wrap' }, h('table', { id: 'results-table' },
+    h('thead', {}, h('tr', {}, ['Sample', 'Status', 'R (Ω)', 'Found by', 'Kind', 'Geometry', 'σ (S/cm)', 'σ (S/m)', '± geometry'].map(t => h('th', {}, t)))),
+    h('tbody', {}, list.map(x => {
+      const r = x.result, old = isStale(x);
+      return h('tr', { class: [x.id === activeId ? 'selected' : '', old ? 'old' : ''].join(' ').trim(), onclick: () => on.activate(x.id) },
+        h('td', { class: 'left' }, x.name),
+        h('td', { class: 'left' }, old ? h('span', { class: 'chip old' }, 'out of date') : r.flagged || r.sigmaError ? h('span', { class: 'chip old', title: [...r.warnings, r.sigmaError].filter(Boolean).join('\n') }, r.flagged ? 'check' : 'no σ') : 'current'),
+        h('td', {}, show(r.R)), h('td', { class: 'left' }, usedName(r)), h('td', { class: 'left' }, r.kind), h('td', { class: 'left' }, r.geometry ? GEOMETRY[r.geometry.kind].name : '–'),
+        h('td', {}, r.sigma === null ? '–' : r.sigma.toExponential(3).replace('-', '−')), h('td', {}, r.sigma === null ? '–' : r.sigmaSm.toExponential(3).replace('-', '−')), h('td', {}, r.uRel === null ? 'not given' : `${(100 * r.uRel).toFixed(1)} %`));
+    }))));
+}

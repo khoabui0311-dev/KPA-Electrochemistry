@@ -108,3 +108,12 @@ dt { color: var(--ink-2); }
 dd { margin: 0; overflow-wrap: anywhere; }
 .chip { font-size: 12px; border: 1px solid var(--line); border-radius: 10px; padding: 0 7px; white-space: nowrap; }
 .chip.fit { background: var(--sel); }
+/* results */
+#tabs { display: flex; gap: 4px; padding: 0 4px 6px; }
+#tabs [role=tab][aria-selected=true] { border-color: var(--accent); background: var(--sel); font-weight: 600; }
+.empty.small { margin: 24px auto; }
+td.left { text-align: left; }
+#results-table tr { cursor: pointer; }
+#results-table tr.old td { color: var(--ink-2); }
+.chip.old { color: var(--warn); background: var(--warn-bg); }
+#datasets small.old { color: var(--warn); }
