@@ -29,7 +29,7 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 ### B — Import
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| B1 | Read `.mpt`, CSV/TXT, pasted text into spectra `{id, name, rows:[{rowId, f, re, im}], meta}` using INSTRUMENT-IO-01 and MEMBRANE-01 readers | M | A1 | Fixtures A, B, C in `fixtures/synthetic/import/` load correctly | todo |
+| B1 | Read `.mpt`, CSV/TXT, pasted text into spectra `{id, name, rows:[{rowId, f, re, im}], meta}` using INSTRUMENT-IO-01 and MEMBRANE-01 readers | M | A1 | Fixtures A, B, C in `fixtures/synthetic/import/` load correctly | **done** |
 | B2 | Import dialog: columns, roles (f, Re, Im or −Im), units, rows with problems | M | B1 | User can fix a wrong column and import | todo |
 | B3 | Split cycles into separate spectra; dataset list in sidebar | S | B1 | File with 2 cycles gives 2 spectra | todo |
 
