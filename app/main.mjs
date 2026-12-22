@@ -10,16 +10,20 @@ import { renderTable } from './src/datatable.mjs';
 import { show } from './src/scale.mjs';
 import { analysisPanel, resultsTable } from './src/panel.mjs';
 import { calculate, isStale, typed } from './src/analysis.mjs';
-import { resultsCsv, resultsOf } from './src/results.mjs';
+import { exportDialog } from './src/export_dialog.mjs';
+import { resultsCsv, resultsOf, seriesCsv } from './src/results.mjs';
 import { setCircuit, prepare, finish, curve, fitRows, fitConductivity, fitInputs, isFitStale, isSigmaStale } from './src/fit.mjs';
 import { fitSheet } from './src/fit_view.mjs';
+import { groupsOf, seriesOf, ensureSeries, pruneSeries, isSeriesStale, calculateSeries } from './src/series.mjs';
+import { seriesSheet } from './src/series_view.mjs';
+import { Memb } from './lib/kpa_membrane.mjs';
 import { FitRunner } from './src/fit_runner.mjs';
 import { saveProject, openProject, stateText, EXTENSION } from './src/project_file.mjs';
 
 const $ = id => document.getElementById(id);
 let project = newProject();
 const view = { activeId: null, selected: null };          // selected: {id, rowId} of a measured row
-const TABS = ['data', 'fit', 'results'];
+const TABS = ['data', 'fit', 'temp', 'results'];
 let tab = 'data';                                         // below the plots
 let busy = false;
 
@@ -110,7 +114,7 @@ function save() {
   if (document.querySelector('dialog[open]')) return;
   commitTyping();
   const file = `${project.name.replace(/[^\p{L}\p{N} ._-]+/gu, '_')}${EXTENSION}`;
-  download(file, saveProject(project, { activeId: view.activeId, selected: view.selected, tab, equalAxes: plots.nyquist.equal }), 'application/json');
+  download(file, saveProject(project, { activeId: view.activeId, selected: view.selected, series: view.series ?? null, tab, equalAxes: plots.nyquist.equal }), 'application/json');
   savedText = stateText(project);
   showDirty();
   setStatus(`Project saved to your download folder as ${file}.`);
@@ -123,8 +127,8 @@ async function mayLeave(what) {
 function useProject(p, v = {}) {
   runner.cancel();
   project = p;
-  errorsOf.clear(); fitErrors.clear(); fitNotes.clear();
-  Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null });
+  errorsOf.clear(); fitErrors.clear(); fitNotes.clear(); seriesErrors.clear();
+  Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null, series: v.series ?? null });
   tab = TABS.includes(v.tab) ? v.tab : 'data';
   plots.nyquist.equal = equalBox.checked = v.equalAxes !== false;
   showAllPoints();
@@ -193,9 +197,14 @@ let cellCache = {};
 function renderData(x) {
   const n = project.spectra.reduce((k, o) => k + resultsOf(project, o).length, 0);
   const button = (id, label) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(tab === id), onclick: () => { tab = id; keepFocus(render); } }, label);
-  fill(tabs, button('data', `Data: ${x.name}`), button('fit', 'Circuit fit'), button('results', `Results (${n})`), h('span', { class: 'gap' }),
+  fill(tabs, button('data', `Data: ${x.name}`), button('fit', 'Circuit fit'), button('temp', 'Temperature'), button('results', `Results (${n})`), h('span', { class: 'gap' }),
     tab === 'results' && n > 0 && [h('button', { type: 'button', id: 'export-csv', title: 'Commas between cells, decimal points', onclick: () => exportCsv(',') }, 'Export CSV'), h('button', { type: 'button', id: 'export-csv-semi', title: 'Semicolons between cells, decimal commas: for Excel in French, German, Vietnamese…', onclick: () => exportCsv(';') }, 'Export CSV (1,5 ;)')]);
+  if (tab === 'temp' && project.series.some(o => o.result)) tabs.append(...[[',', 'Export series CSV', 'temp-csv'], [';', 'Export series CSV (1,5 ;)', 'temp-csv-semi']].map(([sep, label, id]) => h('button', { type: 'button', id, onclick: () => { download(`temperature_series_${new Date().toISOString().slice(0, 10)}.csv`, seriesCsv(project, sep), 'text/csv'); setStatus('Series exported to your download folder.'); } }, label)));
   if (tab === 'results') return fill(table, resultsTable(project, { activeId: x.id }, samples));
+  if (tab === 'temp') {
+    const groups = groupsOf(project), g = groups.includes(view.series) ? view.series : groups.includes(x.group) ? x.group : groups[0], o = g && seriesOf(project, g);
+    return keepFocus(() => fill(table, seriesSheet(project, { group: g, series: o, stale: o && isSeriesStale(project, o), errors: seriesErrors.get(g), isStale: q => isStale(project, q), isSigmaStale: q => isSigmaStale(project, q) }, temps)));
+  }
   if (tab === 'fit') return keepFocus(() => fill(table, fitSheet(x, { busy: runner.busy, errors: fitErrors.get(x.id), note: fitNotes.get(x.id), stale: isFitStale(project, x), sigmaStale: isSigmaStale(project, x), selectedRow: view.selected?.id === x.id ? view.selected.rowId : null }, fitting)));
   if (cellCache.settings !== importOf(x).settings) cellCache = { settings: importOf(x).settings, ...originalCells(project, x.importId) };
   renderTable(table, { spectrum: x, header: cellCache.header, cells: cellCache.cells, selected: view.selected?.id === x.id ? view.selected.rowId : null, dim: outside(x) }, rowId => pick(x.id, rowId));
@@ -279,6 +288,32 @@ const fitting = {
   },
 };
 
+/* ---------- temperature series ---------- */
+const seriesErrors = new Map();
+const currentGroup = () => { const g = groupsOf(project); return g.includes(view.series) ? view.series : g.includes(active().group) ? active().group : g[0]; };
+const editTemps = fn => { fn(); seriesErrors.clear(); afterPointer(render); };
+const temps = {
+  group(id, name) { editTemps(() => { project.spectra.find(x => x.id === id).group = name.trim(); view.series = name.trim() || view.series; pruneSeries(project); }); },
+  temp(id, v) { editTemps(() => { const x = project.spectra.find(o => o.id === id); x.temp = { ...x.temp, ...v }; }); },
+  groupTicked(name) {
+    if (!name.trim()) return setStatus('Type a name for the series first.', 'error');
+    editTemps(() => { for (const x of ticked()) x.group = name.trim(); view.series = name.trim(); pruneSeries(project); });
+    setStatus(`${ticked().length} samples are in series "${name.trim()}".`);
+  },
+  fromNames() {
+    let n = 0;
+    editTemps(() => { for (const x of project.spectra) if (!x.temp.value) { const C = Memb.tFromName(x.name); if (C !== null) { x.temp = { ...x.temp, value: String(+C.toFixed(2)), unit: 'C' }; n++; } } });
+    setStatus(`${n} temperature${n === 1 ? '' : 's'} read from the sample names. Check them.`, n ? 'warn' : 'info');
+  },
+  choose(g) { view.series = g; render(); },
+  set(k, v) { const g = currentGroup(); editTemps(() => { ensureSeries(project, g).settings[k] = v; }); },
+  calculate() {
+    const g = currentGroup(), r = calculateSeries(project, g);
+    if (r.errors) seriesErrors.set(g, r.errors); else { ensureSeries(project, g).result = r.result; seriesErrors.delete(g); }
+    render(); setStatus(r.errors ? 'The series was not calculated.' : `Series "${g}" calculated.`, r.errors ? 'error' : r.result.warnings.length ? 'warn' : 'info');
+  },
+};
+
 const errorsOf = new Map();                              // spectrum id -> messages of its last failed calculation
 function run(list) {
   let done = 0;
@@ -326,7 +361,7 @@ const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, h
 const button = (id, label, onclick, cls) => h('button', { type: 'button', id, onclick, class: cls }, label);
 const projectInput = h('input', { type: 'file', id: 'project-input', hidden: true, accept: '.json', onchange: e => { const f = e.target.files[0]; if (f) openFile(f).finally(() => { e.target.value = ''; }); } });
 $('toolbar').append(fileInput, projectInput, nameInput, button('new', 'New', startNew), button('open', 'Open…', () => projectInput.click()), button('save', 'Save', save), mark, h('span', { class: 'gap' }),
-  button('import', 'Import files…', () => fileInput.click(), 'primary'), button('paste', 'Paste data…', paste), button('demo', 'Load demo', loadDemo), h('span', { class: 'gap' }), button('quit', 'Quit', quit));
+  button('import', 'Import files…', () => fileInput.click(), 'primary'), button('paste', 'Paste data…', paste), button('demo', 'Load demo', loadDemo), button('figure', 'Export figure…', () => { commitTyping(); setTimeout(() => (project.spectra.length ? exportDialog({ project, equal: plots.nyquist.equal, tab }, { download, setStatus }) : setStatus('Import a file first.', 'error'))); }), h('span', { class: 'gap' }), button('quit', 'Quit', quit));
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
 window.addEventListener('beforeunload', e => { commitTyping(); if (dirty()) e.preventDefault(); });
 document.addEventListener('dragover', e => e.preventDefault());

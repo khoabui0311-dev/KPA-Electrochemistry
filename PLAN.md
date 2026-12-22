@@ -76,13 +76,13 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 ### G — Temperature series
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| G1 | Temperature series: many spectra + T, plateaus (`temperatureSeries`) | M | D2 | σ vs T table | todo |
-| G2 | Arrhenius and VTF plot + table | S | G1 | Ea in kJ/mol and eV | todo |
+| G1 | Temperature series: many spectra + T, plateaus (`temperatureSeries`) | M | D2 | σ vs T table | **done** |
+| G2 | Arrhenius and VTF plot + table | S | G1 | Ea in kJ/mol and eV | **done** |
 
 ### H — Export and Windows
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| H1 | Figure export SVG/PNG at chosen size and DPI | M | C3 | SVG opens in Inkscape | todo |
+| H1 | Figure export SVG/PNG at chosen size and DPI | M | C3 | SVG opens in Inkscape | **done** |
 | H2 | Turn on `.mpr` import after owner's real `.mpr` matches `.mpt` | S | B1 | Same points as `.mpt` | todo |
 | H3 | Windows portable zip with launcher | S | A2 | Runs on a clean Windows PC | todo |
 

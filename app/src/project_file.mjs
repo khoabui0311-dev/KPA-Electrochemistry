@@ -3,6 +3,7 @@
 import { sha256 } from './project.mjs';
 import { decodeBytes, review, IMPORTER_VERSION } from './importer.mjs';
 import { newFit, readCircuit } from './fit.mjs';
+import { newTemp, newSettings } from './series.mjs';
 import { newAnalysis, METHODS, GEOMETRY, CHECKS } from './analysis.mjs';
 import { conductivity } from '../lib/kpa_membrane.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
@@ -13,11 +14,11 @@ const toBase64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000)
 const fromBase64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 
 /* everything the user would lose without saving, as text (the file bytes never change, their hash stands for them) */
-export const stateText = p => JSON.stringify([p.name, p.files.map(f => [f.id, f.sha256]), p.imports, p.spectra]);
+export const stateText = p => JSON.stringify([p.name, p.files.map(f => [f.id, f.sha256]), p.imports, p.spectra, p.series]);
 
 export function saveProject(p, view = {}, now = new Date()) {
   return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), app: APP_VERSION, library: LIBRARY_COMMIT, name: p.name, nextId: p.nextId,
-    files: p.files.map(({ bytes, ...f }) => ({ ...f, size: bytes.length, base64: toBase64(bytes) })), imports: p.imports, spectra: p.spectra, view }, null, 1);
+    files: p.files.map(({ bytes, ...f }) => ({ ...f, size: bytes.length, base64: toBase64(bytes) })), imports: p.imports, spectra: p.spectra, series: p.series, view }, null, 1);
 }
 
 /* -> {project, view, notes}; throws an Error with a readable reason and leaves nothing half-open */
@@ -68,12 +69,18 @@ export async function openProject(text) {
     if (x.fitResult) check(fitOk(x.fitResult, isText), `the circuit fit of "${x.name}" cannot be read`);
     if (x.fitSigma) checkResult(x.fitSigma, ok => check(ok && x.fitSigma.inputs.fit && Array.isArray(x.fitSigma.use) && num(x.fitSigma.Rse), `the result of "${x.name}" cannot be read`), num, isText);
     if (x.result) checkResult(x.result, ok => check(ok, `the result of "${x.name}" cannot be read`), num, isText);
-    return { ...x, visible: !!x.visible, analysis, result: x.result || null, fit, fitResult: x.fitResult || null, fitSigma: x.fitSigma || null };
+    return { ...x, visible: !!x.visible, analysis, result: x.result || null, fit, fitResult: x.fitResult || null, fitSigma: x.fitSigma || null, group: isText(x.group) ? x.group : '', temp: { ...newTemp(), ...x.temp } };
   });
+  const series = (d.series || []).map(o => { check(isText(o.group) && (!o.result || seriesOk(o.result)), `the temperature series "${o.group}" cannot be read`); return { group: o.group, settings: { ...newSettings(), ...o.settings }, result: o.result || null }; });
   if (spectra.some(x => x.result?.window && x.result.inputs.checks !== CHECKS)) notes.push('Some results were calculated before the checks for missed arcs were added. They are shown as saved and marked out of date: press Calculate to check them.');
   if (spectra.some(x => [x.result, x.fitResult].some(r => r && r.inputs.library !== LIBRARY_COMMIT))) notes.push('Some results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
-  return { project: { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
+  return { project: { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra, series }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
 }
+const seriesOk = r => {
+  const fin = Number.isFinite, model = (m, keys) => m && (typeof m.withheld === 'string' || keys.every(k => fin(m[k])));
+  return r.inputs?.settings && Array.isArray(r.points) && r.points.every(p => fin(p.C) && (p.sigma === null || p.sigma > 0) && Array.isArray(p.members)) && (r.range === null || r.range?.every(fin)) && Array.isArray(r.warnings) && typeof r.tool === 'string'
+    && model(r.arr, ['Ea', 'EaEV', 'lnS0', 's0', 'r2']) && model(r.vtf, ['lnA', 'A', 'B', 'T0', 'r2']);
+};
 const fitOk = (r, isText) => {
   const c = isText(r.circuit) ? readCircuit(r.circuit) : { error: 1 }, fin = Number.isFinite;
   return !c.error && r.inputs?.data && Array.isArray(r.params) && c.params.length === r.params.length && c.params.every((p, i) => r.params[i].key === p.key && fin(r.params[i].value) && r.params[i].value > 0 && (r.params[i].se === null || fin(r.params[i].se)))

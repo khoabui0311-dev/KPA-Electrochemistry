@@ -125,7 +125,8 @@ td.left { text-align: left; }
 svg.plot .fitline { stroke: #191919; stroke-width: 1.6; pointer-events: none; }
 .sheet { flex: 1; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; min-width: 0; }
 .cols { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start; }
-.cols > * { flex: 1 1 330px; min-width: 0; } .cols > :first-child { flex: 1 1 530px; }
+.cols > * { flex: 1 1 330px; min-width: 0; } .cols > :first-child { flex: 0 1 auto; min-width: min-content; }
+#temp-sheet .cols > * { flex: 1 1 auto; min-width: min-content; }
 #table:has(.sheet) { flex: none; } #table:has(.sheet) .sheet { overflow-x: auto; }
 .line { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 4px 0; }
 .line input, .line select, .sheet td input, .sheet td select { border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; background: var(--surface); }
@@ -139,3 +140,10 @@ svg.topology .use rect { fill: var(--sel); stroke: var(--accent); stroke-width: 
 .good { color: var(--ok); font-weight: 600; } .doubt { color: var(--warn); font-weight: 600; }
 .figure svg { display: block; max-width: 100%; height: auto; }
 .oldfig { opacity: .5; }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 16px; }
+#temp-members tr.selected td { font-weight: 400; }
+/* figure export */
+.exp { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; }
+.exp-form { max-height: 68vh; overflow: auto; padding-right: 6px; }
+.exp-form .field { grid-template-columns: 105px 1fr auto; }
+.exp-view { background: var(--page); padding: 10px; } .exp-view svg { display: block; margin: auto; background: #fff; width: auto; height: auto; min-width: 60%; max-width: 100%; max-height: 52vh; }

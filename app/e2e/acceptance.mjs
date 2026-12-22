@@ -11,7 +11,7 @@ import { freqs, blocking, arc, csv } from '../tests/synthetic.mjs';
 
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
-const root = fileURLToPath(new URL('../../', import.meta.url)), out = path.join(root, 'e2e-output');
+const root = fileURLToPath(new URL('../../', import.meta.url)), out = process.env.E2E_OUT || path.join(root, 'e2e-output');
 mkdirSync(out, { recursive: true });
 const file = (name, text) => { const p = path.join(out, name); writeFileSync(p, text); return p; };
 

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
-export const root = fileURLToPath(new URL('../../', import.meta.url)), out = path.join(root, 'e2e-output');
+export const root = fileURLToPath(new URL('../../', import.meta.url)), out = process.env.E2E_OUT || path.join(root, 'e2e-output');
 mkdirSync(out, { recursive: true });
 export const file = (name, data) => { const p = path.join(out, name); writeFileSync(p, data); return p; };
 export const near = (a, b, tol, m = '') => assert.ok(Math.abs(a / b - 1) <= tol, `${m} ${a} vs ${b}`);
@@ -43,7 +43,8 @@ export async function check(title, body) {
     tick: () => t.p.evaluate(() => new Promise(r => { setTimeout(r, 20); })),
     set: async (id, v) => { await t.p.fill(id, v); await t.p.press(id, 'Tab'); await t.tick(); },
     pick: name => t.p.locator('#datasets .pick', { hasText: name }).click(),
-    save: async (click, name) => { const [d] = await Promise.all([t.p.waitForEvent('download'), t.p.click(click)]); const to = path.join(out, name); await d.saveAs(to); return to; },
+    // Chromium drops downloads beyond about ten a second, which only a script can reach: pause after each
+    save: async (click, name) => { const [d] = await Promise.all([t.p.waitForEvent('download'), t.p.click(click)]); const to = path.join(out, name); await d.saveAs(to); await t.p.waitForTimeout(120); return to; },
     /* import files; every dialog is accepted as suggested */
     load: async files => { const before = await t.p.locator('#datasets li').count(); await t.p.setInputFiles('#file-input', files); for (const f of files) { await t.p.locator('dialog h2', { hasText: path.basename(f) }).waitFor(); await t.p.click('#im-ok:enabled'); } await t.p.locator('#datasets li').nth(before + files.length - 1).waitFor(); } };
   try {

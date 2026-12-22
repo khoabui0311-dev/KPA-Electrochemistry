@@ -5,6 +5,7 @@ import { suggest, decodeBytes } from '../src/importer.mjs';
 import { newProject, addImport } from '../src/project.mjs';
 import { calculate, isStale } from '../src/analysis.mjs';
 import { setCircuit, fitNow, fitConductivity, isFitStale, isSigmaStale } from '../src/fit.mjs';
+import { ensureSeries, calculateSeries } from '../src/series.mjs';
 import { resultRows } from '../src/results.mjs';
 import { saveProject, openProject, stateText } from '../src/project_file.mjs';
 
@@ -16,6 +17,7 @@ async function demo() {
   }
   for (const x of p.spectra.slice(0, 3)) { Object.assign(x.analysis.geometry, { kind: 'through', thick: '50', area: '1', dArea: '2' }); x.result = calculate(p, x).result; }
   const b = p.spectra[2]; setCircuit(b.fit, 'R1-p(R2,CPE1)-CPE2'); b.fit.use = ['R2']; b.fitResult = fitNow(p, b).result; b.fitSigma = fitConductivity(p, b).result;
+  p.spectra.slice(0, 3).forEach((x, i) => { x.group = 'M'; x.temp.value = String(30 + 20 * i); }); ensureSeries(p, 'M').settings.source = 'graph'; const sr = calculateSeries(p, 'M'); assert.ok(sr.result, String(sr.errors)); ensureSeries(p, 'M').result = sr.result;
   p.name = 'Série 1';
   return p;
 }

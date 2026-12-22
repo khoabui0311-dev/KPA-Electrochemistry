@@ -2,6 +2,7 @@
 import { toCsv } from '../lib/kpa_instrument_io.mjs';
 import { isStale, usedName, methodName, GEOMETRY } from './analysis.mjs';
 import { isSigmaStale } from './fit.mjs';
+import { TK, SOURCES, isSeriesStale, arrheniusAt, vtfAt } from './series.mjs';
 
 // a text cell that a spreadsheet would run as a formula gets a leading apostrophe
 const text = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
@@ -31,3 +32,20 @@ export function resultRows(project) {
 }
 /* sep ',' with decimal points, or ';' with decimal commas (Excel in French, German, Vietnamese…) */
 export const resultsCsv = (project, sep = ',') => toCsv({ rows: resultRows(project) }, sep);
+
+/* temperature series: one row per point, then the fitted parameters with their units */
+export function seriesRows(project) {
+  const names = new Map(project.spectra.map(x => [x.id, x.name])), rows = [['Series', 'Status', 'Conductivity from', 'T (degC)', 'T (K)', 'Conductivity (S/cm)', 'Conductivity (S/m)', 'Relative uncertainty, geometry and repeats (%)', 'Branch', 'Used in fit', 'Arrhenius fit (S/cm)', 'VTF fit (S/cm)', 'Samples']], pars = [['Series', 'Status', 'Model', 'Parameter', 'Value', 'Standard error', 'Unit', 'Remark']];
+  for (const o of project.series.filter(q => q.result)) {
+    const r = o.result, st = isSeriesStale(project, o) ? 'OUT OF DATE' : r.warnings.length ? 'check' : 'current', a = r.arr, v = r.vtf, range = r.range ? `fit range ${r.range.map(C => +C.toFixed(2)).join(' to ')} degC` : '';
+    for (const p of r.points) rows.push([o.group, st, SOURCES[r.inputs.settings.source], p.C, p.C + TK, p.sigma, p.sigma === null ? null : p.sigma * 100, p.uRel ? p.uRel * 100 : null, p.branch, p.used ? 'yes' : p.failed || 'no', a.withheld || !p.used ? null : arrheniusAt(a, p.C), v.withheld || !p.used ? null : vtfAt(v, p.C), p.members.map(id => names.get(id)).join(' | ')]);
+    const add = (m, list) => list.forEach(([n, val, se, unit, rem]) => pars.push([o.group, st, m, n, val, se, unit, rem || range]));
+    if (a.withheld) add('Arrhenius', [['not given', null, null, null, a.withheld]]);
+    else add(a.form === 'sT' ? 'ln(sigma T) = ln(s0) - Ea/(R T)' : 'ln(sigma) = ln(s0) - Ea/(R T)', [['Ea', a.Ea / 1000, a.seEa === null ? null : a.seEa / 1000, 'kJ/mol'], ['Ea', a.EaEV, a.seEaEV, 'eV'], ['s0', a.s0, null, a.form === 'sT' ? 'S K/cm' : 'S/cm'], ['ln(s0)', a.lnS0, a.seLnS0, null], ['r2', a.r2]]);
+    if (v.withheld) add('VTF', [['not given', null, null, null, v.withheld]]);
+    else add(v.form === 'sqrt' ? 'sigma = A T^-0.5 exp(-B/(T-T0))' : 'sigma = A exp(-B/(T-T0))', [['A', v.A, null, v.form === 'sqrt' ? 'S K^0.5/cm' : 'S/cm'], ['ln(A)', v.lnA, v.seLnA], ['B', v.B, v.seB, 'K', `${range}; not an activation energy`], ['T0', v.T0, v.seT0, 'K', v.free ? '' : 'fixed by the user'], ['r2', v.r2]]);
+    for (const w of r.warnings) pars.push([o.group, st, 'Warning', w]);
+  }
+  return [...rows, [], ...pars].map(l => l.map(c => text(c ?? null)));
+}
+export const seriesCsv = (project, sep = ',') => toCsv({ rows: seriesRows(project) }, sep);

@@ -39,12 +39,39 @@ await check('v1.0', async t => {
     await set('#fit-fmin', ''); assert.equal(await p.locator('#fit-stale').count(), 0);
   });
   await step('leaving out a point marks the fit out of date', async () => {
-    const b = await p.locator('#plot-mod [data-series]').last().locator('[data-row]').nth(12).boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    const pt = p.locator('#plot-mod [data-series]').last().locator('[data-row]').nth(12); await pt.scrollIntoViewIfNeeded(); const b = await pt.boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
     await p.click('#fit-exclude'); assert.match(await text('#fit-include'), /1 left out/); await p.waitForSelector('#fit-stale'); await p.click('#fit-include'); await tick(); assert.equal(await p.locator('#fit-stale').count(), 0);
   });
   await step('copy the circuit and fit all samples', async () => {
     await p.click('#fit-copy'); await p.click('#copy-geo'); await p.click('#fit-all'); await p.locator('#status', { hasText: '5 fits finished' }).waitFor();
     for (const c of TEMPS) { await t.pick(`membrane_${c}C`); await p.click('#fit-sigma'); near(read(await text('#fit-result-out-scm')), sigma(c), 1e-3, `${c} C`); }
+  });
+  await step('temperature series: declared temperatures, Ea in kJ/mol and eV, unsupported VTF withheld', async () => {
+    await p.click('#tab-temp'); await p.fill('#temp-group-name', 'Membrane A'); await p.click('#temp-group'); await p.waitForSelector('#temp-run');
+    await p.click('#temp-names'); await tick(); await p.click('#temp-run'); assert.match(await text('#temp-errors'), /Choose which conductivity/);
+    await p.selectOption('#temp-source', 'fit'); await tick(); await p.click('#temp-run'); await p.waitForSelector('#temp-result');
+    const ea = await text('#arr-ea'); near(+ea.match(/Ea = ([\d.]+)/)[1], 25, 1e-3, 'Ea'); assert.match(await text('#temp-result'), /= 0\.2591.* eV/); assert.match(await text('#vtf-withheld'), /not given/);
+    await t.shot('v1-2-temperature');
+  });
+  await step('a changed temperature marks the series out of date; invalid temperatures are refused', async () => {
+    const cell = p.locator('#temp-members tbody tr').first().locator('input.num'), was = await text('#arr-ea');
+    await cell.fill('-300'); await cell.press('Tab'); await p.waitForSelector('#temp-stale'); assert.equal(await text('#arr-ea'), was);
+    await p.click('#temp-run'); assert.match(await text('#temp-errors'), /below absolute zero/);
+    await cell.fill('30'); await cell.press('Tab'); await p.waitForSelector('#temp-stale', { state: 'detached' });
+  });
+  await step('export figures: SVG and PNG with the chosen size, and warnings for cut-off points', async () => {
+    const pngSize = f => { const b = readFileSync(f); assert.equal(b.toString('latin1', 1, 4), 'PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20), b.length]; };
+    await p.click('#figure'); assert.equal(await p.inputValue('#exp-kind'), 'arrhenius');
+    for (const kind of ['arrhenius', 'sigma', 'tempres', 'nyquist', 'bode', 'fitres']) {
+      await p.selectOption('#exp-kind', kind); await p.fill('#exp-widthMm', '100'); await p.fill('#exp-dpi', '300');
+      const s = readFileSync(await t.save('#exp-svg', `v1-${kind}.svg`), 'utf8'), [w0, h0, len] = pngSize(await t.save('#exp-png', `v1-${kind}.png`));
+      assert.match(s, /^<\?xml[^>]*>\s*<svg [^>]*width="100mm" height="70mm"/); assert.deepEqual([w0, h0], [1181, 827], kind); assert.ok(len > 5000, `${kind} is not empty`);
+      assert.equal(await p.evaluate(x => new DOMParser().parseFromString(x, 'image/svg+xml').querySelectorAll('parsererror').length, s), 0);
+      assert.equal((s.match(/data-series=/g) || []).length, { arrhenius: 2, sigma: 2, tempres: 1, nyquist: 10, bode: 20, fitres: 10 }[kind], kind);
+    }
+    await p.selectOption('#exp-kind', 'nyquist'); await p.fill('#exp-xMax', '0.006'); assert.match(await text('#exp-notes'), /outside the axis limits/);
+    await t.shot('v1-3-export'); await p.fill('#exp-widthMm', ''); assert.equal(await p.isEnabled('#exp-svg'), false); await p.click('#exp-close');
+    assert.match(readFileSync(await t.save('#temp-csv', 'v1-series.csv'), 'utf8'), /Ea,2[45]\.\d+,[\d.e-]+,kJ\/mol/);
   });
   //NEXT
   await step('save and reopen: the same fits and results', async () => {

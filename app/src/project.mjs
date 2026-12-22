@@ -3,8 +3,9 @@
 import { decodeBytes, readTable, review, spectrumLabel } from './importer.mjs';
 import { newAnalysis } from './analysis.mjs';
 import { newFit } from './fit.mjs';
+import { newTemp, pruneSeries } from './series.mjs';
 
-export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [] });
+export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [], series: [] });
 
 const id = (p, prefix) => `${prefix}${p.nextId++}`;
 export async function sha256(bytes) {
@@ -40,7 +41,7 @@ function makeSpectrum(p, file, imp, sp, many) {
   const used = p.spectra.map(x => x.slot);
   let slot = 0;
   while (used.includes(slot)) slot++;                        // a colour stays with its spectrum
-  const out = { id: id(p, 'S'), importId: imp.id, name: autoName(file, sp, many), renamed: false, cycle: sp.cycle, sweep: sp.sweep, rows: sp.rows, warnings: sp.warnings, visible: true, slot, analysis: newAnalysis(), result: null, fit: newFit(), fitResult: null, fitSigma: null };
+  const out = { id: id(p, 'S'), importId: imp.id, name: autoName(file, sp, many), renamed: false, cycle: sp.cycle, sweep: sp.sweep, rows: sp.rows, warnings: sp.warnings, visible: true, slot, analysis: newAnalysis(), result: null, fit: newFit(), fitResult: null, fitSigma: null, group: '', temp: newTemp() };
   p.spectra.push(out);
   return out;
 }
@@ -72,4 +73,5 @@ export function removeSpectra(p, ids) {
   p.spectra = p.spectra.filter(s => !ids.includes(s.id));
   p.imports = p.imports.filter(i => p.spectra.some(s => s.importId === i.id));
   p.files = p.files.filter(f => p.imports.some(i => i.fileId === f.id));
+  pruneSeries(p);
 }
