@@ -31,7 +31,7 @@ export const KINDS = {
   ocv: { name: 'Open-circuit voltage against SOC', roles: { soc: role('soc', 'State of charge', true, /^(soc|state ?of ?charge)$/i), V: E('Open-circuit voltage') }, meta: [] },
   piezo: { name: 'Voltage recording under load', roles: { t: T, V: E('Voltage'), M: LOAD(false), sig: role('volt', 'Voltage uncertainty', false, /^(sigma|sd|std|uncertainty|error)( ?(of )?v(oltage)?)?$/i) }, meta: [] },
   load: { name: 'Separate load log', roles: { t: T, M: LOAD(true) }, meta: [] },
-  disp: { name: 'Load and displacement against time', roles: { t: T, M: LOAD(true), u: role('length', 'Displacement', true, /^(displacement|extension|position|settlement|u)$/i, { flip: true }) }, meta: [] },
+  disp: { name: 'Load and displacement against time', roles: { t: T, u: role('length', 'Displacement', true, /^(displacement|extension|position|settlement|u)$/i, { flip: true }), M: LOAD(true) }, meta: [] },
 };
 export const WORKING = { time: 's', volt: 'V', length: 'm', soc: 'fraction', count: '' };
 

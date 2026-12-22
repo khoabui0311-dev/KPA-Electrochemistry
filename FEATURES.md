@@ -45,3 +45,19 @@
 | `cvRateSeries` | D and k⁰ from CVs at several scan rates | integrated |
 | `readRecording` | the app's own importer does this | not used, to avoid a second parser |
 | `Piezo.eisTimes`, `apparent`, `interfaceOf`, `ionPair` (time scales and transport from an impedance fit) | none | **blocked**: the Library exports them but states that they are not wrapped or tested there |
+
+## KPA-PZSIM-01 (`app/lib/kpa_pzsim.mjs`): technique Piezoionic simulation
+Every curve and record of a simulation is marked "simulated, not measured".
+
+| Library function | In the app | State |
+|---|---|---|
+| `caseParams`, `CASES`, `MAT` | The five examples as buttons that fill the form; values left as in the example gel are listed as such | integrated |
+| `problems`, `inputProblems`, `engineProblems`, `engineParams` | Units, ranges and refusals by name | integrated |
+| `simulate`, `PzSim.create` | Simulate the voltage: layer (1D), disc (2D), strip (3D); thin or resolved double layers; press and release, measured load, given pressure difference; progress and Stop; optional second run with a finer mesh | integrated |
+| `scalesOf` | Characteristic times and lengths | integrated |
+| `sim.fields` | Profiles of concentration, potential and pressure along a line | integrated; maps of a whole section are **not integrated** (their drawing is not in the Library) |
+| `unitResponse`, `mechanicsFit` | E and permeability from displacement | integrated |
+| `voltageFit`, `fittable`, `FIT_PARAMS` | Fit of one to five chosen parameters; correlated, weak and ineffective ones are named | integrated |
+| `applyMechanics` | none | not used: fitted values are never put into another calculation by themselves; the user types them |
+| resolved double layers in 3D | none | **blocked**: the Library computes the strip with thin double layers only |
+| voltage split by mechanism, scoring of simulation against measurement (in Thuan's original page) | a measurement can be drawn over the simulation, without a score | **blocked**: not in the Library |

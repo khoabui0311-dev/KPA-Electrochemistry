@@ -5,6 +5,7 @@ import { check, file, near } from './driver.mjs';
 import { demoCv } from '../src/suite/cv.mjs';
 import { demoGcd, demoRfb } from '../src/suite/gcd.mjs';
 import { demoPiezo } from '../src/suite/piezo.mjs';
+import { demoSim, demoSimForm } from '../src/suite/simulation.mjs';
 import { demoCat, demoEly } from '../src/suite/catalysis.mjs';
 
 /* every technique: its own example files through the import dialog, with the facts a user has to state typed in the dialog */
@@ -81,4 +82,16 @@ await check('suite: piezoionic', async t => {
   await step('load log 5 s off: found, then typed by the user', async () => { await p.click('#tab-pz-align'); await only(t, /nolog/); log = await p.locator('#f-log option').last().getAttribute('value'); await form({ log }); await run(); near(await value('Time shift of the log'), 5, 0.01); await p.click('#tab-pz-events'); await form({ loadFrom: 'log', log, shift: '5' }); await run(); assert.equal((await cells('Events', 'Type')).length, 6); });
   await step('Butler–Volmer and CV series', async () => { await p.click('#tab-pz-bv'); await only(t, /polarization/); await form({ cfg: 'three', Ae: '1', n: '1' }); await run(); near(await value('Exchange current density j₀'), 0.1, 1e-3); await p.click('#tab-pz-cv'); await only(t, /redox/); await form({ cfg: 'three', A: '1', n: '1', c: '1', Ru: '0' }); await run(); near(await value('Rate constant k⁰'), 0.01, 0.05); });
   await step('save and reopen', () => reopen(t, 'piezo.kpa.json'));
+});
+
+await check('suite: piezoionic simulation', async t => {
+  const { step, tech, bring, form, run, value, cells, text, shot, save } = t; const p = t.p;
+  await step('the benchmark, without any data: labelled as simulated everywhere', async () => { await tech('sim'); await p.click('#tab-sim-run'); await p.click('#preset-bench'); await t.tick(); assert.equal(await p.locator('#f-geo').inputValue(), '1d'); await form({ check: true }); await run(); near(await value('Voltage at the end of the first hold'), 0.835, 0.02); assert.match(await text('#suite-result'), /simulated/); await shot('sim-bench');
+    const c = readFileSync(await save('#result-csv', 'sim.csv'), 'utf8'); assert.match(c, /SIMULATED \(model prediction, not a measurement\)/); assert.match(c, /KPA-PZSIM-01/); await p.click('#figure'); await p.waitForSelector('#export svg'); const s = readFileSync(await save('#exp-svg', 'sim.svg'), 'utf8'); assert.match(s, /\(simulated\)/); await p.click('#exp-close'); });
+  await step('a disc in 2D', async () => { await p.click('#preset-charged'); await t.tick(); await form({ check: false }); await run(); near(await value('Largest voltage'), 1.7083, 1e-3); await shot('sim-disc'); });
+  await step('a strip in 3D: progress, stop, nothing kept from the stopped run; then the full run', async () => {
+    await p.click('#preset-plane'); await t.tick(); await p.click('#run'); await p.waitForFunction(() => /[1-9]\d* %/.test(document.querySelector('#progress')?.textContent || '')); await p.click('#stop'); await p.waitForFunction(() => !document.querySelector('#run').disabled); assert.equal((await text('#result-state')), 'out of date'); await run(); near(await value('Largest voltage'), 0.22992, 1e-3); await shot('sim-strip'); });
+  await step('E, κ and the fixed charge come back from recordings', async () => { await bring(files(demoSim), facts(t, demoSim)); await p.click('#tab-sim-volt'); const { d_side, d_free, ...shown } = demoSimForm; await form({ ...shown, model: 'thin', eta: '0.05', c0: '1', phi0: '0.7', dp: '20', dm: '10', hp: '1' }); await p.click('#tab-sim-mech'); await run(); near(await value('Young’s modulus E (drained)'), 150, 0.02); await shot('sim-mech');
+    await p.click('#tab-sim-volt'); await run(); near(await value('Fixed-charge density'), 0.3, 0.01); near(await value('Permeability κ'), 3e-16, 0.01); assert.match(await text('#suite-result'), /does not prove the mechanism/); await shot('sim-volt'); });
+  await step('save and reopen', () => reopen(t, 'sim.kpa.json'));
 });
