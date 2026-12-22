@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { check, file, near } from './driver.mjs';
 import { demoCv } from '../src/suite/cv.mjs';
 import { demoGcd, demoRfb } from '../src/suite/gcd.mjs';
+import { demoPiezo } from '../src/suite/piezo.mjs';
 import { demoCat, demoEly } from '../src/suite/catalysis.mjs';
 
 /* every technique: its own example files through the import dialog, with the facts a user has to state typed in the dialog */
@@ -70,4 +71,14 @@ await check('suite: electrolyzer', async t => {
   await step('losses and energy', async () => { await p.click('#tab-ely-cell'); await form({ ...sys, jT: '1 2' }); await run(); near(await value('Reversible voltage E_rev'), 1.1825, 1e-4); near(+(await cells('At the chosen currents', 'Ohmic loss'))[0], 0.1, 1e-6); await shot('ely-cell'); });
   await step('durability uses the same cell', async () => { await p.click('#tab-ely-dur'); await run(); near(+(await cells('Durability', 'Rise'))[0], 20, 1e-2); });
   await step('save and reopen', () => reopen(t, 'ely.kpa.json'));
+});
+await check('suite: piezoionic', async t => {
+  const { step, tech, bring, form, run, value, cells, text, shot } = t; const p = t.p; let log;
+  await step('import recordings, a load log, a polarization curve and CVs', async () => { await tech('piezo'); await bring(files(demoPiezo), facts(t, demoPiezo)); assert.equal(await p.locator('#datasets li').count(), 11); });
+  await step('events: a model has to be chosen; then the known τ', async () => { await p.click('#tab-pz-events'); await only(t, /steps/); await p.click('#run'); await p.waitForSelector('#panel .msg.error'); assert.match(await text('#panel'), /Choose: Model/); await form({ model: 'rd' }); await run(); near(await value('Rise time τ_r'), 0.5, 0.02); near(await value('Decay time τ_d'), 8, 0.01); assert.equal((await cells('Events', 'Type')).length, 6); await shot('pz-events'); });
+  await step('whole recording', async () => { await p.click('#tab-pz-whole'); await form({ wmodel: 'rd' }); await run(); near(await value('Amplitude a'), 2, 0.01); await shot('pz-whole'); });
+  await step('lock-in and band-pass', async () => { await p.click('#tab-pz-lockin'); await only(t, /Hz/); await run(); near(await value('Rise time τ_r'), 0.5, 0.01); await shot('pz-lockin'); });
+  await step('load log 5 s off: found, then typed by the user', async () => { await p.click('#tab-pz-align'); await only(t, /nolog/); log = await p.locator('#f-log option').last().getAttribute('value'); await form({ log }); await run(); near(await value('Time shift of the log'), 5, 0.01); await p.click('#tab-pz-events'); await form({ loadFrom: 'log', log, shift: '5' }); await run(); assert.equal((await cells('Events', 'Type')).length, 6); });
+  await step('Butler–Volmer and CV series', async () => { await p.click('#tab-pz-bv'); await only(t, /polarization/); await form({ cfg: 'three', Ae: '1', n: '1' }); await run(); near(await value('Exchange current density j₀'), 0.1, 1e-3); await p.click('#tab-pz-cv'); await only(t, /redox/); await form({ cfg: 'three', A: '1', n: '1', c: '1', Ru: '0' }); await run(); near(await value('Rate constant k⁰'), 0.01, 0.05); });
+  await step('save and reopen', () => reopen(t, 'piezo.kpa.json'));
 });

@@ -2,6 +2,7 @@
 import { CV, demoCv } from './cv.mjs';
 import { GCDW, RFBW, demoGcd, demoRfb } from './gcd.mjs';
 import { CAT, ELY, demoCat, demoEly } from './catalysis.mjs';
+import { PIEZO, demoPiezo } from './piezo.mjs';
 
 export const TECHS = [
   { id: 'cv', name: 'CV', kinds: ['cv'], workflows: CV, demo: demoCv, demoForms: { 'cv-kinetics': { system: 'solution', A: '1', C: '1' }, 'cv-storage': { setup: '3E', per: 'none' } } },
@@ -9,6 +10,7 @@ export const TECHS = [
   { id: 'cat', name: 'Electrocatalysis', kinds: ['iv', 'cv', 'timeE', 'timeI'], workflows: CAT, demo: demoCat, demoForms: { 'cat-lsv': { rxn: 'HER', prod: 'H2', ir: 'take', lo: '1', hi: '10', eta: '50' }, 'cat-cdl': { Em: '0.15', cs: '40' }, 'cat-fe': { rows: [{ prod: 'CO', n: '2', amt: '45', q: '10' }, { prod: 'H₂', n: '2', amt: '5', q: '10' }] } } },
   { id: 'ely', name: 'Electrolyzer', kinds: ['iv', 'timeE'], workflows: ELY, demo: demoEly, demoForms: { 'ely-cell': { type: 'water', catP: 'H2', anP: 'O2', T: '80', feC: '100', feA: '100', jT: '1 2' } } },
   { id: 'rfb', name: 'Flow battery', kinds: ['gcd', 'iv', 'ocv', 'timeE'], workflows: RFBW, demo: demoRfb, demoForms: { 'rfb-cycling': { area: '5', n: '1', conc: '0.5', volCls: '10', volOther: '10', flow: '20' }, 'rfb-pseudo': { n: '1', conc: '0.5', volCls: '10' }, 'rfb-self': { area: '5', n: '1', conc: '0.5', volCls: '10', soc0: '95' } } },
+  { id: 'piezo', name: 'Piezoionic', kinds: ['piezo', 'load', 'iv', 'cv'], workflows: PIEZO, demo: demoPiezo, demoForms: { pz: { model: 'rd', wmodel: 'rd' }, 'pz-bv': { cfg: 'three', Ae: '1', n: '1' }, 'pz-cv': { cfg: 'three', A: '1', n: '1', c: '1', Ru: '0' } } },
 ];
 const all = TECHS.flatMap(t => t.workflows.map(w => Object.assign(w, { tech: t.id })));
 export const workflow = id => all.find(w => w.id === id) || null;

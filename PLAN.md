@@ -95,7 +95,7 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | S2 | Charge–discharge and cycling (GCD-01) | L | S0 | Known capacity, C, ESR recovered | **done** |
 | S3 | Electrocatalysis and electrolyzer (ECHEM-BASIC-01) | L | S0 | Known Tafel, FE, kWh/kg recovered | **done** |
 | S4 | Redox flow battery (GCD-01) | M | S2 | Known ASR, Nernst slope recovered | **done** |
-| S5 | Piezoionic experiments (PIEZO-01) | L | S0 | Known τ, sensitivity, j₀ recovered | todo |
+| S5 | Piezoionic experiments (PIEZO-01) | L | S0 | Known τ, sensitivity, j₀ recovered | **done** |
 | S6 | Piezoionic simulation (PZSIM-01) | L | S0 | Limits agree; can be stopped | todo |
 | S7 | Mixed projects, feature matrix, Windows package | M | S1–S6 | CI green on Linux and Windows | todo |
 

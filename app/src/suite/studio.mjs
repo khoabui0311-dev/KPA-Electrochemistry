@@ -83,7 +83,7 @@ export function createStudio({ project, render, setStatus, download }) {
       r.methods.length > 0 && h('details', { open: true }, h('summary', {}, 'Method and assumptions'), h('ul', {}, r.methods.map(m => h('li', {}, m)))));
   }
   const cell = c => (typeof c === 'number' ? show(c) : c === null || c === undefined ? '' : String(c));
-  const keyOf = s => swatch(s.slot, { ...(s.open ? { open: true } : {}), ...(s.dash === undefined ? {} : { dash: s.dash }), ...(s.line === false ? { line: false } : {}), ...(s.markers === false || s.points.length > 400 ? { marker: false } : {}) });
+  const keyOf = s => swatch(s.slot, { ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), ...(s.dash === undefined ? {} : { dash: s.dash }), ...(s.line === false ? { line: false } : {}), ...(s.markers === false || s.points.length > 400 ? { marker: false } : {}) });
 
   /* ---------- table of the active dataset ---------- */
   function dataTable(d) {

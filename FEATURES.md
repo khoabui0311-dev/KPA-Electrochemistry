@@ -32,3 +32,16 @@
 | `faradaicEfficiency` | Faradaic efficiency from typed amounts | integrated |
 | `Electrolyzer.analyze` (all 9 types, own products) | Full cell: losses, efficiency, kWh/kg, rate, conversion, saving | integrated |
 | `Electrolyzer.durability` | Durability | integrated |
+
+## KPA-PIEZO-01 (`app/lib/kpa_piezo.mjs`): technique Piezoionic
+| Library function | In the app | State |
+|---|---|---|
+| `loadChannel`, `detectEvents` | Load as stress, force, strain, displacement or analog signal; events from the load, the voltage or typed | integrated |
+| `analyzeEvents`, `medianTaus`, `sensitivitySummary` | Events: τ, amplitude, sensitivity; the model is chosen by the user | integrated |
+| `fitWholeRecording` | Fit of the whole recording | integrated |
+| `periodicResponse`, `Piezo.fitBandpass`, `Piezo.hRD` | Lock-in and band-pass | integrated |
+| `alignLoadLog`, `Piezo.resample` | Align a load log; the shift is typed by the user, never applied by itself | integrated |
+| `polarizationFit` | Butler–Volmer fit | integrated |
+| `cvRateSeries` | D and k⁰ from CVs at several scan rates | integrated |
+| `readRecording` | the app's own importer does this | not used, to avoid a second parser |
+| `Piezo.eisTimes`, `apparent`, `interfaceOf`, `ionPair` (time scales and transport from an impedance fit) | none | **blocked**: the Library exports them but states that they are not wrapped or tested there |
