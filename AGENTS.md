@@ -6,7 +6,7 @@ This repository is the KPA electrochemistry app (EIS and membrane conductivity f
 
 1. Open `PLAN.md`. Take the first `todo` task whose "Needs" are `done`, or the task the owner names.
 2. Make a branch, write the code, and add a few unit tests for the code you wrote.
-3. Run only those tests (`node --test "app/tests/*.test.mjs"`). Fix failures.
+3. Run only those tests (`node --test "app/tests/*.test.mjs"`). Fix failures. After changing the screens also run `node app/e2e/acceptance.mjs` (needs Playwright).
 4. Set the task to `done` in `PLAN.md`, open a pull request, then take the next task.
 
 Keep pull request descriptions to a few lines: what was built and how to try it.

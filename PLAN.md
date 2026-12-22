@@ -55,6 +55,15 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 | E1 | Save/open project (JSON with raw files, settings, results) | M | B2, D3 | Reopen gives same screen and numbers | **done** |
 | E2 | Mark results "stale" when data or settings change | S | E1 | Changing thickness marks old σ stale | **done** |
 
+**M1 status:** built; waiting for the owner's check. Tested with synthetic data only. Still open before M1 counts as accepted:
+- real `.mpt` files compared with the old Excel values (owner),
+- `run.cmd` started by double-click on a Windows PC,
+- an independent review of the numbers.
+
+**Found in the Library tools** (app guards against each; fix upstream, `app/lib/` is unchanged):
+- MEMBRANE-01 `membraneResistance(…, {method: 'arc'})` on a full arc without a low-frequency line returns R_s with `flagged: false` (test "an answer to another question", 5 Ω instead of 105 Ω).
+- MEMBRANE-01 `Memb.fromTable` reads the columns `Zreal_kohm` (as in import fixture B) and `Re(Z)/Ohm.cm2` as plain ohm.
+
 ### F — Circuit fit
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|

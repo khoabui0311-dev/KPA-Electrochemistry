@@ -1,6 +1,6 @@
 # KPA Electrochemistry
 
-Local app for electrochemical impedance (EIS): open EC-Lab files, plot Nyquist/Bode, get membrane resistance and conductivity, fit circuits, export figures.
+Local app for electrochemical impedance (EIS): open EC-Lab `.mpt` and CSV/TXT files, plot Nyquist/Bode, get membrane resistance and conductivity, compare samples, save the project. Circuit fits, temperature series and figure export come later.
 
 Status: in development — see **[PLAN.md](PLAN.md)** for milestones and tasks.
 
@@ -12,6 +12,19 @@ Needs Python 3.8+ and a current browser (Edge, Chrome or Firefox). Nothing to in
 - Linux/macOS: `python3 run.py`
 
 Your browser opens the app. Stop it with **Quit** in the app, or close its console window.
+
+## Use
+
+1. **Import files…** (or drop them, or **Paste data…**). Check the columns, units, sign and decimal separator in the preview. The app asks when a file is unclear; rows it cannot use stay in the table with the reason. **Load demo** opens calculated example spectra (R = 25, 20 and 105 Ω).
+2. Tick samples to overlay them. Drag = zoom, Shift+drag = move, wheel = zoom, double-click = reset. Click a point to see its row in the table.
+3. On the right choose the resistance method and the geometry, then **Calculate**. Results you see are estimates from the named method; changed inputs mark them *out of date* until you calculate again.
+4. **Results** → **Export CSV**. **Save** writes one `.kpa.json` file (original data, settings and results) to your browser's download folder; **Open…** brings it back unchanged.
+
+Limits: no `.mpr` or Excel files yet; the stated uncertainty covers the geometry only, not R; not yet compared with real instrument files.
+
+## Tests
+
+`node --test "app/tests/*.test.mjs"` and, with Playwright available, `node app/e2e/acceptance.mjs` (drives the real app).
 
 | Path | What |
 |---|---|

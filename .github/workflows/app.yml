@@ -32,3 +32,16 @@ jobs:
       - name: Unit tests
         shell: bash
         run: node --test "app/tests/*.test.mjs"
+      - name: Get a browser driver (not a dependency of the app)
+        shell: bash
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.56.1
+      - name: End-to-end check in Chrome
+        shell: bash
+        env:
+          BROWSER_CHANNEL: chrome
+        run: node app/e2e/acceptance.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-${{ matrix.os }}
+          path: e2e-output/

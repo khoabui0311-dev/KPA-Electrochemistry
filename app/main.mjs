@@ -45,7 +45,7 @@ async function importFiles(items) {
       } catch (e) { errors.push(e.message); }
     }
   } finally { busy = false; }
-  if (added.length) { view.activeId = added[0].id; showAllPoints(); render(); }
+  if (added.length) { view.activeId = added[0].id; tab = 'data'; showAllPoints(); render(); }
   const text = [added.length && `Imported ${added.length} spectr${added.length > 1 ? 'a' : 'um'}.`, cancelled && `${cancelled} file${cancelled > 1 ? 's' : ''} cancelled, nothing changed.`, ...errors].filter(Boolean).join(' ');
   setStatus(text, errors.length ? 'error' : added.some(s => s.warnings.length) ? 'warn' : 'info');
 }
