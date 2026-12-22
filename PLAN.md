@@ -99,6 +99,25 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | S6 | Piezoionic simulation (PZSIM-01) | L | S0 | Limits agree; can be stopped | **done** |
 | S7 | Mixed projects, feature matrix, Windows package | M | S1–S6 | CI green on Linux and Windows | **built**; real recordings and an independent review still open |
 
+### R — Findings of the independent EIS review (comments on #24)
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| R1 | Cut-off arc is not read as R_s (CP1-A) | M | D1 | Automatic asks, other methods warn | **built** |
+| R2 | Interchangeable arcs named by frequency, stated by the user, compared over a series (CP2-A); misfit at few points and renumbering said (CP2-B, C) | L | F3, G1 | No conductivity without a statement | **built** |
+| R3 | Saved results checked on opening (CP1-B, CP3, CP4-A) | M | E1 | Edited results keep values, marked not verified | **built** |
+| R4 | AICc of both models, weak T₀, mixed units, missing σ said (CP3-A, CP4-B) | S | G2 | Text in result and CSV | **built** |
+
+All four need an independent review of the change.
+
+**For the owner to decide** (the app only says what it does now):
+- a second arc at lower frequency: warned; refuse instead?
+- ± of σ covers the geometry only: add the error of R?
+- Ea on curved data is given with a remark: withhold it from some curvature on?
+- two values at one temperature are averaged with a warning above your scatter limit: refuse instead?
+- a small arc on a large series resistance (5 Ω on 100 Ω) is read as a total within some percent without a remark: which limit?
+- fits weigh residuals by |Z| (modulus): offer other weights?
+- a fit passes up to three times the scatter; with few points per decade this is loose and only said: which limit?
+
 ### Later
 Kramers–Kronig check, DRT, batch processing.
 

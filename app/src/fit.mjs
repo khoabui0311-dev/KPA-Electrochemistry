@@ -131,7 +131,7 @@ export function finish({ job, inputs, rows, starts }, r, now = new Date()) {
   return { inputs: JSON.parse(JSON.stringify(inputs)), computedAt: now.toISOString(), app: APP_VERSION, tool: `EIS-01 (KPA Library ${LIBRARY_COMMIT.slice(0, 7)})`, weighting: 'modulus (residuals relative to |Z|)',
     circuit: c.text, params, chi: r.chi, noise: r.noise, limit, restarts: r.restarts, rows: rows.map(q => q.rowId), window, arcs, identity,
     search: { ok: !badSearch, evaluated, notes: search }, quality: { ok: !quality.length, notes: quality, passed }, ident: { ok: !undetermined && (!use.length || sumKnown), notes: ident },
-    use, R: use.length ? r.R : null, Rse: use.length && !evaluated && !use.every(n => (n.startsWith('R') ? n : `${n}.R`) in fixed) ? r.Rse : null, flagged: badSearch || quality.length > 0 || undetermined || (use.length > 0 && !sumKnown) || !identity.ok };
+    use, R: use.length ? r.R : null, Rse: use.length && !evaluated && !use.every(n => (n.startsWith('R') ? n : `${n}.R`) in fixed) ? r.Rse : null, flagged: badSearch || quality.length > 0 || undetermined || (use.length > 0 && !sumKnown) || !identity.ok || identity.check };
 }
 const perDecade = f => (f.length - 1) / Math.max(Math.log10(Math.max(...f) / Math.min(...f)), 1e-9);
 /* fit without a worker (tests) */

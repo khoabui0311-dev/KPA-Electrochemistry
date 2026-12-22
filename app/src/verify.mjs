@@ -34,7 +34,7 @@ function fit(p, x, r) {
   if (res.length !== r.rows.length || res.length !== r.window.points || !(Math.abs(chi - r.chi) <= 1e-6 * Math.max(chi, r.chi) + 1e-9)) why.push(`These parameters give a residual of ${show(100 * chi)} %, not the stored ${show(100 * r.chi)} %.`);
   if (!close(r.limit, 3 * Math.max(r.noise ?? 0, 0.002))) why.push('The limit of the residual does not follow from the scatter.');
   const isN = new Set(c.params.filter(q => q.n).map(q => q.key)), open = r.params.some(q => !q.fixed && (q.se === null || q.se > 0.5 * q.value) && !(isN.has(q.key) && q.value > 0.9999));
-  if ((r.quality.ok && r.chi > r.limit * (1 + 1e-6)) || (r.ident.ok && open) || r.flagged !== !(r.search.ok && r.quality.ok && r.ident.ok && r.identity?.ok !== false) || (!r.quality.ok && !r.quality.notes.length) || (!r.ident.ok && !r.ident.notes.length)) why.push('The verdicts or warnings do not follow from the values.');
+  if ((r.quality.ok && r.chi > r.limit * (1 + 1e-6)) || (r.ident.ok && open) || r.flagged !== !(r.search.ok && r.quality.ok && r.ident.ok && r.identity?.ok !== false && !r.identity?.check) || (!r.quality.ok && !r.quality.notes.length) || (!r.ident.ok && !r.ident.notes.length)) why.push('The verdicts or warnings do not follow from the values.');
   if (r.arcs && !why.length) { const a = arcResults(c, i, r.params, r.window); if (!alike(JSON.parse(JSON.stringify(a)), r.arcs) || !alike(identityOf(c, i, a), r.identity)) why.push('The arcs or their assignment do not follow from the values.'); }
   return why;
 }

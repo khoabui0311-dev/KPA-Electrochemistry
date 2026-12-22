@@ -29,10 +29,10 @@ Your browser opens the app. Stop it with **Quit** in the app, or close its conso
 1. **Import files…** (or drop them, or **Paste data…**). Check the columns, units, sign and decimal separator in the preview. The app asks when a file is unclear; rows it cannot use stay in the table with the reason. **Load demo** opens calculated example spectra (R = 25, 20 and 105 Ω).
 2. Tick samples to overlay them. Drag = zoom, Shift+drag = move, wheel = zoom, double-click = reset. Click a point to see its row in the table.
 3. On the right choose the resistance method and the geometry, then **Calculate**. Results you see are estimates from the named method; changed inputs mark them *out of date* until you calculate again.
-4. **Circuit fit**: choose or type a circuit (`R1-p(R2,CPE1)`; `-` in series, `p(…)` in parallel), press **Fit**, then tick which resistor is the membrane. The app never chooses it for you. It gives three verdicts: did the search converge, does the curve match, are the parameters determined. A good match does not prove that the circuit is right.
-5. **Temperature**: give spectra of one sample the same series name, enter each temperature, choose which conductivity to use, **Calculate series**. You get Ea (kJ/mol and eV) and VTF parameters, or the reason why the points do not support them.
+4. **Circuit fit**: choose or type a circuit (`R1-p(R2,CPE1)`; `-` in series, `p(…)` in parallel), press **Fit**, then tick which resistor is the membrane. The app never chooses it for you. Where two arcs can change places in the circuit, it lists each arc with its frequency and asks you to state which one is the membrane. It gives three verdicts: did the search converge, does the curve match, are the parameters determined. A good match does not prove that the circuit is right.
+5. **Temperature**: give spectra of one sample the same series name, enter each temperature, choose which conductivity to use, **Calculate series**. You get Ea (kJ/mol and eV) and VTF parameters, or the reason why the points do not support them, and how well each model is supported (AICc). The app does not choose the model.
 6. **Export figure…**: SVG or PNG with your size, resolution, font and axis limits. Notes about cut-off points or old results are also stored in the file.
-7. **Results** → **Export CSV**. **Save** writes one `.kpa.json` file (original data, settings and results) to your browser's download folder; **Open…** brings it back unchanged.
+7. **Results** → **Export CSV**. **Save** writes one `.kpa.json` file (original data, settings and results) to your browser's download folder; **Open…** brings it back unchanged. Saved EIS results whose numbers do not fit together keep their values and are marked *not verified*.
 
 8. **Other techniques** (second row of the window): import the files there, say what each column is and its unit, tick datasets, open a calculation, fill in the settings (`*` = needed; nothing is guessed) and press **Calculate**. The result shows values, plots, tables, warnings and the method. **Keep** stores it next to the next one; **CSV** and **Record** save it with everything it was made from. What is available: [FEATURES.md](FEATURES.md).
 
@@ -42,6 +42,8 @@ Limits:
 - Not yet compared with real instrument files or with EC-Lab Z Fit.
 - No Excel files. Binary `.mpr` import is switched off until real `.mpr`/`.mpt` pairs agree; compare yours at `/mpr_check.html` in the running app.
 - The stated uncertainty of σ covers the geometry only. The standard error of a fitted R is listed separately and not included; the choice of method or circuit is covered by neither.
+- Automatic resistance needs the low-frequency end of the arc. When it is cut off, also by a leaking blocking cell, the app asks for your choice instead of a value.
+- The checksums in a project file show changes; they do not protect against someone who recomputes them. Results saved before 1.1.0-rc.2 have none and say so.
 - Every temperature has the same weight in the Arrhenius and VTF fits.
 
 ## Windows test version

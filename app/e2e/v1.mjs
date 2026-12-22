@@ -88,3 +88,35 @@ await check('v1.0', async t => {
     const a = JSON.parse(readFileSync(saved)), b = JSON.parse(readFileSync(await t.save('#save', 'v1-again.kpa.json'))); delete a.savedAt; delete b.savedAt; assert.deepEqual(b, a);
   });
 });
+
+// the two High findings of the independent EIS review, as a user meets them
+const pair = f => { const one = (R, f0) => { const u = f / f0; return [R / (1 + u * u), -R * u / (1 + u * u)]; }, [a, b] = one(10, 1e5), [c, d] = one(500, 1e3), m = 1 / (0.05 * w(f) ** 0.9); return [5 + a + c + m * Math.cos(0.45 * Math.PI), b + d - m * Math.sin(0.45 * Math.PI)]; };
+const cut = f => { const u = f / 1e4; return [5 + 100 / (1 + u * u), -100 * u / (1 + u * u) + w(f) * 1e-6]; };
+await check('eis safety', async t => {
+  const { step, text, set } = t; let p = t.p;
+  await step('a cut-off inductive arc: the automatic method asks, the other methods say what they give', async () => {
+    await t.load([file('cutoff.csv', csv(freqs(1e6, 5e3, 10), cut)), file('pair.csv', csv(freqs(1e6, 0.1, 10), pair))]); await t.pick('cutoff');
+    await p.selectOption('#geo-kind', 'through'); await set('#geo-thick', '100'); await set('#geo-area', '1'); await p.click('#calculate');
+    assert.match(await text('#calc-errors'), /Two readings are possible/); assert.equal(await p.locator('#out-r').count(), 0); await t.shot('safety-1-cutoff');
+    await p.selectOption('#method', 'hf'); await p.click('#calculate'); near(read(await text('#out-r')), 5, 0.01, 'R_s'); assert.match(await text('#result'), /series resistance \(R_s\).*Check this value/s);
+    await p.selectOption('#method', 'manual'); await set('#manual-r', '105'); await p.click('#calculate'); assert.equal(read(await text('#out-r')), 105);
+  });
+  let mem;
+  await step('two arcs that can change places: no conductivity until the user states which is the membrane', async () => {
+    await t.pick('pair'); await p.click('#tab-fit'); await set('#fit-circuit', 'R1-p(R2,CPE1)-p(R3,CPE2)-CPE3'); await p.check('[id="use-R2"]');
+    await p.click('#fit-run'); await p.waitForSelector('#fit-arcs'); assert.match(await text('#fit-verdicts'), /check the assignment.*can change places/s); assert.equal(await p.isEnabled('#fit-sigma'), false);
+    const rows = await p.locator('#fit-arcs tbody tr').allInnerTexts(); mem = rows[0].split(' ')[0]; const other = rows[1].split(' ')[0]; near(+rows[0].split('\t')[1], 10, 0.01, 'first arc');
+    const use = async (on, off) => { await p.uncheck(`[id="use-${off}"]`); await p.check(`[id="use-${on}"]`); await p.selectOption(`#place-${on}`, '1'); await p.click('#fit-run'); await p.waitForSelector('#fit-stale', { state: 'detached' }); };
+    await use(other, mem); assert.match(await text('#fit-verdicts'), /Nothing was exchanged/); assert.equal(await p.isEnabled('#fit-sigma'), false); await t.shot('safety-2-pair');
+    await use(mem, other); await p.selectOption('#geo-kind', 'through'); await set('#geo-thick', '100'); await set('#geo-area', '1'); await p.click('#fit-sigma');
+    near(read(await text('#fit-result-out-scm')), 1e-3, 0.01, 'S/cm'); assert.match(await text('#fit-result'), /stated as the highest-frequency arc/);
+  });
+  await step('CSV names the arc; an edited project keeps the value and says that it is not verified', async () => {
+    assert.match(readFileSync(await t.save('#save', 'safety.kpa.json'), 'utf8'), /"seals"/);
+    const d = JSON.parse(readFileSync(file('safety-copy.kpa.json', readFileSync(await t.save('#save', 'safety.kpa.json'))))), r = d.spectra[0].result; r.R /= 10; r.sigma *= 10; r.sigmaSm *= 10;
+    const edited = file('safety-edited.kpa.json', JSON.stringify(d)); p = await t.open(); await p.setInputFiles('#project-input', edited); await p.click('#tab-results'); await p.waitForSelector('#results-table');
+    assert.match(await text('#status'), /NOT VERIFIED: cutoff/); assert.match(await text('#results-table'), /cutoff\s+not verified\s+10\.5/); await t.pick('cutoff'); assert.match(await text('#stale'), /not the typed one \(105/); await t.shot('safety-3-edited');
+    const out = readFileSync(await t.save('#export-csv', 'safety.csv'), 'utf8'); assert.match(out, /NOT VERIFIED/); assert.match(out, new RegExp(`${mem}: the highest-frequency arc`));
+    await p.click('#calculate'); assert.equal(await p.locator('#stale').count(), 0); assert.equal(read(await text('#out-r')), 105);
+  });
+});

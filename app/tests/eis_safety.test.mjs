@@ -70,12 +70,14 @@ test('CP2-A controls: single arcs, sums and arcs told apart by a fixed value nee
   const b = (await fitted(p, 'b', pair, TWO, ['R2', 'R3'])).fitResult; near(b.R, 510, 1e-3); assert.equal(b.identity.ok, true); assert.equal(b.flagged, false);
   const x = await put(p, 'c', pair); setCircuit(x.fit, TWO); x.fit.use = ['R2']; x.fit.pars = { R2: { init: '10', fix: true } };
   const c = fitNow(p, x).result; assert.equal(c.identity.ok, true); assert.equal(c.R, 10);
+  // larger blocks of one shape: no frequency to name them by, so the result is marked for a check
+  const y = await put(p, 'd', pair); setCircuit(y.fit, 'R1-p(R2-W1,C1)-p(R3-W2,C2)'); y.fit.use = ['R2']; const d = fitNow(p, y).result; assert.equal(d.flagged, true); assert.match(d.identity.doubts.join(), /can change places/);
 });
 test('CP2-A: a temperature series does not mix two arcs', async () => {
   // membrane arc 163 to 10 Ω beside a constant 500 Ω electrode arc: in the review the name R2 went to one or the other
   const Rm = [163, 95, 57, 36, 23.5, 15.5, 10], run = async place => {
     const p = newProject(), xs = [];
-    for (let i = 0; i < 7; i++) { const x = await fitted(p, `s${i}`, sum(ohm(5), arc(Rm[i], 1e5 * 163 / Rm[i] / 10), arc(500, 1e3), cpe(0.05, 0.9)), TWO, ['R2'], place ? { R2: place } : {}); x.group = 'M'; Object.assign(x.temp, { value: String(20 + 10 * i), unit: 'C' }); xs.push(x); }
+    for (let i = 0; i < 7; i++) { const x = await fitted(p, `s${i}`, sum(ohm(5), arc(Rm[i], 1e5 * 163 / Rm[i] / 10), arc(500, 1e3), cpe(0.05, 0.9)), TWO, ['R2'], place ? { R2: place } : {}, { lo: 1, ppd: 7 }); x.group = 'M'; Object.assign(x.temp, { value: String(20 + 10 * i), unit: 'C' }); xs.push(x); }
     return { p, xs };
   };
   const { xs } = await run(''); assert.ok(xs.every(x => x.fitResult.identity.ok === false));
