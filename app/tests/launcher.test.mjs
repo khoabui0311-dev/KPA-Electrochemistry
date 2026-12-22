@@ -1,0 +1,41 @@
+// The launcher serves the app on this computer only and stops when asked.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import http from 'node:http';
+import { fileURLToPath } from 'node:url';
+
+const RUN = fileURLToPath(new URL('../../run.py', import.meta.url));
+const PY = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+
+async function start(t) {
+  const p = spawn(PY, [RUN, '--port', '0', '--no-browser']);
+  t.after(() => p.kill());
+  let out = '';
+  const url = await new Promise((resolve, reject) => {
+    p.stdout.on('data', d => { out += d; const m = out.match(/http:\/\/127\.0\.0\.1:\d+\//); if (m) resolve(m[0]); });
+    p.on('exit', c => reject(new Error(`launcher ended with ${c}: ${out}`)));
+    p.on('error', reject);
+  });
+  return { url, exit: new Promise(r => p.on('exit', r)) };
+}
+const withHost = (url, host) => new Promise((resolve, reject) => http.get(url, { headers: { Host: host } }, r => { r.resume(); resolve(r.statusCode); }).on('error', reject));
+
+test('serves the app with JavaScript types and blocks other sites', async t => {
+  const { url } = await start(t);
+  const page = await fetch(url);
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-security-policy'), /default-src 'none'/);
+  const lib = await fetch(`${url}lib/kpa_membrane.mjs`);
+  assert.match(lib.headers.get('content-type'), /^text\/javascript/);
+  assert.equal((await fetch(`${url}lib/`)).status, 404, 'no directory listing');
+  assert.equal((await fetch(`${url}../run.py`)).status, 404, 'nothing outside app/');
+  assert.equal(await withHost(url, 'evil.example'), 403);
+});
+
+test('Quit stops the server; a POST without the app header does not', async t => {
+  const { url, exit } = await start(t);
+  assert.equal((await fetch(`${url}quit`, { method: 'POST' })).status, 404);
+  assert.equal((await fetch(`${url}quit`, { method: 'POST', headers: { 'X-KPA-Quit': '1' } })).status, 200);
+  assert.equal(await exit, 0);
+});

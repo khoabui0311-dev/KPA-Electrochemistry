@@ -1,3 +1,4 @@
 fixtures/synthetic/import/* -text
 app/demo/* -text
+app/lib/* -text
 *.cmd text eol=crlf

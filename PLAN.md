@@ -24,7 +24,7 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 |---|---|---|---|---|---|
 | A1 | Copy Library tools into `app/lib/`, record commit in `library.lock.json`, add `tools/update_lib.sh` | S | — | Files load in Node | **done** |
 | A2 | App skeleton `app/index.html`, `app/main.mjs`; launcher `run.py` + `run.cmd` (local server, opens browser) | S | A1 | Double-click opens the app | **done** |
-| A3 | Tests with `node --test app/tests/`; one GitHub Actions job | S | A2 | CI is green | todo |
+| A3 | Tests with `node --test "app/tests/*.test.mjs"`; one GitHub Actions job | S | A2 | CI is green | **done** |
 
 ### B — Import
 | ID | Task | Size | Needs | Done when | Status |
