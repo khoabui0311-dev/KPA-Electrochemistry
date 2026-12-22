@@ -11,9 +11,10 @@ import { show } from './src/scale.mjs';
 import { analysisPanel, resultsTable } from './src/panel.mjs';
 import { calculate, isStale, typed } from './src/analysis.mjs';
 import { resultsCsv } from './src/results.mjs';
+import { saveProject, openProject, stateText, EXTENSION } from './src/project_file.mjs';
 
 const $ = id => document.getElementById(id);
-const project = newProject();
+let project = newProject();
 const view = { activeId: null, selected: null };          // selected: {id, rowId} of a measured row
 let tab = 'data';                                         // below the plots: 'data' or 'results'
 let busy = false;
@@ -56,6 +57,8 @@ function columnsOf(text, { delimiter, headerLine }) {
   return JSON.stringify([t.header, t.units, s.decimal]);
 }
 async function pickFiles(files) {
+  const saved = files.find(f => f.name.toLowerCase().endsWith('.json'));
+  if (saved) return files.length === 1 ? openFile(saved) : setStatus('Open a project file on its own, without other files.', 'error');
   const items = [];
   for (const f of files) items.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()), source: 'file' });
   await importFiles(items);
@@ -90,6 +93,50 @@ function exportCsv(sep) {
   setStatus(`Results exported to your download folder.${old ? ` ${old} of them ${old > 1 ? 'are' : 'is'} marked OUT OF DATE in the file.` : ''}`, old ? 'warn' : 'info');
 }
 
+/* ---------- project file ---------- */
+let savedText = stateText(project);
+const dirty = () => stateText(project) !== savedText;
+/* text still being typed counts too: leaving the field stores it */
+const commitTyping = () => { if (document.activeElement?.matches('input, textarea') && !document.querySelector('dialog[open]')) document.activeElement.blur(); };
+const nameInput = h('input', { id: 'project-name', value: project.name, 'aria-label': 'Project name', onchange: e => { project.name = e.target.value.trim() || 'Untitled'; e.target.value = project.name; showDirty(); } });
+const mark = h('span', { id: 'unsaved' });
+function showDirty() { mark.textContent = dirty() ? '● not saved' : ''; document.title = `${dirty() ? '● ' : ''}${project.name} – KPA Electrochemistry`; }
+
+function save() {
+  if (document.querySelector('dialog[open]')) return;
+  commitTyping();
+  const file = `${project.name.replace(/[^\p{L}\p{N} ._-]+/gu, '_')}${EXTENSION}`;
+  download(file, saveProject(project, { activeId: view.activeId, selected: view.selected, tab, equalAxes: plots.nyquist.equal }), 'application/json');
+  savedText = stateText(project);
+  showDirty();
+  setStatus(`Project saved to your download folder as ${file}.`);
+}
+/* true when it is fine to leave the present project */
+async function mayLeave(what) {
+  commitTyping();
+  return !dirty() || !!await ask('Unsaved changes', `"${project.name}" has changes that are not saved. ${what} anyway?`, [{ label: 'Cancel', value: false, primary: true }, { label: `${what} without saving`, value: true }]);
+}
+function useProject(p, v = {}) {
+  project = p;
+  errorsOf.clear();
+  Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null });
+  tab = v.tab === 'results' ? 'results' : 'data';
+  plots.nyquist.equal = equalBox.checked = v.equalAxes !== false;
+  showAllPoints();
+  nameInput.value = project.name;
+  savedText = stateText(project);
+  render();
+}
+async function openFile(file) {
+  if (busy || !await mayLeave('Open another project')) return;
+  try {
+    const { project: p, view: v, notes } = await openProject(await file.text());
+    useProject(p, v);
+    setStatus([`Opened ${file.name}: ${p.spectra.length} samples. Results are shown as saved, not recalculated.`, ...notes].join(' '), notes.length ? 'warn' : 'info');
+  } catch (e) { setStatus(`${file.name} was not opened. ${e.message}`, 'error'); }
+}
+async function startNew() { if (await mayLeave('Start a new project')) { useProject(newProject()); setStatus('New project.'); } }
+
 /* ---------- samples ---------- */
 async function editMapping(x) {
   const imp = importOf(x), file = fileOf(x);
@@ -111,7 +158,7 @@ const samples = {
   show(id, on) { project.spectra.find(x => x.id === id).visible = on; render(); },
   showAll(on) { project.spectra.forEach(x => { x.visible = on; }); render(); },
   activate(id) { if (id !== view.activeId) { view.activeId = id; render(); document.querySelector(`#datasets [data-id="${id}"] .pick`)?.focus(); } },
-  rename(id, name) { const x = project.spectra.find(o => o.id === id); if (name !== x.name) Object.assign(x, { name, renamed: true }); render(); },
+  rename(id, name) { const x = project.spectra.find(o => o.id === id); if (name !== x.name) Object.assign(x, { name, renamed: true }); afterPointer(render); },
 };
 
 /* ---------- screen ---------- */
@@ -156,6 +203,7 @@ function renderPlots() {
 }
 const showAllPoints = () => Object.values(plots).forEach(p => { p.view = null; });
 function render() {
+  showDirty();
   const sel = view.selected && project.spectra.find(x => x.id === view.selected.id);
   if (view.selected && !sel?.rows.some(r => r.rowId === view.selected.rowId)) view.selected = null;
   if (!project.spectra.length) {
@@ -210,17 +258,22 @@ function renderPanel(x) {
 }
 
 async function quit() {
+  if (!await mayLeave('Quit')) return;
   try {
     const r = await fetch('/quit', { method: 'POST', headers: { 'X-KPA-Quit': '1' } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    savedText = stateText(project);
     document.body.replaceChildren(h('main', { class: 'stopped' }, h('h1', {}, 'KPA Electrochemistry has stopped'), h('p', {}, 'You can close this tab.')));
   } catch (e) { setStatus(`Could not stop the app: ${e.message}. Close its console window instead.`, 'error'); }
 }
 
 const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, hidden: true, accept: '.mpt,.csv,.txt,.tsv,.dat', onchange: async e => { const f = [...e.target.files]; e.target.value = ''; await pickFiles(f); } });
 const button = (id, label, onclick, cls) => h('button', { type: 'button', id, onclick, class: cls }, label);
-$('toolbar').append(fileInput, button('import', 'Import files…', () => fileInput.click(), 'primary'), button('paste', 'Paste data…', paste), button('demo', 'Load demo', loadDemo),
-  h('span', { class: 'gap' }), button('quit', 'Quit', quit));
+const projectInput = h('input', { type: 'file', id: 'project-input', hidden: true, accept: '.json', onchange: e => { const f = e.target.files[0]; if (f) openFile(f).finally(() => { e.target.value = ''; }); } });
+$('toolbar').append(fileInput, projectInput, nameInput, button('new', 'New', startNew), button('open', 'Open…', () => projectInput.click()), button('save', 'Save', save), mark, h('span', { class: 'gap' }),
+  button('import', 'Import files…', () => fileInput.click(), 'primary'), button('paste', 'Paste data…', paste), button('demo', 'Load demo', loadDemo), h('span', { class: 'gap' }), button('quit', 'Quit', quit));
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+window.addEventListener('beforeunload', e => { commitTyping(); if (dirty()) e.preventDefault(); });
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files.length && !document.querySelector('dialog[open]')) pickFiles([...e.dataTransfer.files]); });
 render();

@@ -1,0 +1,72 @@
+// Saving and opening a project: one JSON file with the original bytes of every data file, how it was read, the spectra,
+// the settings and the results as they were calculated. Opening checks the data and never recalculates a result.
+import { sha256 } from './project.mjs';
+import { decodeBytes, review, IMPORTER_VERSION } from './importer.mjs';
+import { newAnalysis, METHODS, GEOMETRY } from './analysis.mjs';
+import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
+
+export const FORMAT = 'kpa-electrochemistry-project', VERSION = 1, EXTENSION = '.kpa.json';
+
+const toBase64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(t); };
+const fromBase64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+
+/* everything the user would lose without saving, as text (the file bytes never change, their hash stands for them) */
+export const stateText = p => JSON.stringify([p.name, p.files.map(f => [f.id, f.sha256]), p.imports, p.spectra]);
+
+export function saveProject(p, view = {}, now = new Date()) {
+  return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), app: APP_VERSION, library: LIBRARY_COMMIT, name: p.name, nextId: p.nextId,
+    files: p.files.map(({ bytes, ...f }) => ({ ...f, size: bytes.length, base64: toBase64(bytes) })), imports: p.imports, spectra: p.spectra, view }, null, 1);
+}
+
+/* -> {project, view, notes}; throws an Error with a readable reason and leaves nothing half-open */
+export async function openProject(text) {
+  let d;
+  try { d = JSON.parse(text); } catch { throw new Error('This is not a project file, or it is damaged (it cannot be read as JSON).'); }
+  if (!d || d.format !== FORMAT) throw new Error('This is not a KPA Electrochemistry project file.');
+  if (!Number.isInteger(d.version) || d.version < 1) throw new Error('The project file has no valid version.');
+  if (d.version > VERSION) throw new Error(`This project was saved by a newer version of the app (file version ${d.version}, this app reads up to ${VERSION}).`);
+  const check = (ok, what) => { if (!ok) throw new Error(`The project file is damaged: ${what}.`); };
+  const list = v => Array.isArray(v) && v.every(o => o && typeof o === 'object');
+  const isText = v => typeof v === 'string', num = v => v === null || (typeof v === 'number' && Number.isFinite(v));
+  check(list(d.files) && list(d.imports) && list(d.spectra) && Number.isInteger(d.nextId), 'parts are missing');
+  const ids = [...d.files, ...d.imports, ...d.spectra].map(o => o.id);
+  check(ids.every(i => /^[FIS]\d+$/.test(i) && +i.slice(1) < d.nextId) && new Set(ids).size === ids.length, 'identifiers are not unique');
+
+  const files = [];
+  for (const { base64, size, ...f } of d.files) {
+    let bytes = null;
+    try { bytes = fromBase64(base64); } catch { /* reported below */ }
+    check(isText(f.name) && bytes && bytes.length === size && await sha256(bytes) === f.sha256, `the data of "${f.name}" do not match their checksum`);
+    files.push({ ...f, bytes });
+  }
+  const notes = [], seen = new Map();
+  for (const imp of d.imports) {
+    const file = files.find(f => f.id === imp.fileId);
+    check(file && imp.settings && imp.meta, 'an import has no file');
+    // the stored rows must be what the original file gives with the stored mapping
+    if (imp.settings.version === IMPORTER_VERSION) {
+      let r = null;
+      try { r = review(decodeBytes(file.name, file.bytes), imp.settings); } catch { /* reported below */ }
+      check(r?.ready, `the mapping of "${file.name}" cannot be applied`);
+      seen.set(imp.id, r.spectra);
+    } else notes.push(`${file.name} was read by another version of the importer; the saved values are kept.`);
+  }
+  const spectra = d.spectra.map(x => {
+    check(isText(x.name) && Array.isArray(x.rows) && list(x.rows) && Number.isInteger(x.slot) && x.slot >= 0 && Array.isArray(x.warnings) && x.warnings.every(isText) && d.imports.some(i => i.id === x.importId), 'a sample is incomplete');
+    if (seen.has(x.importId)) {
+      const same = seen.get(x.importId).find(s => s.cycle === x.cycle && s.sweep === x.sweep);
+      check(same && JSON.stringify(same.rows) === JSON.stringify(x.rows), `the values of "${x.name}" differ from its original file`);
+    } else check(x.rows.every(r => isText(r.rowId) && [r.f, r.re, r.im].every(num)), `the values of "${x.name}" cannot be read`);
+    const base = newAnalysis(), analysis = { ...base, ...x.analysis, geometry: { ...base.geometry, ...x.analysis?.geometry } };
+    check(METHODS[analysis.method], `the settings of "${x.name}" cannot be read`);
+    if (x.result) checkResult(x.result, ok => check(ok, `the result of "${x.name}" cannot be read`), num, isText);
+    return { ...x, visible: !!x.visible, analysis, result: x.result || null };
+  });
+  if (spectra.some(x => x.result && x.result.inputs.library !== LIBRARY_COMMIT)) notes.push('Some results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
+  return { project: { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
+}
+function checkResult(r, check, num, isText) {
+  check(r.inputs && METHODS[r.inputs.method] && r.inputs.data && typeof r.R === 'number' && r.R > 0 && [r.sigma, r.sigmaSm, r.uRel, r.marker, r.blank].every(num));
+  check(Array.isArray(r.warnings) && r.warnings.every(isText) && [r.used, r.note, r.tool, r.computedAt].every(isText) && Number.isFinite(Date.parse(r.computedAt)));
+  check((r.sigma === null) === (r.sigmaSm === null) && (r.sigma === null || (GEOMETRY[r.geometry?.kind] && r.sigma > 0)) && (r.uRel === null || Array.isArray(r.uFrom)));
+}

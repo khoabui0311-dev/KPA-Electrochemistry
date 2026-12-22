@@ -52,8 +52,8 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 ### E — Project file
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| E1 | Save/open project (JSON with raw files, settings, results) | M | B2, D3 | Reopen gives same screen and numbers | todo |
-| E2 | Mark results "stale" when data or settings change | S | E1 | Changing thickness marks old σ stale | todo |
+| E1 | Save/open project (JSON with raw files, settings, results) | M | B2, D3 | Reopen gives same screen and numbers | **done** |
+| E2 | Mark results "stale" when data or settings change | S | E1 | Changing thickness marks old σ stale | **done** |
 
 ### F — Circuit fit
 | ID | Task | Size | Needs | Done when | Status |

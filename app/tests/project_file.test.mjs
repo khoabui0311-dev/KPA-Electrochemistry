@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { suggest, decodeBytes } from '../src/importer.mjs';
+import { newProject, addImport } from '../src/project.mjs';
+import { calculate, isStale } from '../src/analysis.mjs';
+import { resultRows } from '../src/results.mjs';
+import { saveProject, openProject, stateText } from '../src/project_file.mjs';
+
+async function demo() {
+  const p = newProject();
+  for (const [dir, name] of [['../demo/', 'demo_A_blocking_2cycles.mpt'], ['../demo/', 'demo_B_arc.csv'], ['../../fixtures/synthetic/import/', 'A_french_decimal.csv']]) {
+    const bytes = new Uint8Array(readFileSync(new URL(dir + name, import.meta.url)));
+    await addImport(p, { name, bytes, source: 'file', settings: suggest(decodeBytes(name, bytes)) });
+  }
+  for (const x of p.spectra.slice(0, 3)) { Object.assign(x.analysis.geometry, { kind: 'through', thick: '50', area: '1', dArea: '2' }); x.result = calculate(p, x).result; }
+  p.name = 'Série 1';
+  return p;
+}
+const broken = async (change, re) => { const d = JSON.parse(saveProject(await demo())); change(d); await assert.rejects(openProject(JSON.stringify(d)), re); };
+
+test('save, open and save again gives the same project, results and CSV', async () => {
+  const p = await demo(), now = new Date(0), text = saveProject(p, { tab: 'results' }, now), { project: q, view, notes } = await openProject(text);
+  assert.deepEqual(q, p); assert.deepEqual(notes, []);
+  assert.equal(saveProject(q, view, now), text);
+  assert.equal(stateText(q), stateText(p)); assert.deepEqual(resultRows(q), resultRows(p));
+  assert.ok(q.spectra.slice(0, 3).every(x => !isStale(q, x)));
+});
+test('old results are kept as saved and marked, never recalculated', async () => {
+  const d = JSON.parse(saveProject(await demo()));
+  d.spectra[0].result.inputs.library = '0'.repeat(40); d.spectra[0].result.R = 26;
+  const { project: q, notes } = await openProject(JSON.stringify(d));
+  assert.equal(q.spectra[0].result.R, 26); assert.equal(isStale(q, q.spectra[0]), true); assert.equal(isStale(q, q.spectra[1]), false);
+  assert.match(notes[0], /marked out of date/);
+});
+test('a stale result is still stale after reopening', async () => {
+  const p = await demo(); p.spectra[1].analysis.geometry.thick = '60';
+  const { project: q } = await openProject(saveProject(p));
+  assert.deepEqual(q.spectra.slice(0, 3).map(x => isStale(q, x)), [false, true, false]);
+});
+test('damaged or foreign files are refused with a reason', async () => {
+  await assert.rejects(openProject('{"a":'), /damaged/); await assert.rejects(openProject('{}'), /not a KPA/); await assert.rejects(openProject('null'), /not a KPA/);
+  await broken(d => { d.version = 2; }, /newer version/);
+  await broken(d => { d.files[1].base64 = 'AAAA'; }, /checksum/);
+  await broken(d => { d.spectra[0].rows[3].re += 1; }, /differ from its original file/);
+  await broken(d => { d.imports[0].settings.f.unit = 'kHz'; }, /cannot be applied|differ/);
+  await broken(d => { d.spectra[1].id = d.spectra[0].id; }, /not unique/);
+  await broken(d => { d.spectra[0].result.R = 'x'; }, /result of/);
+  await broken(d => { delete d.spectra; }, /parts are missing/);
+});

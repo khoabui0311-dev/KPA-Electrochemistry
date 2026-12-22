@@ -117,3 +117,6 @@ td.left { text-align: left; }
 #results-table tr.old td { color: var(--ink-2); }
 .chip.old { color: var(--warn); background: var(--warn-bg); }
 #datasets small.old { color: var(--warn); }
+#project-name { width: 170px; border: 1px solid transparent; border-radius: 4px; padding: 3px 6px; font-weight: 600; background: var(--page); }
+#project-name:hover, #project-name:focus { border-color: var(--line); }
+#unsaved { color: var(--warn); font-size: 12px; min-width: 70px; }

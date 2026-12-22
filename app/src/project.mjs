@@ -3,7 +3,7 @@
 import { decodeBytes, readTable, review, spectrumLabel } from './importer.mjs';
 import { newAnalysis } from './analysis.mjs';
 
-export const newProject = () => ({ nextId: 1, files: [], imports: [], spectra: [] });
+export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [] });
 
 const id = (p, prefix) => `${prefix}${p.nextId++}`;
 export async function sha256(bytes) {
