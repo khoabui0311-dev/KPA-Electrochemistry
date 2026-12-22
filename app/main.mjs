@@ -1,5 +1,5 @@
 // KPA Electrochemistry: application entry point.
-import { h, fill, ask, setStatus } from './src/dom.mjs';
+import { h, fill, ask, setStatus, afterPointer, keepFocus } from './src/dom.mjs';
 import { decodeBytes, review, suggest } from './src/importer.mjs';
 import { importDialog, pasteDialog } from './src/import_dialog.mjs';
 import { newProject, addImport, planRemap, applyRemap, removeSpectra, originalCells } from './src/project.mjs';
@@ -8,6 +8,8 @@ import { Plot, points } from './src/plots.mjs';
 import { interact } from './src/interact.mjs';
 import { renderTable } from './src/datatable.mjs';
 import { show } from './src/scale.mjs';
+import { analysisPanel } from './src/panel.mjs';
+import { calculate, isStale, typed } from './src/analysis.mjs';
 
 const $ = id => document.getElementById(id);
 const project = newProject();
@@ -65,7 +67,7 @@ async function loadDemo() {
   try {
     for (const name of DEMO) {
       const bytes = new Uint8Array(await (await fetch(`demo/${name}`)).arrayBuffer());
-      await addImport(project, { name, bytes, source: 'demo', settings: suggest(decodeBytes(name, bytes)) });
+      for (const x of await addImport(project, { name, bytes, source: 'demo', settings: suggest(decodeBytes(name, bytes)) })) Object.assign(x.analysis.geometry, { kind: 'through', thick: '50', area: '1' });
     }
     view.activeId = project.spectra.at(-3).id;
     showAllPoints();
@@ -123,13 +125,14 @@ for (const [a, b] of [[plots.mod, plots.phase], [plots.phase, plots.mod]]) a.cha
 let cellCache = {};
 function renderData(x) {
   if (cellCache.settings !== importOf(x).settings) cellCache = { settings: importOf(x).settings, ...originalCells(project, x.importId) };
-  renderTable(table, { spectrum: x, header: cellCache.header, cells: cellCache.cells, selected: view.selected?.id === x.id ? view.selected.rowId : null }, rowId => pick(x.id, rowId));
+  renderTable(table, { spectrum: x, header: cellCache.header, cells: cellCache.cells, selected: view.selected?.id === x.id ? view.selected.rowId : null, dim: outside(x) }, rowId => pick(x.id, rowId));
 }
 
 function renderPlots() {
   const shown = project.spectra.filter(x => x.visible);
   fill(legend, shown.map(x => h('span', { class: x.id === view.activeId ? 'active' : '' }, swatch(x.slot), x.name)));
-  for (const [kind, p] of Object.entries(plots)) p.update(shown.map(x => ({ id: x.id, slot: x.slot, active: x.id === view.activeId, points: points(x.rows, kind) })), { selected: view.selected });
+  for (const [kind, p] of Object.entries(plots)) p.update(shown.map(x => ({ id: x.id, slot: x.slot, active: x.id === view.activeId, points: points(x.rows, kind), dim: outside(x) })),
+    { selected: view.selected, marks: kind === 'nyquist' ? shown.filter(x => x.result?.marker > 0).map(x => ({ slot: x.slot, x: x.result.marker, stale: isStale(project, x), name: `${x.name}: R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}` })) : [] });
 }
 const showAllPoints = () => Object.values(plots).forEach(p => { p.view = null; });
 function render() {
@@ -144,14 +147,46 @@ function render() {
   renderSidebar(el.side, { project, activeId: view.activeId }, samples);
   renderPlots();
   renderData(active());
-  renderPanel(active());
+  keepFocus(() => renderPanel(active()));
 }
+/* rows outside the frequency window are drawn faint */
+function outside(x) {
+  const a = x.analysis;
+  if (!['auto', 'hf', 'arc'].includes(a.method)) return null;
+  const lo = typed(a.fmin, '').v, hi = typed(a.fmax, '').v;
+  return lo || hi ? new Set(x.rows.filter(r => r.f && ((lo && r.f < lo) || (hi && r.f > hi))).map(r => r.rowId)) : null;
+}
+const errorsOf = new Map();                              // spectrum id -> messages of its last failed calculation
+function run(list) {
+  let done = 0;
+  for (const x of list) {
+    const r = calculate(project, x);
+    if (r.errors) errorsOf.set(x.id, r.errors); else { x.result = r.result; errorsOf.delete(x.id); done++; }
+  }
+  render();
+  const failed = list.length - done;
+  setStatus([done && `${done} result${done > 1 ? 's' : ''} calculated.`, failed && `${failed} not calculated: ${list.filter(x => errorsOf.has(x.id)).map(x => `${x.name}: ${errorsOf.get(x.id).join(' ')}`).join(' | ')}`].filter(Boolean).join(' '), failed ? 'error' : list.some(x => x.result?.flagged || x.result?.sigmaError) ? 'warn' : 'info');
+}
+const ticked = () => project.spectra.filter(x => x.visible);
+const analysis = {
+  set(fn) { fn(); errorsOf.delete(view.activeId); afterPointer(render); },
+  useSelected() { analysis.set(() => { active().analysis.pointRow = view.selected.rowId; }); },
+  copyGeometry() {
+    const from = active(), to = ticked().filter(x => x !== from);
+    for (const x of to) x.analysis.geometry = structuredClone(from.analysis.geometry);
+    render();
+    setStatus(`Geometry copied to ${to.length} sample${to.length === 1 ? '' : 's'}.`);
+  },
+  calculate() { run([active()]); },
+  calculateAll() { run(ticked()); },
+};
 function renderPanel(x) {
   const imp = importOf(x), file = fileOf(x);
   fill(el.panel, h('h2', {}, x.name),
     h('p', { class: 'meta' }, [file.name, imp.meta.technique, imp.meta.started && `started ${imp.meta.started}`].filter(Boolean).join(' · ')),
     h('p', { class: 'actions' }, h('button', { type: 'button', id: 'edit-mapping', onclick: () => editMapping(x) }, 'Edit mapping…'), h('button', { type: 'button', id: 'remove', onclick: () => removeSample(x) }, 'Remove…')),
-    x.warnings.map(w => h('p', { class: 'msg warn' }, w)));
+    x.warnings.map(w => h('p', { class: 'msg warn' }, w)),
+    analysisPanel(x, { stale: isStale(project, x), selectedRow: view.selected?.id === x.id, errors: errorsOf.get(x.id) }, analysis));
 }
 
 async function quit() {

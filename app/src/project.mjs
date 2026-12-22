@@ -1,6 +1,7 @@
 // The project: imported files (original bytes), how each was read, and the spectra. Raw values are never changed here;
 // a new mapping reads the original bytes again.
 import { decodeBytes, readTable, review, spectrumLabel } from './importer.mjs';
+import { newAnalysis } from './analysis.mjs';
 
 export const newProject = () => ({ nextId: 1, files: [], imports: [], spectra: [] });
 
@@ -38,7 +39,7 @@ function makeSpectrum(p, file, imp, sp, many) {
   const used = p.spectra.map(x => x.slot);
   let slot = 0;
   while (used.includes(slot)) slot++;                        // a colour stays with its spectrum
-  const out = { id: id(p, 'S'), importId: imp.id, name: autoName(file, sp, many), renamed: false, cycle: sp.cycle, sweep: sp.sweep, rows: sp.rows, warnings: sp.warnings, visible: true, slot };
+  const out = { id: id(p, 'S'), importId: imp.id, name: autoName(file, sp, many), renamed: false, cycle: sp.cycle, sweep: sp.sweep, rows: sp.rows, warnings: sp.warnings, visible: true, slot, analysis: newAnalysis(), result: null };
   p.spectra.push(out);
   return out;
 }

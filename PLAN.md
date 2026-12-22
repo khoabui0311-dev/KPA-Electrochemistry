@@ -45,8 +45,8 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 ### D — Resistance and conductivity
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| D1 | Resistance panel: method (auto / HF / arc / manual), frequency window, marker on Nyquist (`membraneResistance`) | M | C1 | R and method shown | todo |
-| D2 | Geometry form (through-plane / in-plane, sizes, uncertainties) + σ (`conductivity`) | S | D1 | σ in S/cm and S/m with uncertainty; D01–D02 known answers pass | todo |
+| D1 | Resistance panel: method (auto / HF / arc / manual), frequency window, marker on Nyquist (`membraneResistance`) | M | C1 | R and method shown | **done** |
+| D2 | Geometry form (through-plane / in-plane, sizes, uncertainties) + σ (`conductivity`) | S | D1 | σ in S/cm and S/m with uncertainty; D01–D02 known answers pass | **done** |
 | D3 | Results table for all samples, CSV export | S | D2 | CSV opens in Excel | todo |
 
 ### E — Project file

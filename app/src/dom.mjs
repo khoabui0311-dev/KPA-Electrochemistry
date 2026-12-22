@@ -40,3 +40,21 @@ export function ask(title, text, buttons) {
     dlg.showModal();
   });
 }
+
+/* Leaving a field by clicking a button fires `change` between pointerdown and click. Redrawing at that moment would
+   replace the button and lose the click, so a redraw after an edit waits until the click has been delivered. */
+let down = false;
+const waiting = new Set();
+if (typeof window !== 'undefined') {
+  window.addEventListener('pointerdown', () => { down = true; }, true);
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => { down = false; setTimeout(() => { const list = [...waiting]; waiting.clear(); list.forEach(fn => fn()); }); }, true);
+}
+export const afterPointer = fn => { if (down) waiting.add(fn); else setTimeout(fn); };   // later: Tab has then moved the focus
+
+/* run a redraw and put the focus back on the element with the same id, its text selected as Tab does */
+export function keepFocus(draw) {
+  const was = document.activeElement?.id;
+  draw();
+  const el = was && document.getElementById(was);
+  if (el && el !== document.activeElement) { el.focus({ preventScroll: true }); if (el.matches('input:not([type=checkbox])')) el.select(); }
+}

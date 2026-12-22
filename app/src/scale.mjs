@@ -36,4 +36,4 @@ export function ohmUnit(ends) {
 export const tickText = v => (v === 0 ? '0' : Math.abs(v) >= 1e5 || Math.abs(v) < 1e-3 ? v.toExponential().replace('e+', 'e') : String(+v.toPrecision(6))).replace('-', '−');
 export const siText = v => { for (const [f, u] of [[1e9, 'G'], [1e6, 'M'], [1e3, 'k'], [1, ''], [1e-3, 'm'], [1e-6, 'µ']]) if (v >= f * 0.9999) return `${+(v / f).toPrecision(3)}${u}`; return String(v); };
 /* a value for reading: 5 significant digits */
-export const show = v => (v === null || v === undefined || !Number.isFinite(v) ? '' : (v !== 0 && (Math.abs(v) >= 1e6 || Math.abs(v) < 1e-3) ? v.toExponential(4) : String(+v.toPrecision(5))).replace('-', '−'));
+export const show = v => (v === null || v === undefined || !Number.isFinite(v) ? '' : (v !== 0 && (Math.abs(v) >= 1e9 || Math.abs(v) < 1e-3) ? v.toExponential(4) : String(+v.toPrecision(5))).replace('-', '−'));

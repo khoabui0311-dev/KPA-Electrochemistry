@@ -1,5 +1,5 @@
 // The import dialog: how the file is read, with a live preview. Resolves with the settings, or null when cancelled.
-import { h, fill } from './dom.mjs';
+import { h, fill, afterPointer, keepFocus } from './dom.mjs';
 import { suggest, suggestColumns, review, DELIMITERS, F_UNITS, Z_UNITS, REASONS } from './importer.mjs';
 
 const UNIT_TEXT = { ohm: 'Ω', mohm: 'mΩ', kohm: 'kΩ', Mohm: 'MΩ' };
@@ -13,13 +13,13 @@ export function importDialog({ name, text, settings = null, batch = 0, editing =
     const close = v => { dlg.remove(); resolve(v); };
     dlg.addEventListener('cancel', e => { e.preventDefault(); close(null); });
 
-    const set = fn => { fn(); draw(); };
+    const redraw = () => { if (dlg.isConnected) keepFocus(draw); };
+    const set = fn => { fn(); afterPointer(redraw); };
     const select = (id, label, value, options, onchange, bad) => h('label', { class: bad ? 'bad' : '' }, label,
       h('select', { id, value: value ?? '', onchange: e => set(() => onchange(e.target.value)) }, h('option', { value: '' }, 'choose…'), options.map(([v, t]) => h('option', { value: v }, t))));
     const tick = (id, text, checked, onchange) => h('label', { class: 'tick' }, h('input', { id, type: 'checkbox', checked, onchange: e => set(() => onchange(e.target.checked)) }), text);
 
     function draw() {
-      const focus = document.activeElement?.id;
       r = review(text, s);
       const t = r.table, bad = f => r.problems.some(p => p.field === f);
       const cols = (t ? t.header : []).map((c, i) => [i, `${i + 1}: ${c || '(no name)'}`]);
@@ -55,9 +55,8 @@ export function importDialog({ name, text, settings = null, batch = 0, editing =
           h('span', { id: 'im-count', class: 'grow' }, r.problems.length ? '' : `${r.spectra.length} spectr${r.spectra.length === 1 ? 'um' : 'a'}: ${r.nOk} rows used, ${r.nBad} not usable${r.nBlank ? `, ${r.nBlank} blank` : ''}`),
           batch > 0 && !editing && tick('im-same', `Use these settings for the next ${batch} file${batch > 1 ? 's' : ''} with the same columns`, same, v => { same = v; }),
           h('button', { type: 'button', id: 'im-cancel', onclick: () => close(null) }, 'Cancel'),
-          h('button', { type: 'button', id: 'im-ok', class: 'primary', disabled: !r.ready, onclick: () => close({ settings: s, same }) }, editing ? 'Apply' : 'Import')));
+          h('button', { type: 'button', id: 'im-ok', class: 'primary', disabled: !r.ready, onclick: () => { r = review(text, s); if (r.ready) close({ settings: s, same }); else redraw(); } }, editing ? 'Apply' : 'Import')));
       const p = body.querySelector('.preview'); if (p) p.scrollTop = scroll;
-      if (focus) document.getElementById(focus)?.focus();
     }
     // the unit and sign written in the file for a newly chosen column
     function fresh(role, c) {

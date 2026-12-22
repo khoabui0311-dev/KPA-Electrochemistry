@@ -1,5 +1,5 @@
 // Dataset list: tick to plot, click to make active, double-click (or F2) to rename.
-import { h, s, fill } from './dom.mjs';
+import { h, s, fill, afterPointer } from './dom.mjs';
 import { styleOf, markerPath } from './style.mjs';
 
 export const swatch = slot => {
@@ -26,7 +26,7 @@ export function renderSidebar(el, { project, activeId, badge = () => null }, on)
 function rename(x, li, on) {
   const input = h('input', { value: x.name, 'aria-label': 'New name', class: 'rename' });
   let done = false;
-  const end = ok => { if (done) return; done = true; const v = input.value.trim(); on.rename(x.id, ok && v ? v : x.name); };
+  const end = ok => { if (done) return; done = true; const v = input.value.trim(); afterPointer(() => on.rename(x.id, ok && v ? v : x.name)); };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); });
   input.addEventListener('blur', () => end(true));
   li.querySelector('.pick').replaceWith(input);

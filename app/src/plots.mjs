@@ -40,7 +40,7 @@ export class Plot {
   update(series, extra = {}) { this.series = series; Object.assign(this, extra); this.draw(); }
   auto() {
     const all = this.series.flatMap(q => q.points), x = all.map(p => p.x), y = all.map(p => p.y);
-    if (this.k.zero && all.length) y.push(0);
+    if (this.k.zero && all.length) { y.push(0); for (const m of this.marks || []) x.push(m.x); }
     return { x: limits(x, this.k.x.scale), y: limits(y, this.k.y.scale) };
   }
   draw() {
@@ -72,6 +72,11 @@ export class Plot {
         pts.map(p => svg('path', { d: markerPath(st.marker, p.x, p.y, q.active ? 4.5 : 3.8), fill: st.open ? '#fff' : st.color, stroke: st.open ? st.color : '#fff', 'stroke-width': st.open ? 1.5 : 0.8, class: q.dim?.has(p.rowId) ? 'dim' : null, 'data-row': p.rowId }))));
       return { id: q.id, points: pts.map(p => ({ ...p, visible: p.x >= box[0] && p.x <= box[2] && p.y >= box[1] && p.y <= box[3] })) };
     });
+    for (const m of this.marks || []) {                                      // resistance used for a result, on the Z′ axis
+      if (m.x < x[0] || m.x > x[1] || y[0] > 0 || y[1] < 0) continue;
+      const p = this.at({ x: m.x, y: 0 }), c = styleOf(m.slot).color;
+      data.append(svg('g', { class: `mark${m.stale ? ' stale' : ''}` }, svg('title', {}, m.name), svg('path', { d: `M${p.x} ${p.y + 2}l7 13h-14Z`, fill: m.stale ? '#fff' : c, stroke: c, 'stroke-width': 1.5 })));
+    }
     const sel = this.selected && this.screen.find(q => q.id === this.selected.id)?.points.find(p => p.rowId === this.selected.rowId);
     if (sel) data.append(svg('circle', { class: 'picked', cx: sel.x, cy: sel.y, r: 8 }));
     g.push(data);
