@@ -44,33 +44,56 @@ function agree(d, c, p) {
    Its voltage continues the new step backwards (battery: the first voltage of the step), so the IR drop stays as it was.
    The measured data are not changed, and the added points are never drawn. */
 const same = (a, b, scale) => (!fin(a) && !fin(b)) || Math.abs(a - b) <= 1e-9 * scale;
-function withSwitch(q, first, bat) {
-  const { t, V, Iarr: A } = q, max = A.reduce((m, x) => Math.max(m, Math.abs(x)), 0), way = i => (Math.abs(A[i]) > 0.02 * max ? Math.sign(A[i]) : 0), at = [];   // charge, discharge or rest; 2 % as in the tool
-  for (let k = 1; k < t.length; k++) if (way(k) !== way(k - 1) && t[k] > t[k - 1]) at.push(k);
-  if (!at.length) return null;
+/* The tool sets an IR drop to 0 when it is smaller than half the voltage step between two samples. Its own formula, the first step
+   less the median slope of the discharge times the interval, holds below that limit too. The drop counts as resolved when it
+   exceeds the largest deviation of any later step from that slope, so a curved or noisy discharge gives none. -> null (nothing missed) or {drop, ok} */
+function missedDrop(q, m) {
+  const { t, V } = q, a = m.i0, n = m.i1 - a, dt = t[a + 1] - t[a]; if (m.dVir !== 0 || !(dt > 0)) return null;
+  if (n <= 3) return { drop: 0, ok: false };
+  const s = m.Vend < m.Vtop ? -1 : 1, step = []; for (let k = a + 1; k <= m.i1; k++) if (t[k] > t[k - 1]) step.push([s * (V[k] - V[k - 1]), t[k] - t[k - 1]]);
+  const i = Math.floor(step.length * 0.25), mid = step.slice(i, Math.max(i + 1, Math.floor(step.length * 0.75))), sl = mid.map(([v, d]) => Math.abs(v / d)).sort((x, y) => x - y), med = sl[sl.length >> 1];
+  const drop = s * (V[a + 1] - V[a]) - med * dt, round = 1e-9 * Math.max(Math.abs(m.Vtop), Math.abs(m.Vend)); return { drop, ok: drop > Math.max(round, ...step.slice(1).map(([v, d]) => Math.abs(v - med * d))), v: V[a] + s * drop };
+}
+function withSwitch(q, first, bat, extend = true) {
+  const { t, V, Iarr: A } = q, max = (A || []).reduce((m, x) => Math.max(m, Math.abs(x)), 0), way = i => (Math.abs(A[i]) > 0.02 * max ? Math.sign(A[i]) : 0), at = [];   // charge, discharge or rest; 2 % as in the tool
+  const small = new Map(bat || !first ? [] : first.all.map(m => [m.i0 + 1, missedDrop(q, m)]).filter(x => x[1]).map(([k, x]) => [k, extend ? x : { ...x, ok: false }]));
+  for (let k = 1; k < t.length; k++) if (small.get(k)?.ok || A && way(k) !== way(k - 1) && t[k] > t[k - 1]) at.push(k);
+  if (!at.length) return small.size ? { ...q, small } : null;
   const top = new Map((first?.all || []).map(m => [m.i0 + 1, m])), out = { t: [], V: [], I: [], line: [], added: new Set() }, sw = new Set(at);
   for (let k = 0; k < t.length; k++) {
     if (sw.has(k)) {
       const m = top.get(k), dt = t[k] - t[k - 1], lo = Math.min(V[k], V[k - 1]), hi = Math.max(V[k], V[k - 1]); let v = V[k];
-      if (!bat && m && m.tIR <= dt) v = m.Vafter;
+      if (small.get(k)?.ok) v = small.get(k).v;
+      else if (!bat && m && m.tIR <= dt) v = m.Vafter;
       else if (!bat && m) v = V[k] + 0.999 * (V[k - 1] - V[k]);
       else if (!bat && k + 1 < t.length && t[k + 1] > t[k]) v = V[k] - (V[k + 1] - V[k]) / (t[k + 1] - t[k]) * dt;
-      out.added.add(out.t.length); out.t.push(t[k - 1]); out.V.push(Math.min(hi, Math.max(lo, v))); out.I.push(A[k]); out.line.push(q.c.line[k]);
+      out.added.add(out.t.length); out.t.push(t[k - 1]); out.V.push(Math.min(hi, Math.max(lo, v))); out.I.push(A?.[k]); out.line.push(q.c.line[k]);
     }
-    out.t.push(t[k]); out.V.push(V[k]); out.I.push(A[k]); out.line.push(q.c.line[k]);
+    out.t.push(t[k]); out.V.push(V[k]); out.I.push(A?.[k]); out.line.push(q.c.line[k]);
   }
-  return { ...q, t: out.t, V: out.V, Iarr: out.I, c: { ...q.c, t: out.t, V: out.V, I: out.I, line: out.line }, raw: q, added: out.added };
+  return { ...q, t: out.t, V: out.V, ...(A ? { Iarr: out.I } : {}), small, c: { ...q.c, t: out.t, V: out.V, ...(A ? { I: out.I } : {}), line: out.line }, raw: q, added: out.added };
 }
 function calculate(tool, pairs, o, bat, R) {
-  const r = tool(pairs, o); if (r.error || !pairs.some(q => q.Iarr)) return r;
-  const of = (x, k) => x.pairs.find(q => q.d.index === k), full = pairs.map((q, k) => (q.Iarr ? withSwitch(q, of(r, k), bat) : null) || q); if (full.every((q, k) => q === pairs[k])) return r;
-  const z = tool(full, o); if (z.error) refuse(z.error);
-  /* only charges and energies may change; if a voltage or a time of a step moved, the switch was misread */
-  for (const q of r.pairs) {
-    const w = of(z, q.d.index), span = q.d.V.reduce((m, v) => Math.max(m, Math.abs(v)), 0), T = q.d.t.at(-1) - q.d.t[0];
-    if (!w || w.all.length !== q.all.length || q.all.some((m, i) => ['dVir', 'dV', 'Vtop', 'Vend'].some(k => !same(m[k], w.all[i][k], span)) || !same(m.tdis, w.all[i].tdis, T))) refuse(`${q.d.label}: the current switches between two samples and the switch cannot be placed, so the charge would be wrong. Record both sides of the switch or sample faster.`);
+  const r = tool(pairs, o); if (r.error) return r;
+  const of = (x, k) => x.pairs.find(q => q.d.index === k), full = pairs.map((q, k) => (q.Iarr || !bat ? withSwitch(q, of(r, k), bat) : null) || q); if (full.every((q, k) => q === pairs[k])) return r;
+  /* only charges, energies and a missed IR drop may change; if another voltage or a time of a step moved, the switch was misread */
+  const moved = (q, w) => { const span = q.d.V.reduce((m, v) => Math.max(m, Math.abs(v)), 0), T = q.d.t.at(-1) - q.d.t[0];
+    return !w || w.all.length !== q.all.length || q.all.some((m, i) => { const x = w.all[i], f = w.d.small?.get(m.i0 + 1); return (f?.ok ? !same(x.dVir, f.drop, span) : !same(m.dVir, x.dVir, span) || !same(m.dV, x.dV, span)) || !same(m.Vtop, x.Vtop, span) || !same(m.Vend, x.Vend, span) || !same(m.tdis, x.tdis, T); }); };
+  let z = tool(full, o); if (z.error) refuse(z.error);
+  /* where the added drop disturbs the steps, the drop stays unknown */
+  const again = r.pairs.filter(q => moved(q, of(z, q.d.index))).map(q => q.d.index);
+  if (again.length) { for (const k of again) full[k] = withSwitch(pairs[k], of(r, k), bat, false) || pairs[k]; z = tool(full, o); if (z.error) refuse(z.error); }
+  for (const q of r.pairs) if (moved(q, of(z, q.d.index))) refuse(`${q.d.label}: the current switches between two samples and the switch cannot be placed, so the charge would be wrong. Record both sides of the switch or sample faster.`);
+  if (!bat) for (const w of z.pairs) {
+    const a = of(r, w.d.index).all, used = w.pk.idx.map(i => w.d.small?.get(a[i].i0 + 1)).filter(Boolean), lost = used.filter(x => !x.ok); if (!used.length) continue;
+    if (!lost.length) { R.warn(`${w.d.label}: the IR drop is smaller than half the voltage step between two samples. It comes from extending the discharge line back to the switch; sample faster for a certain ESR.`); continue; }
+    const m = a[w.pk.idx.at(-1)], step = Math.abs(w.d.raw ? w.d.raw.V[m.i0 + 1] - w.d.raw.V[m.i0] : w.d.V[m.i0 + 1] - w.d.V[m.i0]);
+    R.warn(`${w.d.label}: the IR drop is too small to tell from the changes of the voltage steps, so no ESR is given. The capacitance takes no drop off and can be up to ${(50 * step / m.dV).toPrecision(2)} % too low. Sample faster at the switch.`);
+    const row = z.rows.find(x => x.label === w.d.label && x.I === w.I); if (row) { row.dVir = NaN; row.ESR = NaN; }
   }
-  if (full.some(q => q.added)) R.method('Where the current switches between two samples, that interval counts for the step that starts in it.');
+  /* the common ESR of the tool, without the currents whose drop is unknown */
+  if (z.rows.some(x => !fin(x.dVir))) { const ok = z.rows.filter(x => fin(x.dVir) && fin(x.dIsw)), xx = ok.reduce((a, x) => a + x.dIsw ** 2, 0); z.esrFit = ok.length > 1 && xx > 0 ? ok.reduce((a, x) => a + x.dIsw * x.dVir, 0) / xx : NaN; }
+  if (full.some(q => q.added && q.Iarr)) R.method('Where the current switches between two samples, that interval counts for the step that starts in it.');
   return z;
 }
 const above = (R, list) => { if (list.some(x => x > 100.5)) R.warn('Coulombic efficiency above 100 %: the charge steps may be incomplete or the current sign or zero is off.'); };
@@ -105,7 +128,7 @@ const pickSome = n => [...new Set([0, 1, Math.floor(n / 4), Math.floor(n / 2), M
 const TYPE = { k: 'type', label: 'Type of cell', type: 'select', req: true, def: '', options: [['cap', 'capacitor (linear discharge)'], ['bat', 'battery (plateaus)']], help: 'A battery is described by its capacity; no capacitance is given.' };
 const TWO = { k: 'setup', label: 'Electrodes', type: 'select', req: true, def: '', options: [['2E', 'full cell (two electrodes)'], ['3E', 'three electrodes']], help: 'Energy, power and energy efficiency belong to a full cell.' };
 const rate = {
-  id: 'gcd-rate', version: 2, title: 'Capacity, capacitance, ESR, Ragone', tool: TOOL, kinds: ['gcd'], meta: ['current', 'currentUnit'],
+  id: 'gcd-rate', version: 3, title: 'Capacity, capacitance, ESR, Ragone', tool: TOOL, kinds: ['gcd'], meta: ['current', 'currentUnit'],
   about: 'One cycle (or the average) of each ticked file: charge and discharge capacity, capacitance, IR drop, ESR, energy, power and efficiencies against the current.',
   fields: [TYPE, TWO, ...CONV, ...CHOICE, ...PER, { k: 'cmode', label: 'Capacitance from', type: 'select', req: true, def: 'slope', options: [['slope', 'I·Δt/ΔV after the IR drop'], ['int', 'the energy integral']], show: f => f.type === 'cap' }, { k: 'emode', label: 'Energy', type: 'select', req: true, def: 'int', options: [['int', '∫U·I dt of the discharge'], ['half', '½·C·ΔV²']], show: f => f.type === 'cap' && f.setup === '2E' }],
   run({ data }, p, R) {
@@ -140,7 +163,7 @@ function cyclingFigures(R, r, { U, q, cell, main = 'Q', name = 'Discharge capaci
   R.figure('Capacity and efficiency', { x: { label: 'Cycle' }, y: { label: `${name} (${U[main][1]})` }, zero: true, series: [{ name: name.toLowerCase(), slot: 0, x: n, y: r.cyc.map(x => q(x[main]) * U[main][0]) }] }, { x: { label: 'Cycle' }, y: { label: 'Efficiency (%)' }, series: eff.map(([k, t], i) => ({ name: `${t} efficiency`, slot: i + 1, x: n, y: r.cyc.map(x => x[k]) })) });
 }
 const cycling = {
-  id: 'gcd-cycling', version: 2, title: 'Cycling: retention, fade', tool: TOOL, kinds: ['gcd'], max: 1, meta: ['current', 'currentUnit'],
+  id: 'gcd-cycling', version: 3, title: 'Cycling: retention, fade', tool: TOOL, kinds: ['gcd'], max: 1, meta: ['current', 'currentUnit'],
   about: 'Every complete cycle of one long file: capacity or capacitance, retention, efficiencies and fade.',
   fields: [TYPE, TWO, ...CONV, ...PER, { k: 'ref', label: 'Retention relative to', type: 'select', req: true, def: 'first', options: [['first', 'the first complete cycle'], ['max', 'the best cycle']] }, { k: 'fadeFrom', label: 'Fade line from cycle', type: 'num', int: true, min: 1, def: '1', help: 'Leave out formation cycles here.' }],
   run({ data }, p, R) {

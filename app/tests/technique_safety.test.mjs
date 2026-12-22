@@ -54,6 +54,17 @@ test('D3 no charge is lost where the current switches between two samples', asyn
   const cyc = await go({ N: 40 }, {}, 'gcd-cycling'); for (const x of col(cyc, 'Discharge capacity')) near(x, 0.96 / 3.6, 1e-6, 'cycling');
   const flow = await go({ N: 40 }, { area: '5', Qth: '1' }, 'rfb-cycling', 'rfb'); for (const x of col(flow, 'Discharge capacity')) near(x, 0.96 / 3.6, 1e-6, 'flow battery');
 });
+test('a small IR drop is given, or said to be unknown, never read as zero', async () => {
+  const go = async (files, stated) => { const p = newProject(); for (const [i, o] of files.entries()) await add(p, 'gcd', 'gcd', `c${i}.csv`, o, stated ? { current: '20', currentUnit: 'mA' } : {}); return run(p, 'gcd-rate', { type: 'cap', setup: '2E', per: 'none', rest: false }); };
+  /* q from 0 to 0.96 V, voltage q + b·q² ± I·R */
+  const make = ({ N, R = 1, b = 0, noise = 0, I = 20, col3 = true }) => { const t = [], V = [], A = []; let T = 0, q = 0, k = 0; for (let c = 0; c < 3; c++) for (const s of [I, -I]) for (let j = 0; j < N; j++) { T += 960 / I / N; q += Math.sign(s) * 0.96 / N; t.push(T.toFixed(6)); V.push((q + b * q * q + s / 1e3 * R + noise * Math.sin(12.9898 * ++k * k)).toFixed(8)); A.push(s); } return col3 ? csv('time (s),V (V),I (mA)', t, V, A) : csv('time (s),V (V)', t, V); };
+  for (const N of [10, 20]) for (const R of [0.05, 0.2, 0.5]) for (const col3 of [true, false]) { const r = await go([make({ N, R, col3 })], !col3), s = `${N} points, ${R} Ω`; near(col(r, 'ESR')[0], R, 1e-3, s); near(col(r, 'IR drop')[0], 0.04 * R, 1e-3, s); near(col(r, 'Cell capacitance')[0], 1, 1e-4, s); assert.ok(warned(r, /smaller than half the voltage step/), s); }
+  for (const o of [{ N: 20, R: 0 }, { N: 20, R: 0.05, noise: 0.004 }, { N: 20, R: 0, b: 0.1 }]) { const r = await go([make(o)]); assert.equal(col(r, 'ESR')[0], null, JSON.stringify(o)); assert.equal(col(r, 'IR drop')[0], null); assert.ok(warned(r, /no ESR is given.*too low/)); }
+  // a drop above the limit of the tool is read as before, without a remark
+  const big = await go([make({ N: 50, R: 1 })]); near(col(big, 'ESR')[0], 1, 1e-6, 'large drop'); assert.deepEqual(big.warnings, []);
+  // the common ESR leaves out a current whose drop is unknown
+  const three = await go([make({ N: 20, R: 1, I: 5, noise: 0.004 }), make({ N: 50, R: 1, I: 20 }), make({ N: 50, R: 1, I: 40 })]); assert.equal(col(three, 'ESR')[0], null); near(val(three, 'ESR from the IR drop at all currents').value, 1, 1e-6, 'common ESR');
+});
 test('D3 a constant-voltage tail keeps its charge', async () => {
   // 0.02 A for 40 s, then the current falls exponentially to 5 % (τ 10 s), then discharge
   const t = [0], V = [0.02], I = [20]; let T = 0; const tail = 10 * Math.log(20), Q = 0.8 + 0.2 * 0.95; for (let c = 0; c < 2; c++) { for (let k = 1; k <= 40; k++) { t.push(T + k); V.push(0.02 + 0.02 * k); I.push(20); } T += 40; for (let k = 1; k <= 200; k++) { t.push(+(T + tail * k / 200).toFixed(6)); V.push(0.82 + 1e-6 * k); I.push(20 * Math.exp(-tail * k / 200 / 10)); } T += tail; for (let k = 1; k <= 50; k++) { t.push(+(T + Q / 0.02 * k / 50).toFixed(6)); V.push(0.8 - 0.8 * k / 50); I.push(-20); } T += Q / 0.02; }

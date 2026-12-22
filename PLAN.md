@@ -67,7 +67,7 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 - MEMBRANE-01 `Memb.fromTable` reads the columns `Zreal_kohm` (as in import fixture B) and `Re(Z)/Ohm.cm2` as plain ohm.
 - CV `dunn` with a `selection` confirms a split whose R² is below `r2thr`; the quasi-reversible model does not report `rs.lowerBound`, and blames a falling k⁰ on resistance although its ψ(ΔE_p) is up to 30 % too low near 212 mV (Nicholson: ψ = 0.10 at 212 mV).
 - GCD `cycleMetrics` and `pseudoOCV` lose the charge of the interval in which the current switches (test D3); `selfDischargeSet` uses n = 1 when none is given.
-- GCD `cycleMetrics` reads an IR drop smaller than half the voltage step between two samples as zero, without a word (ESR 0, C a few percent low). Not guarded yet.
+- GCD `cycleMetrics` reads an IR drop smaller than half the voltage step between two samples as zero, without a word (ESR 0, C a few percent low).
 - ECHEM-BASIC `ErevT` has no upper temperature limit and returns the 25 °C value without a word when E_tn is unknown; `cell` drops the sign of the current.
 - PIEZO-01 `shape` averages up to 21 points at the peak, set by the window length (test D4: −27 %).
 
