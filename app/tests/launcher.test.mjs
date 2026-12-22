@@ -44,3 +44,10 @@ test('many requests at the same moment are all answered', async t => {
   const { url } = await start(t), get = () => new Promise((resolve, reject) => { http.get(`${url}style.css`, { agent: false }, r => { r.resume(); r.on('end', () => resolve(r.statusCode)); }).on('error', reject); });
   for (let i = 0; i < 3; i++) assert.deepEqual([...new Set(await Promise.all(Array.from({ length: 100 }, get)))], [200]);
 });
+
+test('one connection serves file after file, also after an error answer', async t => {
+  const { url } = await start(t), agent = new http.Agent({ keepAlive: true, maxSockets: 1 }), ports = new Set(); t.after(() => agent.destroy());
+  const get = path => new Promise((resolve, reject) => http.get(url + path, { agent }, r => { const port = r.socket.localPort; let n = 0; r.on('data', d => { n += d.length; }); r.on('end', () => resolve([r.statusCode, n > 0, port])); }).on('error', reject));
+  for (let i = 0; i < 20; i++) { const [code, body, port] = await get(i % 2 ? 'style.css' : 'main.mjs'); assert.deepEqual([code, body], [200, true]); ports.add(port); }
+  assert.equal(ports.size, 1); assert.equal((await get('missing.mjs'))[0], 404); assert.equal((await get('style.css'))[0], 200);
+});

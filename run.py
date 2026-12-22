@@ -18,6 +18,9 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' 
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Keep connections open for the next file: one socket per file can exhaust Windows, and a missing script leaves a blank page.
+    protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True
     # Set here because Windows may map .mjs/.js to text/plain, and browsers then refuse to run modules.
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".html": "text/html; charset=utf-8",
                       ".mjs": "text/javascript; charset=utf-8", ".js": "text/javascript; charset=utf-8",
