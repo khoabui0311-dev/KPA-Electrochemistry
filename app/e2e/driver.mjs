@@ -35,11 +35,11 @@ export async function check(title, body) {
   const t = { stopped, url, p: null,
     async open() {
       const page = await (await browser.newContext({ viewport: { width: 1500, height: 1100 }, acceptDownloads: true })).newPage();
-      page.setDefaultTimeout(10000);
+      page.setDefaultTimeout(10000); t.p = page;
       page.on('pageerror', e => problems.push(e.message)); page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
       page.on('request', r => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
       await page.goto(url); await page.waitForSelector('#import');
-      return (t.p = page);
+      return page;
     },
     step: async (name, fn) => { await fn(); console.log(`ok ${++n} - ${name}`); },
     text: s => t.p.innerText(s), shot: name => t.p.screenshot({ path: path.join(out, `${name}.png`) }),
@@ -63,7 +63,7 @@ export async function check(title, body) {
     console.log(`# ${title}: all ${n} steps passed (${browser.browserType().name()} ${browser.version()}, ${process.platform}); no page errors, no outside requests`);
   } catch (e) {
     console.error(`not ok ${n + 1} - ${e.stack}\npage errors: ${problems.join(' | ') || 'none'}`);
-    await t.shot('failed').catch(() => {});
+    if (t.p) await t.shot('failed').catch(() => {});
     process.exitCode = 1;
   } finally { await browser.close(); await stopApp({ server, url }); }
 }

@@ -66,6 +66,8 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 class Server(ThreadingHTTPServer):
+    # The page loads about 50 files at once. With Python's default of 5 waiting connections Windows refuses some of them.
+    request_queue_size = 128
     daemon_threads = True
     # On Windows, address reuse would let two copies of the app listen on the same port.
     allow_reuse_address = sys.platform != "win32"

@@ -39,3 +39,8 @@ test('Quit stops the server; a POST without the app header does not', async t =>
   assert.equal((await fetch(`${url}quit`, { method: 'POST', headers: { 'X-KPA-Quit': '1' } })).status, 200);
   assert.equal(await exit, 0);
 });
+
+test('many requests at the same moment are all answered', async t => {
+  const { url } = await start(t), get = () => new Promise((resolve, reject) => { http.get(`${url}style.css`, { agent: false }, r => { r.resume(); r.on('end', () => resolve(r.statusCode)); }).on('error', reject); });
+  for (let i = 0; i < 3; i++) assert.deepEqual([...new Set(await Promise.all(Array.from({ length: 100 }, get)))], [200]);
+});
