@@ -66,7 +66,7 @@ const declaredHeader = lines => { const m = lines.slice(0, 5).join('\n').match(/
 const NEG = /^\s*[-−–]/;
 export function roleOf(cell) {
   const s = String(cell).trim(), t = s.replace(NEG, '').trim();
-  if (/^(re|im)\s*\((?!\s*z\s*\))/i.test(t)) return null;                 // Re(Y), Re(Zce)…: other quantities
+  if (/^(re|im)\s*\((?!\s*(z|[a-zµμ]?\s*(ohms?|[ΩΩ]).*)\s*\))/i.test(t)) return null;                 // Re(Y), Re(Zce)…: other quantities
   const lib = Memb.roleOf(s);
   if (lib === 'f') return 'f';
   if (lib === 'zr') return 're';
@@ -85,11 +85,15 @@ export function unitOf(role, cell) {
     const m = s.match(/(?:^|[^A-Za-z])([A-Za-zµμ]?)hz(?![a-z])/i);
     return m && Object.hasOwn(F_UNITS, `${m[1]}Hz`) ? `${m[1]}Hz` : null;
   }
-  const m = s.match(/(?:^|[^A-Za-zµμ])([A-Za-zµμ]?)ohms?(?![a-z])(.*)$/i);
+  if (/kilo|mega|milli|micro|[x×*]\s*10/i.test(s)) return null;                                       // a factor in words: the user chooses
+  const m = s.replace(/(^|[^A-Za-zµμ])([A-Za-zµμ])\s+(?=ohm)/i, '$1$2').match(/(?:^|[^A-Za-zµμ])([A-Za-zµμ]?)ohms?(?![a-z])(.*)$/i);
   if (!m) return null;
   if (/^[\s.·*×⋅/_-]*c?m(?![a-z])/i.test(m[2])) return 'area';
   return Object.hasOwn(Z_UNITS, `${m[1]}ohm`) ? `${m[1]}ohm` : null;
 }
+
+/* words that make an ohm column doubtful although no exact area unit was recognised */
+const mentionsArea = cell => /(^|[^a-z])[cdmµμ]?m\s*\^?\s*[2²]|sq(uare|\.)?\s*c?m|(^|[^a-z])cm(?![a-z])|\barea\b|specific|normali[sz]ed/i.test(String(cell || ''));
 
 /* ---------- numbers ---------- */
 const NONFINITE = /^[+-]?(nan|inf(inity)?|1[.,]#\w+)$/i;
@@ -104,10 +108,12 @@ function toNumber(cell, decimal) {
   return { bad: /^[+-]?(\d+[.,]?\d*|[.,]\d+)e[+-]?\d+$/i.test(t) ? 'nonfinite' : 'token' };
 }
 const looksNumeric = c => Number.isFinite(Instr.num(c)) && !/\d\s+\d/.test(String(c).trim());
-function detectDecimal(cells) {
-  let dot = 0, comma = 0, unclear = 0;
+const THOUSANDS = /^[+-]?[1-9]\d{0,2}(\.\d{3})+$/;                          // 1.234 with ";" between cells may be 1234
+function detectDecimal(cells, delimiter) {
+  let dot = 0, comma = 0, unclear = 0, thousands = 0;
   for (const c of cells) {
     const t = norm(c);
+    if (delimiter === ';' && THOUSANDS.test(t)) thousands++;
     if (AMBIGUOUS.test(t)) unclear++;
     else if (!looksNumeric(t)) continue;
     else if (t.includes(',')) comma++;
@@ -116,6 +122,7 @@ function detectDecimal(cells) {
   if (comma && dot) return { decimal: null, why: 'Some numbers use a decimal comma and others a decimal point.' };
   if (comma) return { decimal: ',' };
   if (unclear) return { decimal: null, why: 'Numbers such as "1,234" could mean 1.234 or 1234.' };
+  if (thousands && thousands === dot) return { decimal: null, why: 'Numbers such as "1.234" could mean 1.234 or 1234.' };
   return { decimal: '.' };
 }
 
@@ -162,7 +169,7 @@ export function suggestColumns(text, { delimiter, headerLine, only = {} }) {
   }
   for (const role of ['f', 're', 'im']) s[role].unit = fileUnit(t, role, s[role].col).unit;
   s.im.sign = fileSign(t, s.im.col);
-  s.decimal = detectDecimal(numericCells(t, s)).decimal;
+  s.decimal = detectDecimal(numericCells(t, s), delimiter).decimal;
   return s;
 }
 const numericCells = (t, s) => {
@@ -237,6 +244,7 @@ export function review(text, s) {
     }
     const file = fileUnit(t, role, col);
     if (file.unit === 'area') { area = true; need(role, `${t.header[col]} is not in ohm (area-normalised or resistivity). Export the impedance in ohm.`); continue; }
+    if (role !== 'f' && [t.header[col], t.units?.[col]].some(mentionsArea)) out.confirms.push({ id: `${role}:${col}:area`, text: `"${t.header[col]}"${t.units ? ` (${t.units[col]})` : ''} mentions an area or a length. Tick only if the numbers are plain impedance in ohm, not ohm·cm² or ohm·cm.` });
     if (!Object.hasOwn(role === 'f' ? F_UNITS : Z_UNITS, unit ?? '')) need(role, file.conflict || `Choose the unit of the ${label[role]} column "${t.header[col]}".`);
     else if (file.conflict) out.confirms.push({ id: `${role}:${col}:${unit}`, text: `${file.conflict} You chose ${unit}.` });
     else if (file.unit && file.unit !== unit) out.confirms.push({ id: `${role}:${col}:${unit}`, text: `The file says "${t.header[col]}"${t.units ? ` (${t.units[col]})` : ''}, but you chose ${unit}.` });
@@ -248,7 +256,7 @@ export function review(text, s) {
   }
   const used = ['f', 're', 'im', 'cycle'].filter(r => !(r === 'f' && s.nyquistOnly)).map(r => s[r].col).filter(c => c !== null);
   if (new Set(used).size < used.length) need('columns', 'The same column is used twice.');
-  if (s.decimal !== '.' && s.decimal !== ',') need('decimal', `${detectDecimal(numericCells(t, s)).why || ''} Choose the decimal separator.`.trim());
+  if (s.decimal !== '.' && s.decimal !== ',') need('decimal', `${detectDecimal(numericCells(t, s), s.delimiter).why || ''} Choose the decimal separator.`.trim());
   const nCyc = t.roles.filter(r => r === 'cycle').length;
   if (nCyc > 1 && s.cycle.col === null) out.warnings.push(`${nCyc} columns look like a cycle number; none is used until you choose one.`);
 

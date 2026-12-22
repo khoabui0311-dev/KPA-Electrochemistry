@@ -97,3 +97,14 @@ test('odd files: open quote, header choice out of range, binary formats', () => 
   assert.throws(() => decodeBytes('x.xlsx', new Uint8Array([0x50, 0x4b, 3, 4])), /Excel/);
   assert.throws(() => decodeBytes('x.txt', new Uint8Array([65, 0, 66])), /not a text file/);
 });
+test('M1 review 4, 6: every spelling of an area unit is refused or needs a tick; factors and "1.234" are asked', () => {
+  const head = (h, d = ',') => `f/Hz${d}Re ${h}${d}Im ${h}\n100${d}10${d}-1\n10${d}20${d}-2\n`;
+  for (const u of ['(ohm*cm2)', '(cm2 ohm)', '(cm²·Ω)', '(Ω∙cm²)', '(Ω•cm²)', '(Ohm sq cm)', '(Ohm) cm2', '/[Ohm] x cm2', '(Ohm m)', '(mm² Ω)', 'area-normalized (Ohm)']) {
+    const t = head(u), s = suggestColumns(t, { ...suggest(t), only: { re: 1, im: 2 } }); s.im.sign = 'im';
+    const r = review(t, s); assert.equal(r.ready, false, u); assert.ok(r.problems.length || r.confirms.length === 2, u);
+  }
+  const unit = u => { const t = head(u); return suggestColumns(t, { ...suggest(t), only: { re: 1 } }).re.unit; };
+  assert.deepEqual(['(Ω)', '(kΩ)', '(k Ohm)', '(MΩ)', '(mOhm)', '(kilo-ohm)', '(x1000 Ohm)', '(KOhm)'].map(unit), ['ohm', 'kohm', 'kohm', 'Mohm', 'mohm', null, null, null]);
+  const eu = 'f/Hz;Re/Ohm;Im/Ohm\n1.000;1.234;-1.100\n', dot = 'f/Hz;Re/Ohm;Im/Ohm\n1.000;0.234;-1.100\n';
+  assert.match(review(eu, suggest(eu)).problems[0].text, /1\.234 or 1234/); assert.equal(review(dot, suggest(dot)).ready, true);
+});

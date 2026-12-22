@@ -28,7 +28,7 @@ test('save, open and save again gives the same project, results and CSV', async 
 });
 test('old results are kept as saved and marked, never recalculated', async () => {
   const d = JSON.parse(saveProject(await demo()));
-  d.spectra[0].result.inputs.library = '0'.repeat(40); d.spectra[0].result.R = 26;
+  const r = d.spectra[0].result; r.inputs.library = '0'.repeat(40); r.R = 26; r.sigma = 50e-4 / 26; r.sigmaSm = 50e-2 / 26;
   const { project: q, notes } = await openProject(JSON.stringify(d));
   assert.equal(q.spectra[0].result.R, 26); assert.equal(isStale(q, q.spectra[0]), true); assert.equal(isStale(q, q.spectra[1]), false);
   assert.match(notes[0], /marked out of date/);
@@ -46,5 +46,14 @@ test('damaged or foreign files are refused with a reason', async () => {
   await broken(d => { d.imports[0].settings.f.unit = 'kHz'; }, /cannot be applied|differ/);
   await broken(d => { d.spectra[1].id = d.spectra[0].id; }, /not unique/);
   await broken(d => { d.spectra[0].result.R = 'x'; }, /result of/);
+  await broken(d => { d.spectra[0].result.sigma *= 10; }, /result of/);
   await broken(d => { delete d.spectra; }, /parts are missing/);
+});
+test('a project saved by M1 opens with every value unchanged; graphical results are marked for a new check', async () => {
+  const text = readFileSync(new URL('../../fixtures/synthetic/project/saved_by_m1.kpa.json', import.meta.url), 'utf8'), d = JSON.parse(text);
+  const { project: q, notes } = await openProject(text);
+  assert.deepEqual(q.spectra.map(x => x.result), d.spectra.map(x => x.result)); assert.deepEqual(q.spectra.map(x => x.rows), d.spectra.map(x => x.rows));
+  assert.deepEqual(q.spectra.map(x => isStale(q, x)), [true, false, true, true], 'the typed value needs no new check');
+  assert.match(notes.join(), /before the checks for missed arcs/);
+  assert.match(calculate(q, q.spectra[3]).errors[0], /shows an arc/, 'M1 reported 5 ohm here');
 });

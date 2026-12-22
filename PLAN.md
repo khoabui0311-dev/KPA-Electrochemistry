@@ -60,6 +60,8 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 - `run.cmd` started by double-click on a Windows PC,
 - an independent review of the numbers.
 
+**M1 review (2026-12-22, comment on #19), fixed:** Automatic and high-frequency methods no longer report R_s for an arc (refused or flagged), few points, curved inductive lines, a second arc, unusual area units, `1.234` in `;` files, edited σ in a project file. Graphical results saved by the first M1 build open unchanged but are marked out of date. The review was made by the same session that wrote M1, so the independent review above is still open.
+
 **Found in the Library tools** (app guards against each; fix upstream, `app/lib/` is unchanged):
 - MEMBRANE-01 `membraneResistance(…, {method: 'arc'})` on a full arc without a low-frequency line returns R_s with `flagged: false` (test "an answer to another question", 5 Ω instead of 105 Ω).
 - MEMBRANE-01 `Memb.fromTable` reads the columns `Zreal_kohm` (as in import fixture B) and `Re(Z)/Ohm.cm2` as plain ohm.

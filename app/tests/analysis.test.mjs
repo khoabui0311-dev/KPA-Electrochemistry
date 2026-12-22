@@ -78,3 +78,30 @@ test('results become stale when something they depend on changes, and only then'
   x.analysis.geometry.thick = '50'; assert.equal(isStale(p, x), false);
   p.imports[0].settings.im.sign = 'neg'; assert.equal(isStale(p, x), true);
 });
+
+/* closed-form pieces for the silent-error cases of the M1 review */
+const add = (...z) => f => z.map(g => g(f)).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]), w = f => 2 * Math.PI * f;
+const L = l => f => [0, w(f) * l], cpe = (Q, n) => f => { const m = 1 / (Q * w(f) ** n); return [m * Math.cos(n * Math.PI / 2), -m * Math.sin(n * Math.PI / 2)]; };
+const noisy = (z, e, seed) => { const r = () => (seed = seed * 16807 % 2147483647) / 2147483647, g = () => Math.sqrt(-2 * Math.log(r())) * Math.cos(2 * Math.PI * r()); return f => { const v = z(f), m = Math.hypot(...v); return v.map(q => q + e * m * g()); }; };
+test('M1 review 1: an arc without a low-frequency line is never answered with R_s, also with cable inductance and noise', async () => {
+  for (const l of [0, 2e-7, 5e-7, 1e-6, 5e-6]) for (const e of [0, 0.002, 0.01]) for (let k = 1; k <= (e ? 8 : 1); k++) {
+    const text = csv(freqs(1e6, 1, 10), noisy(add(arc(5, 100, 1 / (2 * Math.PI * 1e4 * 100)), L(l)), e, k)), id = `L ${l} noise ${e} #${k}`;
+    const a = (await sample(text)).run(), b = (await sample(text, { method: 'hf' })).run().result;
+    if (a.result) rel(a.result.R, 105, 0.02); else assert.match(a.errors[0], /shows an arc/, id);
+    assert.ok(b.flagged && /series resistance/.test(b.warnings.join()), id);
+  }
+});
+test('M1 review 1: a blocking cell is still answered', async () => {
+  for (const n of [0.7, 0.85, 1]) for (const l of [0, 1e-6]) for (let k = 1; k <= 6; k++) {
+    const r = (await sample(csv(freqs(1e6, 1, 10), noisy(add(() => [25, 0], L(l), cpe(1e-5, n)), k % 2 ? 0.01 : 0.02, k)))).run();
+    if (k % 2) assert.ok(r.result, r.errors?.[0]);            // at 2 % noise a refusal is acceptable, a wrong value is not
+    if (r.result && !r.result.flagged) rel(r.result.R, 25, 0.05);
+  }
+});
+test('M1 review 2, 3, 5: few points, a depressed inductive line and a second arc', async () => {
+  const few = csv([1e6, 1e4, 1e2], add(arc(5, 100, 1.6e-7), cpe(1e-4, 0.9)));
+  assert.match((await sample(few)).run().errors[0], /at least 8/); assert.equal((await sample(few, { method: 'hf' })).run().result.flagged, true);
+  for (const method of ['auto', 'hf']) { const r = (await sample(csv(freqs(1e5, 0.1, 10), add(() => [1, 0], L(1e-6), cpe(1e-3, 0.6))), { method })).run().result; assert.match(r.warnings.join(), /model of the same points gives 1 Ω/); assert.equal(r.flagged, true); }
+  const two = (await sample(csv(freqs(1e6, 0.1, 10), add(arc(5, 100, 1.6e-8), arc(0, 200, 8e-6))))).run().result;
+  rel(two.R, 105, 0.02); assert.match(two.warnings.join(), /another arc at lower frequency/);
+});

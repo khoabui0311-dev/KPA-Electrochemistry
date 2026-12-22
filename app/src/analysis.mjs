@@ -5,6 +5,9 @@ import { membraneResistance, conductivity } from '../lib/kpa_membrane.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 import { IMPORTER_VERSION } from './importer.mjs';
 
+export const CHECKS = 2;                                  // version of the checks in this file; older graphical results are marked out of date
+const MIN_AUTO = 8;                                       // with fewer points the Library tool cannot see an arc at all
+
 export const METHODS = {
   auto: { name: 'Automatic', help: 'The tool chooses: arc or R + CPE fit, high-frequency intercept, or low-frequency line. The result says which one it used.' },
   hf: { name: 'High-frequency intercept', help: 'Z′ where −Z″ = 0 at high frequency. This is the membrane resistance only when no bulk arc is visible (blocking or fuel-cell type electrodes); with an arc it is the series resistance.' },
@@ -46,7 +49,7 @@ export function inputsOf(project, x) {
     method: a.method, ...(a.method === 'arc' ? { take: a.take } : {}), ...(graph ? pick(a, ['fmin', 'fmax', 'blank']) : {}),
     ...(a.method === 'manual' ? pick(a, ['manualR']) : {}), ...(a.method === 'point' ? { pointRow: a.pointRow, ...pick(a, ['blank']) } : {}),
     geometry: { kind: g.kind, ...(geo ? pick(g, [...Object.keys(geo.fields), ...Object.keys(geo.u)]) : {}) },
-    library: LIBRARY_COMMIT,
+    library: LIBRARY_COMMIT, ...(graph ? { checks: CHECKS } : {}),
   };
 }
 const keyOf = inputs => JSON.stringify(inputs);
@@ -80,6 +83,22 @@ export function calculate(project, x, now = new Date()) {
   return { result: out };
 }
 
+/* The points in order of falling frequency; the first place where −Z″ has risen to a maximum and fallen again by 30 % while
+   Z′ grew by at least half that maximum: an arc. A blocking cell only rises. -> {top, low} (indices) or null */
+export function arcIn(points, from = 0) {
+  const y = points.map((p, i) => { const w = points.slice(Math.max(0, i - 1), i + 2).map(q => q.y).sort((a, b) => a - b); return points.length < MIN_AUTO || w.length < 3 ? p.y : w[1]; });
+  let top = from;
+  for (let i = from + 1; i < y.length; i++) {
+    if (y[i] > y[top]) top = i;
+    else if (y[top] > 0.05 * Math.abs(points[top].x) && y[i] < 0.7 * y[top] && points[i].x - points[from].x > 0.5 * y[top]) {
+      let low = i;
+      for (let k = i; k < y.length && y[k] < y[top]; k++) if (y[k] < y[low]) low = k;
+      return { top, low, open: y[low] / y[top] };           // open: how much of the arc is missing at its low-frequency end
+    }
+  }
+  return null;
+}
+
 function graphical(a, ok, out, errors, need) {
   const fmin = need(typed(a.fmin, 'Lowest frequency')), fmax = need(typed(a.fmax, 'Highest frequency')), blank = need(typed(a.blank, 'Cell resistance', { zero: true }));
   const hasF = ok.length > 0 && ok.every(r => r.f > 0), take = a.method === 'arc' && a.take === 'diam' ? 'diam' : 'total';
@@ -89,8 +108,16 @@ function graphical(a, ok, out, errors, need) {
   if (errors.length) return;
   const used = ok.filter(r => (!fmin || r.f >= fmin) && (!fmax || r.f <= fmax));
   if (used.length < 3) { errors.push(`Only ${used.length} usable point${used.length === 1 ? '' : 's'}${fmin || fmax ? ' in the frequency window' : ''}; at least 3 are needed.`); return; }
-  const r = membraneResistance({ f: hasF ? ok.map(p => p.f) : null, x: ok.map(p => p.re), y: ok.map(p => -p.im) }, { method: a.method, take, ...(fmin ? { fmin } : {}), ...(fmax ? { fmax } : {}), ...(blank ? { blank } : {}) });
+  if (a.method === 'auto' && used.length < MIN_AUTO) { errors.push(`Only ${used.length} points: the automatic method needs at least ${MIN_AUTO} to tell an arc from a straight line. Choose a method yourself, or use a measured point.`); return; }
+  const spectrum = { f: hasF ? ok.map(p => p.f) : null, x: ok.map(p => p.re), y: ok.map(p => -p.im) }, opt = { ...(fmin ? { fmin } : {}), ...(fmax ? { fmax } : {}) };
+  const r = membraneResistance(spectrum, { method: a.method, take, ...opt, ...(blank ? { blank } : {}) });
   if (r.error) { errors.push(r.error); return; }
+  // the tool can miss an arc (no low-frequency line, cable inductance) and then answers with the series resistance
+  const line = r.s ? r.s.x.map((x, i) => ({ x, y: r.s.y[i] })) : [], missed = r.arc ? null : arcIn(line);
+  if (a.method === 'auto' && missed && !(r.used === 'spike' && missed.open < 0.1)) {
+    errors.push('The spectrum shows an arc whose low-frequency end the automatic method cannot determine; it would report the series resistance instead. Fit a circuit, or use a measured point at the low-frequency end of the arc.');
+    return;
+  }
   // the tool falls back to the intercept when it finds no arc: that is another quantity, so it is refused here
   if (a.method === 'arc' && r.used !== 'arc') { errors.push('No complete arc was found (an arc needs a maximum and a minimum of −Z″ inside the window). Use another method or window.'); return; }
   const f = used.map(p => p.f), marker = r.used === 'arc' && r.arc ? r.arc.hi : r.R + (blank || 0);
@@ -100,7 +127,14 @@ function graphical(a, ok, out, errors, need) {
   const warn = t => { out.flagged = true; out.warnings.push(t); };
   if (r.warning) out.warnings.push(...r.warning.split('; '));
   if (/last point/.test(r.note)) warn('−Z″ never becomes positive: Z′ of the last point was used, not an intercept.');
-  if (a.method === 'hf' && r.arc) warn('An arc is visible, so this is the series resistance (R_s), not the membrane arc.');
+  if (a.method === 'hf' && used.length < MIN_AUTO) warn(`Only ${used.length} points: an arc cannot be recognised.`);
+  if (a.method === 'hf' && (r.arc || missed)) warn('An arc is visible, so this is the series resistance (R_s), not the membrane arc.');
+  if (r.arc && r.arcIdx && r.used !== 'hf' && arcIn(line, r.arcIdx.cusp)) warn('There is another arc at lower frequency. This resistance ends at the first arc and does not contain the second.');
+  // intercept or line through the first points: compare with the R + CPE (+ L) model of the same tool
+  if (r.used === 'hf' && !r.arc && !missed && hasF && used.length >= 6) {
+    const m = membraneResistance(spectrum, { method: 'fit', ...opt });
+    if (m.used === 'fit' && m.fit?.chi < 0.05 && Math.abs(m.R / (r.R + (blank || 0)) - 1) > 0.05) warn(`An R + CPE model of the same points gives ${+m.R.toPrecision(4)} Ω, more than 5 % away: the first points are curved or inductive, so the intercept is uncertain.`);
+  }
   if (!hasF) warn('No frequencies: the high-frequency end was guessed from the shape of the curve.');
 }
 

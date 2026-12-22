@@ -2,7 +2,8 @@
 // the settings and the results as they were calculated. Opening checks the data and never recalculates a result.
 import { sha256 } from './project.mjs';
 import { decodeBytes, review, IMPORTER_VERSION } from './importer.mjs';
-import { newAnalysis, METHODS, GEOMETRY } from './analysis.mjs';
+import { newAnalysis, METHODS, GEOMETRY, CHECKS } from './analysis.mjs';
+import { conductivity } from '../lib/kpa_membrane.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 
 export const FORMAT = 'kpa-electrochemistry-project', VERSION = 1, EXTENSION = '.kpa.json';
@@ -47,7 +48,9 @@ export async function openProject(text) {
     if (imp.settings.version === IMPORTER_VERSION) {
       let r = null;
       try { r = review(decodeBytes(file.name, file.bytes), imp.settings); } catch { /* reported below */ }
-      check(r?.ready, `the mapping of "${file.name}" cannot be applied`);
+      check(r && !r.problems.length, `the mapping of "${file.name}" cannot be applied`);
+      const doubts = r.confirms.filter(c => !c.done);
+      if (doubts.length) notes.push(`${file.name}: check the mapping (Edit mapping…). ${doubts.map(c => c.text).join(' ')}`);
       seen.set(imp.id, r.spectra);
     } else notes.push(`${file.name} was read by another version of the importer; the saved values are kept.`);
   }
@@ -62,6 +65,7 @@ export async function openProject(text) {
     if (x.result) checkResult(x.result, ok => check(ok, `the result of "${x.name}" cannot be read`), num, isText);
     return { ...x, visible: !!x.visible, analysis, result: x.result || null };
   });
+  if (spectra.some(x => x.result?.window && x.result.inputs.checks !== CHECKS)) notes.push('Some results were calculated before the checks for missed arcs were added. They are shown as saved and marked out of date: press Calculate to check them.');
   if (spectra.some(x => x.result && x.result.inputs.library !== LIBRARY_COMMIT)) notes.push('Some results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
   return { project: { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
 }
@@ -69,4 +73,5 @@ function checkResult(r, check, num, isText) {
   check(r.inputs && METHODS[r.inputs.method] && r.inputs.data && typeof r.R === 'number' && r.R > 0 && [r.sigma, r.sigmaSm, r.uRel, r.marker, r.blank].every(num));
   check(Array.isArray(r.warnings) && r.warnings.every(isText) && [r.used, r.note, r.tool, r.computedAt].every(isText) && Number.isFinite(Date.parse(r.computedAt)));
   check((r.sigma === null) === (r.sigmaSm === null) && (r.sigma === null || (GEOMETRY[r.geometry?.kind] && r.sigma > 0)) && (r.uRel === null || Array.isArray(r.uFrom)));
+  if (r.sigma !== null) { const c = conductivity(r.R, r.geometry), same = (a, b) => Math.abs(a / b - 1) < 1e-9; check(!c.error && same(r.sigma, c.sig) && same(r.sigmaSm, c.sig * 100)); }
 }
