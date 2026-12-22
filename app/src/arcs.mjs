@@ -68,14 +68,25 @@ export function identityOf(c, inputs, results) {
   for (const a of results) if (inputs.use.includes(a.R) && !a.inside) doubts.push(`The top of the arc ${a.R} (${hz(a.f)}) lies outside the measured frequencies: its size is extrapolated.`);
   return { ok: !notes.length, notes, doubts, check };
 }
-/* neighbouring temperatures: does the chosen arc continue as the other arc? list: [{name, C, arcs, use}] in order of temperature.
-   Compares the total distance of the arcs (log frequency and log resistance) as named with the distance when exchanged. */
+/* the cheapest pairing of two lists of arcs (cost(i, j)); of the longer list some stay alone. Small lists: at most ten arcs */
+function pairing(n, m, cost) {
+  let best = new Map([[0, 0]]);                                                // set of the used j -> least cost, n <= m
+  for (let i = 0; i < n; i++) { const next = new Map(); for (const [used, s] of best) for (let j = 0; j < m; j++) if (!(used >> j & 1)) { const k = used | 1 << j, v = s + cost(i, j); if (!(next.get(k) <= v)) next.set(k, v); } best = next; }
+  return Math.min(...best.values());
+}
+/* neighbouring temperatures: does the chosen arc continue as an arc that was not chosen? list: [{arcs, use}] in order of
+   temperature. Pairs the arcs by their distance (log frequency and log resistance), once freely and once so that chosen arcs
+   meet chosen arcs only; reported where the free pairing is closer. Looks at the arcs, not at their names: a fixed value makes
+   a name unique within one fit, but does not say that it is the same arc at the next temperature.
+   -> [[p, q, chosen arc of p, chosen arc of q, the arc of q that p's arc continues as]] */
 export function swaps(list) {
-  const out = [], d = (a, b) => Math.log(a.f / b.f) ** 2 + Math.log(a.value / b.value) ** 2;
-  for (let i = 1; i < list.length; i++) {
-    const [p, q] = [list[i - 1], list[i]], pick = s => { const a = s.arcs?.filter(o => s.use.includes(o.R)), b = s.arcs?.filter(o => !s.use.includes(o.R) && o.group && o.group === a[0]?.group); return a?.length === 1 && b.length ? { a: a[0], b } : null; }, P = pick(p), Q = pick(q);
-    if (!P || !Q) continue;
-    for (const pb of P.b) for (const qb of Q.b) if (!out.some(o => o[1] === q) && d(P.a, qb) + d(pb, Q.a) < d(P.a, Q.a) + d(pb, qb)) out.push([p, q, P.a, Q.a, qb]);
+  const out = [], d = (a, b) => Math.log(a.f / b.f) ** 2 + Math.log(a.value / b.value) ** 2, on = (s, a) => s.use.includes(a.R);
+  const known = list.filter(s => s.arcs?.some(a => on(s, a)));
+  for (let i = 1; i < known.length; i++) {
+    const p = known[i - 1], q = known[i], [s, l] = p.arcs.length <= q.arcs.length ? [p, q] : [q, p], pair = cost => pairing(s.arcs.length, l.arcs.length, (a, b) => cost(s.arcs[a], l.arcs[b]));
+    if (!(pair(d) < pair((a, b) => (on(s, a) === on(l, b) ? d(a, b) : Infinity)) * (1 - 1e-9))) continue;
+    const near = (a, all) => all.reduce((m, b) => (d(a, b) < d(a, m) ? b : m)), A = p.arcs.filter(a => on(p, a)), B = q.arcs.filter(a => on(q, a));
+    out.push([p, q, A, B, A.map(a => near(a, q.arcs))]);
   }
   return out;
 }

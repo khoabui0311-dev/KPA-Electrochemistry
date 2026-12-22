@@ -1,6 +1,6 @@
 // The "Temperature" sheet: which spectrum was measured at which temperature, and the fits of one series.
 import { h } from './dom.mjs';
-import { SOURCES, groupsOf, temperature, TK, temperaturePanel, arrheniusAt, vtfAt, deviation, TEMP_FIGURES } from './series.mjs';
+import { SOURCES, groupsOf, temperature, TK, temperaturePanel, arrheniusAt, vtfAt, deviation, TEMP_FIGURES, arcJumps, CONFIRM } from './series.mjs';
 import { figure } from './figure.mjs';
 import { svgNode } from './fit_view.mjs';
 import { show } from './scale.mjs';
@@ -12,6 +12,7 @@ export function seriesSheet(project, { group, series: o, stale, state, errors, i
   const s = o?.settings, r = o?.result, names = new Map(project.spectra.map(x => [x.id, x.name]));
   const sel = (id, k, options) => h('select', { id, value: s[k], onchange: e => on.set(k, e.target.value) }, options.map(([v, t]) => h('option', { value: v }, t)));
   const num = (id, k, ph = '') => h('input', { class: 'num', id, value: s[k], placeholder: ph, onchange: e => on.set(k, e.target.value.trim()) });
+  const jumps = group ? arcJumps(project, group) : [];
   const val = (res, old) => (!res ? '–' : res.sigma === null ? 'no σ' : `${sci(res.sigma)}${old ? ' (old)' : ''}`);
   return h('div', { class: 'sheet', id: 'temp-sheet' },
     h('div', { class: 'line' }, h('label', {}, 'Put the ticked samples in series ', h('input', { id: 'temp-group-name', placeholder: 'sample and conditions' })), h('button', { type: 'button', id: 'temp-group', onclick: () => on.groupTicked(document.getElementById('temp-group-name').value) }, 'Set series'), h('button', { type: 'button', id: 'temp-names', title: 'For names such as "membrane_60C" or "353K"; fills only empty fields', onclick: on.fromNames }, 'Read temperatures from names')),
@@ -31,6 +32,7 @@ export function seriesSheet(project, { group, series: o, stale, state, errors, i
         h('div', { class: 'line' }, h('label', {}, 'Arrhenius ', sel('temp-arr', 'arrForm', [['lnS', 'ln σ = ln σ₀ − Ea/RT'], ['sT', 'ln σT = ln σ₀ − Ea/RT']])), h('label', {}, 'VTF ', sel('temp-vtf', 'vtfForm', [['sqrt', 'σ = A·T^−½·exp(−B/(T−T₀))'], ['none', 'σ = A·exp(−B/(T−T₀))']]))),
         h('div', { class: 'line' }, h('label', {}, 'T₀ ', sel('temp-t0mode', 't0Mode', [['free', 'fitted'], ['fixed', 'fixed value'], ['tg', 'Tg minus offset']])), s.t0Mode === 'fixed' && [num('temp-t0', 't0'), 'K'], s.t0Mode === 'tg' && ['Tg', num('temp-tg', 'tg'), '°C, offset', num('temp-offset', 'offset'), 'K']),
         h('details', {}, h('summary', {}, 'Repeated temperatures'), h('div', { class: 'line' }, 'Neighbours within', num('temp-tol', 'tolT'), '°C are one point; three or more are used only if they scatter and drift less than', num('temp-scatter', 'scatter'), '%')),
+        jumps.length > 0 && h('div', { class: 'msg warn', id: 'temp-arcs' }, h('strong', {}, CONFIRM), jumps.map(j => h('div', {}, j.text)), h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'temp-arcs-ok', checked: s.arcsOk === jumps.key, onchange: e => on.set('arcsOk', e.target.checked ? jumps.key : '') }), 'I looked at these fits: the chosen arcs are the membrane at each temperature. The series then says so.')),
         h('p', { class: 'actions' }, h('button', { type: 'button', id: 'temp-run', class: 'primary', onclick: on.calculate }, 'Calculate series')),
         errors && h('div', { class: 'msg error', id: 'temp-errors' }, errors.map(e => h('div', {}, e))),
         r && resultCard(r, stale, state, names)) : h('p', { class: 'help' }, 'Type the same series name for spectra of one sample under one set of conditions, and the temperature of each. Temperatures are what you declare; the app does not read them from the instrument.')),

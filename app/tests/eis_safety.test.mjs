@@ -7,7 +7,7 @@ import { newProject, addImport } from '../src/project.mjs';
 import { suggest } from '../src/importer.mjs';
 import { calculate } from '../src/analysis.mjs';
 import { setCircuit, fitNow, fitConductivity, isFitStale } from '../src/fit.mjs';
-import { calculateSeries, ensureSeries } from '../src/series.mjs';
+import { calculateSeries, ensureSeries, arcJumps } from '../src/series.mjs';
 import { saveProject, openProject } from '../src/project_file.mjs';
 import { buildFigure, newOptions } from '../src/export_figure.mjs';
 import { resultRows, seriesRows } from '../src/results.mjs';
@@ -89,8 +89,9 @@ test('CP2-A: a temperature series does not mix two arcs', async () => {
   }
   ensureSeries(p, 'M').settings.source = 'fit';
   const s = calculateSeries(p, 'M'); assert.ok(s.result, s.errors?.join()); assert.ok(!s.result.warnings.some(w => /change its identity/.test(w)));
-  // the user states the other arc at one temperature: allowed, but said in the series
+  // the user states the other arc at one temperature: no series until it is confirmed, then said in the series
   const x = ys[3], e = x.fitResult.arcs[1]; x.fit.use = [e.R]; x.fit.place = { [e.R]: '2' }; x.fitResult = fitNow(p, x).result; x.fitSigma = fitConductivity(p, x).result;
+  assert.match(calculateSeries(p, 'M').errors.join(), /may change its identity between s2 and s3/); ensureSeries(p, 'M').settings.arcsOk = arcJumps(p, 'M').key;
   assert.match(calculateSeries(p, 'M').result.warnings.join(), /may change its identity between s2 and s3/);
 });
 test('CP2-B: a misfit that passes only because the points are widely spaced is said', async () => {

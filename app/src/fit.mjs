@@ -142,9 +142,12 @@ export function fitNow(project, x, now) {
   return r.error ? { errors: [r.error] } : { result: finish(p, r, now) };
 }
 
+/* the values for the model, which takes finite numbers only: a parameter that ran away to infinity (an electrode CPE that the
+   points do not show; the fit says "not determined") is used as 1e300, which gives the same impedance to the last digit */
+const valuesOf = result => Object.fromEntries(result.params.map(p => [p.key, p.value === Infinity ? 1e300 : p.value]));
 /* the fitted curve between the ends of the window: [{f, re, im}] */
 export function curve(result, perDecade = 20) {
-  const { fLow, fHigh } = result.window, P = Object.fromEntries(result.params.map(p => [p.key, p.value]));
+  const { fLow, fHigh } = result.window, P = valuesOf(result);
   const n = Math.max(1, Math.ceil(Math.log10(fHigh / fLow) * perDecade)), f = Array.from({ length: n + 1 }, (_, k) => fHigh * (fLow / fHigh) ** (k / n));
   const m = model(result.circuit, P, f);
   return f.map((v, i) => ({ f: v, re: m.re[i], im: m.im[i] }));
@@ -153,7 +156,7 @@ export function curve(result, perDecade = 20) {
 export function residuals(result, x) {
   const by = new Map(x.rows.map(r => [r.rowId, r])), rows = result.rows.map(id => by.get(id)).filter(r => r?.status === 'ok');
   if (!rows.length) return [];
-  const m = model(result.circuit, Object.fromEntries(result.params.map(p => [p.key, p.value])), rows.map(r => r.f));
+  const m = model(result.circuit, valuesOf(result), rows.map(r => r.f));
   return rows.map((r, i) => { const z = Math.hypot(r.re, r.im) || 1; return { rowId: r.rowId, f: r.f, re: 100 * (m.re[i] - r.re) / z, im: 100 * (m.im[i] - r.im) / z }; });
 }
 
