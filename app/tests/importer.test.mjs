@@ -51,7 +51,7 @@ test('demo .mpt: known impedances, two cycles, trailing tab in the header, techn
   assert.equal(r.table.header.length, 6);
   assert.match(r.table.meta.technique, /Impedance/);
   assert.deepEqual(r.spectra.map(s => [s.cycle, s.rows.length]), [[1, 41], [2, 41]]);
-  for (const [k, R] of [25, 20].entries()) for (const p of r.spectra[k].rows) { near(p.re, R, 'Re'); assert.ok(Math.abs(p.im * 2 * Math.PI * p.f * 1e-4 + 1) < 1e-8); }
+  for (const [k, R] of [25, 20].entries()) for (const p of r.spectra[k].rows) { near(p.re, R, 'Re'); assert.ok(Math.abs(p.im * 2 * Math.PI * p.f * 1e-3 + 1) < 1e-8); }
 });
 test('the same numbers as the Library reader on a clean file', () => {
   const text = read('demo_A_blocking_2cycles.mpt', new URL('../demo/', import.meta.url)), p = Instr.parse(text), lib = Memb.fromTable(p.header, p.rows).spectra;

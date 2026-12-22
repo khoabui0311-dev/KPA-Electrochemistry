@@ -65,3 +65,18 @@ h3 { font-size: 14px; margin: 14px 0 4px; }
 #datasets small { grid-column: 2; color: var(--ink-2); }
 .rename { flex: 1; min-width: 0; }
 .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+/* plots */
+#plots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+figure { margin: 0 0 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px; min-width: 0; position: relative; }
+figcaption { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-weight: 600; font-size: 13px; padding: 0 6px; }
+figcaption .tick { font-weight: 400; }
+svg.plot { display: block; width: 100%; font-size: 11px; fill: var(--ink-2); user-select: none; }
+svg.plot .grid { stroke: #ebedf0; }
+svg.plot .zero { stroke: #9aa0a6; }
+svg.plot .frame { fill: none; stroke: #9aa0a6; }
+svg.plot .label { font-size: 12px; fill: var(--ink); }
+svg.plot .dim { opacity: .25; }
+#legend { display: flex; flex-wrap: wrap; gap: 2px 16px; min-height: 22px; padding: 0 6px 6px; }
+#legend span { display: inline-flex; align-items: center; gap: 5px; }
+#legend .active { font-weight: 600; }
+@media (max-width: 1150px) { #plots { grid-template-columns: 1fr; } }

@@ -3,7 +3,8 @@ import { h, fill, ask, setStatus } from './src/dom.mjs';
 import { decodeBytes, review, suggest } from './src/importer.mjs';
 import { importDialog, pasteDialog } from './src/import_dialog.mjs';
 import { newProject, addImport, planRemap, applyRemap, removeSpectra } from './src/project.mjs';
-import { renderSidebar } from './src/sidebar.mjs';
+import { renderSidebar, swatch } from './src/sidebar.mjs';
+import { Plot, points } from './src/plots.mjs';
 
 const $ = id => document.getElementById(id);
 const project = newProject();
@@ -95,6 +96,17 @@ const samples = {
 
 /* ---------- screen ---------- */
 const el = { side: h('nav', { id: 'side', 'aria-label': 'Samples' }), center: h('section', { id: 'center' }), panel: h('aside', { id: 'panel' }) };
+const plots = { nyquist: new Plot('nyquist', { height: 400 }), mod: new Plot('mod', { height: 200 }), phase: new Plot('phase', { height: 200 }) };
+const legend = h('div', { id: 'legend' });
+const equalBox = h('input', { type: 'checkbox', id: 'equal', checked: true, onchange: e => { plots.nyquist.equal = e.target.checked; plots.nyquist.draw(); } });
+plots.nyquist.el.querySelector('figcaption').append(h('label', { class: 'tick' }, equalBox, 'equal axes'));
+el.center.append(legend, h('div', { id: 'plots' }, plots.nyquist.el, h('div', {}, plots.mod.el, plots.phase.el)));
+
+function renderPlots() {
+  const shown = project.spectra.filter(x => x.visible);
+  fill(legend, shown.map(x => h('span', { class: x.id === view.activeId ? 'active' : '' }, swatch(x.slot), x.name)));
+  for (const [kind, p] of Object.entries(plots)) p.update(shown.map(x => ({ id: x.id, slot: x.slot, active: x.id === view.activeId, points: points(x.rows, kind) })));
+}
 function render() {
   if (!project.spectra.length) {
     view.activeId = null;
@@ -103,6 +115,7 @@ function render() {
   if (!active()) view.activeId = project.spectra[0].id;
   if (!el.side.isConnected) fill($('workspace'), el.side, el.center, el.panel);
   renderSidebar(el.side, { project, activeId: view.activeId }, samples);
+  renderPlots();
   renderPanel(active());
 }
 function renderPanel(x) {

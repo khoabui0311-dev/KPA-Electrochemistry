@@ -36,9 +36,9 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 ### C — Plots
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| C1 | Nyquist plot (SVG), equal-axes option | M | B1 | Shows −Im vs Re | todo |
-| C2 | Bode plot: \|Z\| and phase vs log f | S | C1 | Two panels | todo |
-| C3 | Overlay several spectra, legend, colors | S | C1 | Spectra chosen in sidebar are overlaid | todo |
+| C1 | Nyquist plot (SVG), equal-axes option | M | B1 | Shows −Im vs Re | **done** |
+| C2 | Bode plot: \|Z\| and phase vs log f | S | C1 | Two panels | **done** |
+| C3 | Overlay several spectra, legend, colors | S | C1 | Spectra chosen in sidebar are overlaid | **done** |
 | C4 | Zoom/pan/reset; click a point to highlight its row (GI-PICK-01) | M | C1 | Click highlights row in table | todo |
 | C5 | Data table tab | S | B1 | Table matches the plot | todo |
 
