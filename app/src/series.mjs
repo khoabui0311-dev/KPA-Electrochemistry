@@ -145,21 +145,24 @@ export const deviation = (sigma, fit) => 100 * (sigma / fit - 1);
 
 /* ---------- figures: one plot of one or several series ---------- */
 export const TEMP_FIGURES = { sigma: 'Conductivity vs temperature', arrhenius: 'Arrhenius', vtf: 'VTF', tempres: 'Residuals of the temperature fits' };
-/* list: [{group, slot, result}] ; k = 1 for S/cm, 100 for S/m. -> {panel, missing: [text]} */
+/* list: [{group, slot, result, edited}], edited: not verified, so its saved points are shown and nothing is calculated from it; k = 1 for S/cm, 100 for S/m. -> {panel, missing: [text]} */
 export function temperaturePanel(kind, list, { perM = false, kelvin = false } = {}) {
   const k = perM ? 100 : 1, u = perM ? 'S/m' : 'S/cm', series = [], missing = [], grid = ([a, b]) => Array.from({ length: 41 }, (_, i) => a + (b - a) * i / 40);
-  const forms = new Set(list.map(o => (kind === 'arrhenius' ? o.result.arr.form : kind === 'vtf' ? o.result.vtf.form : null)).filter(Boolean));
+  const forms = new Set(list.filter(o => !o.edited).map(o => (kind === 'arrhenius' ? o.result.arr.form : kind === 'vtf' ? o.result.vtf.form : null)).filter(Boolean));
   if (forms.size > 1) return { panel: null, missing: ['The series use different forms of the model, so they have no common axis.'] };
   const form = [...forms][0], scale = (C, v) => (kind === 'arrhenius' && form === 'sT' ? v * (C + TK) : kind === 'vtf' && form === 'sqrt' ? v * Math.sqrt(C + TK) : v) * k;
-  for (const { group, slot, result: r } of list) {
+  for (const { group, slot, result: r, edited } of list) {
     const ok = r.points.filter(p => p.sigma !== null);
     const X = C => (kind === 'arrhenius' ? 1000 / (C + TK) : kind === 'vtf' ? 1000 / (C + TK - r.vtf.T0) : kelvin ? C + TK : C);
+    if (edited) missing.push(`${group}: the saved series is not verified, so no curve or residual is calculated from it. Calculate the series again.`);
+    if (edited && kind !== 'sigma' && kind !== 'arrhenius') continue;
     if (kind === 'tempres') {
       for (const [m, name, at, open] of [[r.arr, 'Arrhenius', arrheniusAt, false], [r.vtf, 'VTF', vtfAt, true]]) if (m.withheld) missing.push(`${group}: no ${name} fit (${m.withheld}).`); else series.push({ id: `${group}-${name}`, name: `${group}, ${name}`, slot: slot * 2 + (open ? 1 : 0), line: false, points: ok.filter(p => p.used).map(p => ({ x: X(p.C), y: deviation(p.sigma, at(m, p.C)), rowId: p.members[0] })) });
       continue;
     }
     if (kind === 'vtf' && r.vtf.withheld) { missing.push(`${group}: no VTF fit (${r.vtf.withheld}).`); continue; }
     series.push({ id: group, name: group, slot, line: false, points: ok.map(p => ({ x: X(p.C), y: scale(p.C, p.sigma), err: p.uRel > 0 ? scale(p.C, p.sigma) * p.uRel : null, open: !p.used, rowId: p.members[0] })) });
+    if (edited) continue;
     const fit = (m, at, name, dash) => m.withheld ? missing.push(`${group}: no ${name} fit (${m.withheld}).`) : series.push({ id: `${group}-fit-${name}`, name: `${group}, ${name} fit`, slot, markers: false, line: true, dash, points: grid(r.range).map(C => ({ x: X(C), y: scale(C, at(m, C)) })) });
     if (kind !== 'vtf') fit(r.arr, arrheniusAt, 'Arrhenius', null);
     if (kind !== 'arrhenius') fit(r.vtf, vtfAt, 'VTF', '4 2');

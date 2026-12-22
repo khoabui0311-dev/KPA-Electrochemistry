@@ -32,7 +32,7 @@ export function exportDialog({ project, equal, tab, custom = null }, { download,
     h('div', { class: 'buttons' }, h('span', { class: 'grow', id: 'exp-size' }), h('button', { type: 'button', id: 'exp-close', onclick: () => close() }, 'Close'), svgBtn, pngBtn));
   const close = () => { last = { ...o, xLabel: '', yLabel: '', y2Label: '', xMin: '', xMax: '', yMin: '', yMax: '' }; dlg.remove(); };
   dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
-  const set = (k, v) => { o[k] = v; if (k === 'kind') { Object.assign(o, { xLabel: '', yLabel: '', y2Label: '', xMin: '', xMax: '', yMin: '', yMax: '' }); drawForm(); } draw(); };
+  const set = (k, v) => { o[k] = v; if (k === 'kind') { Object.assign(o, { xLabel: '', yLabel: '', y2Label: '', xMin: '', xMax: '', yMin: '', yMax: '' }); drawForm(); fill(view); } draw(); };
   const wrap = (label, el) => h('label', { class: 'field' }, h('span', {}, label), el);
   const num = (k, label, unit) => h('label', { class: 'field' }, h('span', {}, label), h('input', { id: `exp-${k}`, value: o[k], inputmode: 'decimal', oninput: e => set(k, /^\s*(\d+\.?\d*|\.\d+)\s*$/.test(e.target.value) ? +e.target.value : NaN) }), h('span', { class: 'unit' }, unit));
   const txt = (k, label, ph) => h('label', { class: 'field' }, h('span', {}, label), h('input', { id: `exp-${k}`, value: o[k], placeholder: ph, oninput: e => set(k, e.target.value) }));

@@ -2,6 +2,7 @@
 //   node app/e2e/v1.mjs        (options: see driver.mjs)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { check, file, near, read } from './driver.mjs';
 import { freqs, csv } from '../tests/synthetic.mjs';
 
@@ -118,5 +119,48 @@ await check('eis safety', async t => {
     assert.match(await text('#status'), /NOT VERIFIED: cutoff/); assert.match(await text('#results-table'), /cutoff\s+not verified\s+10\.5/); await t.pick('cutoff'); assert.match(await text('#stale'), /not the typed one \(105/); await t.shot('safety-3-edited');
     const out = readFileSync(await t.save('#export-csv', 'safety.csv'), 'utf8'); assert.match(out, /NOT VERIFIED/); assert.match(out, new RegExp(`${mem}: the highest-frequency arc`));
     await p.click('#calculate'); assert.equal(await p.locator('#stale').count(), 0); assert.equal(read(await text('#out-r')), 105);
+  });
+});
+
+// the two findings of the review of #30: the wrong arc in a series beside a fixed value, and figures from an edited fit
+await check('eis series and exports', async t => {
+  const { step, text } = t; let p = t.p;
+  const root = new URL('../../fixtures/synthetic/project/saved_by_rc2.kpa.json', import.meta.url), svgText = f => readFileSync(f, 'utf8').replace(/<metadata>.*<\/metadata>/s, ''), meta = f => readFileSync(f, 'utf8').match(/<metadata>(.*?)<\/metadata>/s)[1];
+  /* red pixels in the lowest part of a PNG: the remarks as a reader of the file sees them */
+  const red = f => p.evaluate(async b => { const i = new Image(); i.src = `data:image/png;base64,${b}`; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, Math.floor(i.height * 0.6), i.width, Math.ceil(i.height * 0.4)).data; let n = 0; for (let k = 0; k < d.length; k += 4) if (d[k] > 140 && d[k + 1] < 70 && d[k + 2] < 90) n++; return n; }, readFileSync(f).toString('base64'));
+  const exported = async (kind, name) => { await p.selectOption('#exp-kind', kind); await p.fill('#exp-widthMm', '120'); await p.fill('#exp-heightMm', '100'); await p.fill('#exp-dpi', '200');
+    assert.ok(await p.evaluate(() => { const s = document.querySelector('.exp-view svg'), v = s.viewBox.baseVal; return [...s.querySelectorAll('text.remark')].every(e => { const b = e.getBBox(); return b.x + b.width <= v.width && b.y + b.height <= v.height; }); }), 'remarks lie inside the picture'); return [await t.save('#exp-svg', `${name}-${kind}.svg`), await t.save('#exp-png', `${name}-${kind}.png`)]; };
+  await step('a series with a fixed 500 Ω electrode arc, saved by the reviewed version: values kept, out of date, not calculated again', async () => {
+    await p.setInputFiles('#project-input', fileURLToPath(root)); await p.waitForSelector('#datasets li'); await p.click('#tab-temp'); await p.waitForSelector('#temp-stale');
+    assert.match(await text('#temp-points'), /2\.000e−5/); assert.match(await text('#temp-arcs'), /between T35 and T50.*between T50 and T65/s); const ea = await text('#arr-ea');
+    await p.click('#temp-run'); assert.match(await text('#temp-errors'), /No series is calculated from different arcs/); assert.equal(await text('#arr-ea'), ea); await t.shot('delta-1-refused');
+  });
+  await step('confirmed by the user: calculated, and the picture says so', async () => {
+    await p.check('#temp-arcs-ok'); await p.click('#temp-run'); await p.waitForSelector('#temp-stale', { state: 'detached' }); assert.match(await text('#temp-result'), /You confirmed/);
+    await p.click('#figure'); const [s, g] = await exported('arrhenius', 'delta-confirmed'); await p.click('#exp-close');
+    assert.match(svgText(s), /class="remark"[^>]*>[^<]*membrane arc may not be the same/); assert.match(svgText(s), /arcs confirmed by the user/); assert.match(meta(s), /between T35 and T50/); assert.ok(await red(g) > 200);
+    await p.uncheck('#temp-arcs-ok'); await p.waitForSelector('#temp-stale');
+  });
+  await step('the other arc chosen at 50 °C: the series of the membrane, without a remark on the arcs', async () => {
+    await t.pick('T50'); await p.click('#tab-fit'); const [mem, other] = (await p.locator('#fit-arcs tbody tr').allInnerTexts()).map(r => r.split(' ')[0]);
+    await p.uncheck(`[id="fix-${other}"]`); await t.set(`#start-${other}`, ''); await p.uncheck(`[id="use-${other}"]`); await p.check(`[id="use-${mem}"]`); await p.selectOption(`#place-${mem}`, '1'); await p.click('#fit-run'); await p.waitForSelector('#fit-stale', { state: 'detached' });
+    await p.click('#fit-sigma'); near(read(await text('#fit-result-out-scm')), 0.01 / 41, 0.01, 'S/cm'); await p.click('#tab-temp'); assert.equal(await p.locator('#temp-arcs').count(), 0); await p.click('#temp-run'); await p.waitForSelector('#temp-stale', { state: 'detached' }); assert.doesNotMatch(await text('#temp-result'), /confirmed|identity/); await t.shot('delta-2-resolved');
+    const all = await t.save('#save', 'delta.kpa.json'); p = await t.open(); await p.setInputFiles('#project-input', all); await p.waitForSelector('#datasets li'); assert.doesNotMatch(await text('#status'), /NOT VERIFIED|damaged/);
+  });
+  await step('a fit with an edited parameter: no residuals, no curve, the points and the status in SVG and PNG', async () => {
+    const d = JSON.parse(readFileSync(await t.save('#save', 'delta-b.kpa.json'))), x = d.spectra.find(q => q.name === 'T20'), was = x.fitResult.params.find(q => q.key === x.fitResult.use[0]); was.value *= 3; for (const q of d.spectra) q.visible = q === x;
+    p = await t.open(); await p.setInputFiles('#project-input', file('delta-edited.kpa.json', JSON.stringify(d))); await p.waitForSelector('#datasets li'); await t.pick('T20'); assert.match(await text('#status'), /NOT VERIFIED: T20/);
+    await p.click('#tab-fit'); await p.waitForSelector('#fit-no-residuals'); assert.equal(await p.locator('.fitline').count(), 0); near(read(await text(`[id="fit-${was.key}"]`)), was.value, 1e-3, 'saved value shown'); assert.equal(await p.isEnabled('#fit-sigma'), false); await t.shot('delta-3-edited');
+    await p.click('#figure'); await p.selectOption('#exp-kind', 'fitres'); assert.match(await text('#exp-notes'), /NOT VERIFIED, so no residuals/); assert.equal(await p.isEnabled('#exp-svg'), false); assert.equal(await p.isEnabled('#exp-png'), false); assert.equal(await p.locator('.exp-view svg').count(), 0);
+    for (const kind of ['nyquist', 'bode']) { const [s, g] = await exported(kind, 'delta-edited'); assert.match(svgText(s), /class="remark"[^>]*>Fitted curve left out, saved fit NOT VERIFIED: T20/); assert.doesNotMatch(svgText(s), /data-series="[^"]*-fit"/); assert.match(meta(s), /NOT VERIFIED/); assert.ok(await red(g) > 200, kind); assert.match(readFileSync(g, 'utf8'), /NOT VERIFIED/); }
+    await p.click('#exp-close'); await p.click('#tab-results'); assert.match(readFileSync(await t.save('#export-csv', 'delta-edited.csv'), 'utf8'), /T20,.*NOT VERIFIED/);
+    // fitted again: curves and residuals are back
+    await p.click('#tab-fit'); await p.click('#fit-run'); await p.waitForSelector('#fit-residuals'); await p.click('#figure'); const [s] = await exported('fitres', 'delta-again'); assert.doesNotMatch(svgText(s), /NOT VERIFIED/); assert.equal((svgText(s).match(/data-series=/g) || []).length, 2); await p.click('#exp-close');
+  });
+  await step('a series with an edited activation energy: no figure, no fit columns, saved values stay', async () => {
+    const d = JSON.parse(readFileSync(file('delta-c.kpa.json', readFileSync(await t.save('#save', 'delta-d.kpa.json'))))); d.series[0].result.arr.Ea *= 2; d.series[0].result.arr.EaEV *= 2;
+    p = await t.open(); await p.setInputFiles('#project-input', file('delta-series.kpa.json', JSON.stringify(d))); await p.waitForSelector('#datasets li'); await p.click('#tab-temp'); await p.waitForSelector('#temp-stale'); assert.match(await text('#temp-stale'), /Not verified/); assert.match(await text('#arr-ea'), new RegExp(`Ea = ${String(Math.trunc(d.series[0].result.arr.Ea / 1000))}`));
+    const c = readFileSync(await t.save('#temp-csv', 'delta-series.csv'), 'utf8'); assert.match(c, /M,"?NOT VERIFIED/); assert.match(c, /The fit columns are empty/);
+    await p.click('#figure'); for (const kind of ['arrhenius', 'sigma', 'vtf', 'tempres']) { await p.selectOption('#exp-kind', kind); assert.match(await text('#exp-notes'), /NOT VERIFIED, so no figure/); assert.equal(await p.isEnabled('#exp-svg'), false); assert.equal(await p.isEnabled('#exp-png'), false); } await t.shot('delta-4-series');
   });
 });

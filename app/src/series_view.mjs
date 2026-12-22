@@ -8,7 +8,7 @@ import { show } from './scale.mjs';
 const sci = (v, d = 3) => (v === null || v === undefined ? '–' : v.toExponential(d).replace(/-/g, '−')), pm = (v, e, d = 4) => `${show(+v.toPrecision(d))}${e ? ` ± ${show(+e.toPrecision(2))}` : ''}`;
 
 /* on: {group(id, text), temp(id, change), groupTicked(text), fromNames(), choose(group), set(k, v), calculate()} */
-export function seriesSheet(project, { group, series: o, stale, state, errors, isStale, isSigmaStale }, on) {
+export function seriesSheet(project, { group, series: o, stale, edited, state, errors, isStale, isSigmaStale }, on) {
   const s = o?.settings, r = o?.result, names = new Map(project.spectra.map(x => [x.id, x.name]));
   const sel = (id, k, options) => h('select', { id, value: s[k], onchange: e => on.set(k, e.target.value) }, options.map(([v, t]) => h('option', { value: v }, t)));
   const num = (id, k, ph = '') => h('input', { class: 'num', id, value: s[k], placeholder: ph, onchange: e => on.set(k, e.target.value.trim()) });
@@ -35,18 +35,18 @@ export function seriesSheet(project, { group, series: o, stale, state, errors, i
         jumps.length > 0 && h('div', { class: 'msg warn', id: 'temp-arcs' }, h('strong', {}, CONFIRM), jumps.map(j => h('div', {}, j.text)), h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'temp-arcs-ok', checked: s.arcsOk === jumps.key, onchange: e => on.set('arcsOk', e.target.checked ? jumps.key : '') }), 'I looked at these fits: the chosen arcs are the membrane at each temperature. The series then says so.')),
         h('p', { class: 'actions' }, h('button', { type: 'button', id: 'temp-run', class: 'primary', onclick: on.calculate }, 'Calculate series')),
         errors && h('div', { class: 'msg error', id: 'temp-errors' }, errors.map(e => h('div', {}, e))),
-        r && resultCard(r, stale, state, names)) : h('p', { class: 'help' }, 'Type the same series name for spectra of one sample under one set of conditions, and the temperature of each. Temperatures are what you declare; the app does not read them from the instrument.')),
+        r && resultCard(r, stale, edited, state, names)) : h('p', { class: 'help' }, 'Type the same series name for spectra of one sample under one set of conditions, and the temperature of each. Temperatures are what you declare; the app does not read them from the instrument.')),
     r && h('div', { class: `figs figure${stale ? ' oldfig' : ''}`, id: 'temp-figures' }, Object.keys(TEMP_FIGURES).map(kind => {
-      const { panel, missing } = temperaturePanel(kind, [{ group, slot: 0, result: r }]);
+      const { panel, missing } = temperaturePanel(kind, [{ group, slot: 0, result: r, edited }]);
       return h('div', { 'data-figure': kind }, h('h3', {}, TEMP_FIGURES[kind]), panel?.series.some(q => q.points.length) ? svgNode(figure({ id: `t-${kind}`, panels: [panel] }, { widthMm: 110, heightMm: 78, font: 'system-ui, sans-serif', grid: true }).svg) : null, panel && !panel.series.length && h('p', { class: 'help' }, missing.join(' ')));
     })));
 }
-function resultCard(r, stale, state, names) {
+function resultCard(r, stale, edited, state, names) {
   const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)], a = r.arr, v = r.vtf;
   return h('section', { class: `card${stale ? ' stale' : ''}`, id: 'temp-result' }, state && h('p', { class: 'msg warn', id: 'temp-stale' }, h('strong', {}, state[0]), state[1]),
     h('table', { id: 'temp-points' }, h('thead', {}, h('tr', {}, ['T (°C)', 'T (K)', 'σ (S/cm)', 'σ (S/m)', '± geometry, repeats', 'Arrhenius −fit', 'VTF −fit', ''].map(t => h('th', {}, t)))),
       h('tbody', {}, r.points.map(p => h('tr', { title: p.members.map(id => names.get(id) || id).join(', ') }, h('td', {}, show(p.C)), h('td', {}, show(p.C + TK)), h('td', {}, sci(p.sigma)), h('td', {}, sci(p.sigma === null ? null : p.sigma * 100)), h('td', {}, p.uRel ? `${(100 * p.uRel).toPrecision(2)} %` : '–'),
-        [[a, arrheniusAt], [v, vtfAt]].map(([m, at]) => h('td', {}, m.withheld || !p.used ? '–' : `${deviation(p.sigma, at(m, p.C)).toFixed(2)} %`.replace('-', '−'))), h('td', { class: 'left' }, p.failed ? `not used: ${p.failed}` : p.used ? '' : 'outside the fit'))))),
+        [[a, arrheniusAt], [v, vtfAt]].map(([m, at]) => h('td', {}, m.withheld || edited || !p.used ? '–' : `${deviation(p.sigma, at(m, p.C)).toFixed(2)} %`.replace('-', '−'))), h('td', { class: 'left' }, p.failed ? `not used: ${p.failed}` : p.used ? '' : 'outside the fit'))))),
     h('dl', {}, r.range && line('Fit range', `${show(r.range[0])} to ${show(r.range[1])} °C, ${r.distinct} temperatures`),
       a.withheld ? line('Arrhenius', h('span', { id: 'arr-withheld' }, `not given: ${a.withheld}.`)) : line('Arrhenius', [h('strong', { id: 'arr-ea' }, `Ea = ${pm(a.Ea / 1000, a.seEa && a.seEa / 1000)} kJ/mol`), ` = ${pm(a.EaEV, a.seEaEV)} eV; σ₀ = ${sci(a.s0)} ${a.form === 'sT' ? 'S K/cm' : 'S/cm'}; r² = ${a.r2.toFixed(5)}`]),
       v.withheld ? line('VTF', h('span', { id: 'vtf-withheld' }, `not given: ${v.withheld}.`)) : line('VTF', [h('strong', { id: 'vtf-b' }, `B = ${pm(v.B, v.seB)} K`), `; T₀ = ${pm(v.T0, v.seT0)} K${v.free ? '' : ' (fixed)'}; A = ${sci(v.A)} ${v.form === 'sqrt' ? 'S K^½/cm' : 'S/cm'}; r² = ${v.r2.toFixed(5)}. B is not an activation energy.`])),

@@ -106,8 +106,10 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | R2 | Interchangeable arcs named by frequency, stated by the user, compared over a series (CP2-A); misfit at few points and renumbering said (CP2-B, C) | L | F3, G1 | No conductivity without a statement | **built** |
 | R3 | Saved results checked on opening (CP1-B, CP3, CP4-A) | M | E1 | Edited results keep values, marked not verified | **built** |
 | R4 | AICc of both models, weak T₀, mixed units, missing σ said (CP3-A, CP4-B) | S | G2 | Text in result and CSV | **built** |
+| R5 | Review of #30: the membrane arc is compared over temperature also beside fixed values, one-arc fits and sums; no series until it is resolved or confirmed | M | R2 | Mixed fixed/free series is refused | **built** |
+| R6 | Review of #30: no curve, residual or fit column from results that are not verified; warnings of usable results stand in the picture | M | R3 | Edited fit gives no new figure | **built** |
 
-All four need an independent review of the change.
+R1 to R4 were reviewed on #30; R5 and R6 need an independent review of the change.
 
 **For the owner to decide** (the app only says what it does now):
 - a second arc at lower frequency: warned; refuse instead?

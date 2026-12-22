@@ -143,7 +143,7 @@ test('CP3: every edited value is kept, marked and not used further, with and wit
     // the mark cannot be removed from the file
     const e = JSON.parse(saveProject(q)); e.doubts = {}; assert.match((await openProject(JSON.stringify(e))).notes.join(), /NOT VERIFIED/, tag);
   }
-  const d = JSON.parse(text); d.series[0].result.arr.Ea *= 2; const f = buildFigure((await openProject(JSON.stringify(d))).project, { ...newOptions(), kind: 'arrhenius' }); assert.match(f.notes.join(), /NOT VERIFIED/);
+  const d = JSON.parse(text); d.series[0].result.arr.Ea *= 2; const f = buildFigure((await openProject(JSON.stringify(d))).project, { ...newOptions(), kind: 'arrhenius' }); assert.match(f.errors.join(), /NOT VERIFIED, so no figure/);
 });
 test('CP3: a project of the frozen candidate opens with its values, a status and without a new fit', async () => {
   const text = readFileSync(new URL('../../fixtures/synthetic/project/saved_by_rc1.kpa.json', import.meta.url), 'utf8'), d = JSON.parse(text), { project: q, notes } = await openProject(text), [pairX, one, cut] = q.spectra;

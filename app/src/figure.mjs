@@ -14,7 +14,10 @@ const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const powerText = v => { if (v >= 0.01 && v < 1e4) return String(+v.toPrecision(3)); const [m, e] = (+v.toPrecision(3)).toExponential().split('e'); return `${m === '1' ? '' : `${m}×`}10${e < 0 ? '⁻' : ''}${[...String(Math.abs(e))].map(c => SUP[c]).join('')}`; };
 const textWidth = (t, pt) => [...String(t)].reduce((w, c) => w + (/[ilIj.,:;'| ()−-]/.test(c) ? 0.34 : /[mwMW%Ω]/.test(c) ? 0.88 : 0.58), 0) * pt;
 
-/* spec: {panels: [{x: {label, scale, lim}, y: {label, scale, lim}, equal, zero, weight, series: [...]}], metadata}
+/* text in lines of at most len points; words longer than a line are cut */
+const wrapped = (t, pt, len) => { const out = ['']; for (let w of String(t).split(/\s+/)) { while (textWidth(w, pt) > len) { let n = 1; while (textWidth(w.slice(0, n + 1), pt) <= len) n++; if (out.at(-1)) out.push(''); out[out.length - 1] = w.slice(0, n); out.push(''); w = w.slice(n); } const s = out.at(-1) ? `${out.at(-1)} ${w}` : w; if (textWidth(s, pt) <= len) out[out.length - 1] = s; else out.push(w); } return out.filter(Boolean); };
+
+/* spec: {panels: [{x: {label, scale, lim}, y: {label, scale, lim}, equal, zero, weight, series: [...]}], metadata, remarks: [text written under the panels]}
    series: {id, name, slot, points: [{x, y, rowId, breakBefore, open, err}], line, markers, dash, width, legend}
    lim: [min, max] with null for automatic. -> {svg, width, height (pt), panels: [{box, X, Y, clipped, dropped}]} */
 export function figure(spec, options = {}) {
@@ -25,7 +28,8 @@ export function figure(spec, options = {}) {
   if (st.legend) for (const p of spec.panels) for (const s of p.series) if (s.legend !== false && s.points.length && !seen.has(s.name)) { seen.add(s.name); entries.push(s); }
   let lx = 0, ly = 0; const items = entries.map(s => { const cut = Math.floor(w / (0.58 * fs)) - 6, name = s.name.length > cut ? `${s.name.slice(0, Math.max(3, cut - 1))}…` : s.name, iw = 22 + textWidth(name, fs) + 10; if (lx && lx + iw > w - 8) { lx = 0; ly += fs * 1.35; } const at = { s, name, x: 4 + lx, y: ly + fs }; lx += iw; return at; });
   const top = items.length ? ly + fs * 1.7 : fs * 0.6;
-  const weights = spec.panels.map(p => p.weight || 1), all = weights.reduce((a, b) => a + b, 0), free = h - top;
+  const weights = spec.panels.map(p => p.weight || 1), all = weights.reduce((a, b) => a + b, 0);
+  const small = fs * 0.85, remarks = (spec.remarks || []).flatMap(t => wrapped(t, small, w - 10)), foot = remarks.length ? remarks.length * small * 1.25 + fs * 0.5 : 0, free = h - top - foot;
   let y0 = top, shared = 0;
   spec.panels.forEach((p, k) => {
     const ph = free * weights[k] / all, pts = p.series.flatMap(s => s.points);
@@ -42,7 +46,7 @@ export function figure(spec, options = {}) {
     const yt = ticks(Y, p.y.scale || 'linear', count(ph * 0.75) + 1), left = shared || fs * 2.1 + Math.max(...yt.map(v => textWidth(label(v, p.y), fs)), fs * (spec.panels.length > 1 ? 2.4 : 1));
     shared = left;                                                             // panels above each other share their left edge
     const box = [left, y0 + fs * 0.7, w - fs * 1.2, y0 + ph - fs * 3.1];
-    if (box[2] - box[0] < 30 || box[3] - box[1] < 25) throw new Error('The figure is too small for its text: make it larger or the font smaller.');
+    if (box[2] - box[0] < 30 || box[3] - box[1] < 25) throw new Error('The figure is too small for its text' + (remarks.length ? ' (with the remarks on the results shown)' : '') + ': make it larger or the font smaller.');
     const fixed = [p.x.lim, p.y.lim].some(l => l && l.some(v => v !== null && v !== undefined));
     if (p.equal && !fixed) [X, Y] = equalAxes(X, Y, box);
     const ax = { min: X[0], max: X[1], scale: p.x.scale || 'linear' }, ay = { min: Y[0], max: Y[1], scale: p.y.scale || 'linear', ...(p.y.power ? { power: true } : {}) }, at = (x, y) => dataToImagePoint({ x, y }, box, ax, ay);
@@ -75,6 +79,7 @@ export function figure(spec, options = {}) {
     const look = styleOf(s.slot), line = s.line ?? st.lines, marks = s.markers ?? st.markers, cy = y - fs * 0.32;
     out.push(el('g', { class: 'legend' }, (line ? el('line', { x1: x, x2: x + 18, y1: cy, y2: cy, stroke: s.color || look.color, 'stroke-width': st.linePt * (s.width || 1), 'stroke-dasharray': s.dash === undefined ? look.dash : s.dash }) : '') + (marks ? el('path', { d: markerPath(look.marker, x + 9, cy, st.markerPt), fill: s.open ?? look.open ? '#fff' : look.color, stroke: look.color, 'stroke-width': 0.6 }) : '') + el('text', { x: x + 21, y }, xml(name))));
   }
+  remarks.forEach((t, i) => out.push(el('text', { class: 'remark', x: 5, y: h - foot + fs * 0.25 + small * (1 + 1.25 * i), 'font-size': small, fill: '#b00020' }, xml(t))));
   const metadata = spec.metadata ? `<metadata>${xml(JSON.stringify({ ...spec.metadata, panels: done.map(d => ({ box_pt: d.box, x: d.X, y: d.Y, pointsOutsideAxes: d.clipped, pointsNotDrawable: d.dropped })) }))}</metadata>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${+st.widthMm.toFixed(3)}mm" height="${+st.heightMm.toFixed(3)}mm" viewBox="0 0 ${+w.toFixed(3)} ${+h.toFixed(3)}" font-family="${xml(st.font)}" font-size="${fs}" fill="#000">${metadata}${st.background ? el('rect', { width: w, height: h, fill: '#fff' }) : ''}${out.join('')}</svg>`;
   return { svg, width: w, height: h, panels: done };
