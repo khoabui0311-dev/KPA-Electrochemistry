@@ -1,13 +1,13 @@
 // End-to-end check of the real app: starts run.py, drives the page in a browser, compares with closed-form answers.
 //   node app/e2e/acceptance.mjs            needs Playwright (any location); screenshots go to e2e-output/
 //   BROWSER_CHANNEL=chrome uses an installed Chrome instead of Playwright's Chromium.
-import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { freqs, blocking, arc, csv } from '../tests/synthetic.mjs';
+import { startApp, stopApp } from './driver.mjs';
 
 const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
@@ -24,10 +24,7 @@ const ARC = file('arc_sample.csv', csv(freqs(1e7, 10, 12), arc(8, 200, 5e-9, 2e-
 const BAD = file('bad_rows.csv', 'f/Hz,Re/Ohm,Im/Ohm\n-5,1,-1\n0,1,-1\nabc,1,-1\n100,5,-3\n10,5,-30\n1,5,-300\n');
 
 /* ---------- run ---------- */
-const python = process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
-const server = spawn(python, [path.join(root, 'run.py'), '--port', '0', '--no-browser']);
-const stopped = new Promise(r => server.on('exit', r));
-const url = await new Promise((resolve, reject) => { let t = ''; server.stdout.on('data', d => { t += d; const m = t.match(/http:\S+/); if (m) resolve(m[0]); }); server.on('exit', c => reject(new Error(`launcher ended: ${c}`))); });
+const { server, stopped, url } = await startApp();
 const browser = await pw.chromium.launch(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {});
 const problems = [], outside = [];
 async function open() {
@@ -214,4 +211,4 @@ try {
   console.error(`not ok ${n + 1} - ${e.stack}\npage errors: ${problems.join(' | ') || 'none'}`);
   await shot('failed').catch(() => {});
   process.exitCode = 1;
-} finally { await browser.close(); server.kill(); }
+} finally { await browser.close(); await stopApp({ server, url }); }

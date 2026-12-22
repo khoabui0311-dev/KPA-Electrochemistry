@@ -23,6 +23,8 @@ export async function startApp() {
   const url = await new Promise((resolve, reject) => { let t = ''; for (const s of [server.stdout, server.stderr]) s.on('data', d => { t += d; const m = t.match(/http:\S+/); if (m) resolve(m[0]); }); server.on('exit', c => reject(new Error(`launcher ended: ${c} ${t}`))); });
   return { server, stopped, url };
 }
+/* on Windows killing the command window would leave the program running: ask it to stop first */
+export async function stopApp({ server, url }) { await fetch(`${url}quit`, { method: 'POST', headers: { 'X-KPA-Quit': '1' } }).catch(() => {}); server.kill(); }
 /* run named steps against the app; steps get an object with the page and helpers */
 export async function check(title, body) {
   const { server, stopped, url } = await startApp();
@@ -55,5 +57,5 @@ export async function check(title, body) {
     console.error(`not ok ${n + 1} - ${e.stack}\npage errors: ${problems.join(' | ') || 'none'}`);
     await t.shot('failed').catch(() => {});
     process.exitCode = 1;
-  } finally { await browser.close(); server.kill(); }
+  } finally { await browser.close(); await stopApp({ server, url }); }
 }
