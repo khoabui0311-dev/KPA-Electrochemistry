@@ -27,7 +27,7 @@ const unchanged = () => { const f = files(dir).filter(x => x !== 'BUILD.json').s
 
 unchanged(); ok(`every file is as listed in BUILD.json (commit ${build.commit})`);
 const a = await start('--no-browser');
-for (const [f, type] of [['', 'text/html'], ['main.mjs', 'text/javascript'], ['src/fit_worker.mjs', 'text/javascript'], ['style.css', 'text/css'], ['mpr_check.html', 'text/html']]) { const r = await fetch(a.url + f); assert.equal(r.status, 200, f); assert.ok(r.headers.get('content-type').startsWith(type), f); assert.match(r.headers.get('content-security-policy'), /default-src 'none'/); await r.arrayBuffer(); }
+for (const [f, type] of [['', 'text/html'], ['main.mjs', 'text/javascript'], ['src/fit_worker.mjs', 'text/javascript'], ['src/suite/worker.mjs', 'text/javascript'], ['lib/kpa_pzsim.mjs', 'text/javascript'], ['style.css', 'text/css'], ['mpr_check.html', 'text/html']]) { const r = await fetch(a.url + f); assert.equal(r.status, 200, f); assert.ok(r.headers.get('content-type').startsWith(type), f); assert.match(r.headers.get('content-security-policy'), /default-src 'none'/); await r.arrayBuffer(); }
 ok(`starts in ${a.ms} ms from "${dir}" and serves the app`);
 const other = Object.values(networkInterfaces()).flat().filter(i => !i.internal && i.family === 'IPv4').map(i => i.address);
 assert.equal(await reaches('127.0.0.1', a.port), true); for (const h of other) assert.equal(await reaches(h, a.port), false, h);

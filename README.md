@@ -1,8 +1,19 @@
 # KPA Electrochemistry
 
-Local app for electrochemistry. Techniques next to impedance are being added (development version): **CV**. For electrochemical impedance (EIS): open EC-Lab `.mpt` and CSV/TXT files, plot Nyquist/Bode, get membrane resistance and conductivity, fit equivalent circuits, analyse temperature series (Arrhenius, VTF), export figures, save the project.
+Local app for electrochemistry in seven techniques next to impedance, all in one project file:
 
-Status: v1.0 **candidate**, not a release: tested with calculated data only — see **[PLAN.md](PLAN.md)** for milestones and tasks.
+| Technique | What it calculates |
+|---|---|
+| **EIS** | Nyquist/Bode, membrane resistance and conductivity, circuit fits, temperature series (Arrhenius, VTF) |
+| **CV** | Cycles and peaks, Dunn, Trasatti, kinetics, capacitance |
+| **Charge–discharge** | Capacity, capacitance, ESR, efficiencies, cycling, self-discharge |
+| **Electrocatalysis** | LSV with RHE and ohmic correction, Tafel, C_dl/ECSA, stability, Faradaic efficiency |
+| **Electrolyzer** | Losses, efficiency, kWh/kg, durability |
+| **Flow battery** | Cycling, polarization (ASR, peak power), OCV/Nernst, pseudo-OCV, crossover |
+| **Piezoionic** | Rise and decay times, sensitivity, lock-in, load-log alignment, Butler–Volmer, D and k⁰ |
+| **Piezoionic simulation** | Voltage of a gel under load (1D, 2D, 3D); E, permeability and up to five parameters from measurements |
+
+Status: **candidate**, not a release: tested with calculated data only. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
 
 ## Start
 
@@ -27,6 +38,7 @@ Your browser opens the app. Stop it with **Quit** in the app, or close its conso
 
 Limits:
 - All results of the techniques next to EIS are exploratory: tested with calculated data only.
+- A simulation is a prediction of a model. That it converged does not say that it describes your gel; tick the finer mesh to see whether the numbers depend on it.
 - Not yet compared with real instrument files or with EC-Lab Z Fit.
 - No Excel files. Binary `.mpr` import is switched off until real `.mpr`/`.mpt` pairs agree; compare yours at `/mpr_check.html` in the running app.
 - The stated uncertainty of σ covers the geometry only. The standard error of a fitted R is listed separately and not included; the choice of method or circuit is covered by neither.

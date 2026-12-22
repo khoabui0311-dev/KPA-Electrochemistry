@@ -1,5 +1,5 @@
 // Simulation of a piezoionic gel cell and fits of its parameters. All physics: KPA-PZSIM-01. Predictions, not measurements.
-import { PzSim, PzFit, CASES, FIT_PARAMS, caseParams, engineParams, inputProblems, scalesOf, mechanicsFit, voltageFit } from '../../lib/kpa_pzsim.mjs';
+import { PzSim, PzFit, CASES, caseNote, FIT_PARAMS, caseParams, engineParams, inputProblems, scalesOf, mechanicsFit, voltageFit } from '../../lib/kpa_pzsim.mjs';
 import { complete, increasing, refuse } from './workflow.mjs';
 
 const TOOL = 'KPA-PZSIM-01', fin = Number.isFinite, D = caseParams('neutral');
@@ -10,7 +10,7 @@ export function formOfCase(name) {
   for (const [k, v] of Object.entries(c)) if (typeof v === 'number') f[k] = String(v); for (const k of ['side', 'free', 'top', 'bottom']) f[`d_${k}`] = !!c.drain[k]; for (const k of ['flow', 'baro', 'compact']) f[`c_${k}`] = !!c.coup[k]; return f;
 }
 const NAMES = { neutral: 'Neutral ionogel', charged: 'Charged ionogel', eutecto: 'Eutectogel on copper', plane: 'In-plane strip', bench: 'Benchmark, 100 nm' };
-const CELL = [{ type: 'note', label: 'The numbers below start as those of an example gel. Replace them with your own.' }, { type: 'presets', label: 'Example', options: Object.keys(CASES).map(k => [k, NAMES[k], formOfCase(k)]) },
+const CELL = [{ type: 'note', label: 'The numbers below start as those of an example gel. Replace them with your own.' }, { type: 'presets', label: 'Example', options: Object.keys(CASES).map(k => [k, NAMES[k], formOfCase(k), caseNote(k)]) },
   { type: 'head', label: 'Cell' }, { k: 'geo', label: 'Geometry', type: 'select', req: true, def: '2d', options: [['1d', 'layer between two electrodes (1D)'], ['2d', 'disc pressed on its centre (2D)'], ['3d', 'strip on two electrodes (3D)']] },
   n('R', 'Gel radius', 'mm', { ...pos, show: stack }), n('L', 'Gel thickness', 'mm', pos), n('a', 'Radius of the press', 'mm', { ...pos, show: is('2d', '3d') }), n('ret', 'Radius, top electrode', 'mm', { ...pos, show: is('2d') }), n('reb', 'Radius, bottom electrode', 'mm', { ...pos, show: is('2d') }),
   n('slen', 'Strip length', 'mm', { ...pos, show: is('3d') }), n('swid', 'Strip width', 'mm', { ...pos, show: is('3d') }), { k: 'etype', label: 'Electrodes', type: 'select', req: true, def: 'pads', options: [['pads', 'pads under the ends'], ['ends', 'on the end faces']], show: is('3d') }, n('padl', 'Pad length', 'mm', { ...pos, show: f => f.geo === '3d' && f.etype === 'pads' }), n('xp', 'Press centre from the left end', 'mm', { min: 0, show: is('3d') }),

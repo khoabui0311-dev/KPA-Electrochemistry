@@ -1,6 +1,7 @@
 // End-to-end check of the techniques next to EIS, in the real app.   node app/e2e/suite.mjs   (options: see driver.mjs)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { check, file, near } from './driver.mjs';
 import { demoCv } from '../src/suite/cv.mjs';
 import { demoGcd, demoRfb } from '../src/suite/gcd.mjs';
@@ -94,4 +95,19 @@ await check('suite: piezoionic simulation', async t => {
   await step('E, κ and the fixed charge come back from recordings', async () => { await bring(files(demoSim), facts(t, demoSim)); await p.click('#tab-sim-volt'); const { d_side, d_free, ...shown } = demoSimForm; await form({ ...shown, model: 'thin', eta: '0.05', c0: '1', phi0: '0.7', dp: '20', dm: '10', hp: '1' }); await p.click('#tab-sim-mech'); await run(); near(await value('Young’s modulus E (drained)'), 150, 0.02); await shot('sim-mech');
     await p.click('#tab-sim-volt'); await run(); near(await value('Fixed-charge density'), 0.3, 0.01); near(await value('Permeability κ'), 3e-16, 0.01); assert.match(await text('#suite-result'), /does not prove the mechanism/); await shot('sim-volt'); });
   await step('save and reopen', () => reopen(t, 'sim.kpa.json'));
+});
+
+await check('suite: mixed project', async t => {
+  const { step, tech, text, shot, save } = t; const p = t.p, seen = {}, tables = async () => (await t.p.locator('#suite-result table').allTextContents()).join('\n'), ready = () => p.waitForFunction(() => !document.querySelector('#stop') && /calculated\./.test(document.querySelector('#status').textContent));
+  // technique: [calculation, kinds of its examples it uses, settings the user has to choose]
+  const PLAN = { cv: ['cv-dunn'], gcd: ['gcd-rate'], cat: ['cat-lsv'], ely: ['ely-cell'], rfb: ['rfb-pol'], piezo: ['pz-events', /steps/], sim: ['sim-mech', /displacement/] };
+  await step('an impedance project saved by the first version opens; its results are shown as saved', async () => { await p.setInputFiles('#project-input', fileURLToPath(new URL('../../fixtures/synthetic/project/saved_by_m1.kpa.json', import.meta.url))); await p.waitForFunction(() => /Opened/.test(document.querySelector('#status').textContent)); seen.eis = await text('#panel'); await shot('mixed-eis'); });
+  await step('every technique: Load demo, calculate one result', async () => { for (const [id, [wf, use]] of Object.entries(PLAN)) {
+    await tech(id); await p.click('#demo'); await p.waitForFunction(() => /Demo loaded/.test(document.querySelector('#status').textContent), null, { timeout: 20000 }); if (use) await only(t, use); await p.click(`#tab-${wf}`); await t.tick(); await p.click('#run'); await ready().catch(async e => { throw new Error(`${wf}: ${await text('#panel')} ${e.message}`); }); seen[id] = await tables(); assert.equal(await text('#result-state'), 'current', wf); assert.ok(seen[id].length > 50, wf); } await shot('mixed-sim'); });
+  let f; await step('unsaved work is asked about; Cancel keeps it', async () => { await p.click('#new'); await p.locator('dialog', { hasText: 'not saved' }).waitFor(); await p.locator('dialog button', { hasText: 'Cancel' }).click(); assert.equal(await tables(), seen.sim); f = await save('#save', 'mixed.kpa.json'); assert.equal(await text('#unsaved'), ''); });
+  await step('opened in a new window: every result as before, current, nothing recalculated', async () => {
+    const q = await t.open(); await q.setInputFiles('#project-input', f); await q.waitForFunction(() => /Opened/.test(document.querySelector('#status').textContent)); assert.match(await t.text('#status'), /not recalculated/);
+    for (const [id, [wf]] of Object.entries(PLAN)) { await q.click(`#tech-${id}`); await q.click(`#tab-${wf}`); await t.tick(); assert.equal(await tables(), seen[id], wf); assert.equal(await t.text('#result-state'), 'current', wf); assert.equal(await q.locator('.chip.sim').count(), 0, wf); }
+    await q.click('#tech-eis'); await t.tick(); assert.equal(await t.text('#panel'), seen.eis); });
+  await step('one changed dataset: only the results made from it are out of date', async () => { const q = t.p; await q.click('#tech-cv'); await q.click('#tab-cv-dunn'); await q.click('#tab-data'); await q.fill('#exclude', '20'); await q.press('#exclude', 'Tab'); await t.tick(); await q.click('#tab-cv-dunn'); assert.equal(await t.text('#result-state'), 'out of date'); assert.equal(await tables(), seen.cv); await t.shot('mixed-stale'); await q.click('#tech-gcd'); await q.click('#tab-gcd-rate'); assert.equal(await t.text('#result-state'), 'current'); });
 });

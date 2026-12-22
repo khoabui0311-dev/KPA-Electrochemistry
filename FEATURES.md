@@ -12,6 +12,7 @@
 | `kinetics` (`Kin.analyze`, all 7 models) | Kinetics: Randles–Ševčík, Nicholson, irreversible, Laviron, thin film, semi-infinite, finite diffusion | integrated |
 | `storagePerformance` | Capacitance, capacity, Ragone | integrated for current, per area, per mass; per volume not offered |
 | `Dunn.parseText`, `analyzeSheet`, `harmonizeUnits` | the app's own importer does this | not used, to avoid a second parser |
+| `forwardDir` | helper inside the calculations above | integrated through them |
 
 ## KPA-GCD-01 (`app/lib/kpa_gcd.mjs`): techniques Charge–discharge and Flow battery
 | Library function | In the app | State |
@@ -22,6 +23,7 @@
 | `ocvFit`, `pseudoOCV` | OCV/Nernst; pseudo-OCV from slow cycling | integrated |
 | `selfDischargeSet` | Self-discharge; crossover current for a flow cell | integrated |
 | `rfbTheoretical`, `RFB` generators | theoretical capacity; example data | integrated |
+| `avgMetrics`, `linR2`, `Dunn` | helpers inside the calculations above | integrated through them |
 
 ## KPA-ECHEM-BASIC-01 (`app/lib/kpa_echem_basic.mjs`): techniques Electrocatalysis and Electrolyzer
 | Library function | In the app | State |
@@ -32,6 +34,8 @@
 | `faradaicEfficiency` | Faradaic efficiency from typed amounts | integrated |
 | `Electrolyzer.analyze` (all 9 types, own products) | Full cell: losses, efficiency, kWh/kg, rate, conversion, saving | integrated |
 | `Electrolyzer.durability` | Durability | integrated |
+| `REACTIONS`, `ecUI` | lists of reactions and cell types in the forms | integrated |
+| `atCurrent`, `atOverpotential`, `branch`, `toRHE`, `refPotential`, `REFERENCE_ELECTRODES`, `ErevT`, `ErevWater`, `kWhPerKg`, `feedMol`, `linfit`, `interp`, `F`, `Rg` | helpers and constants; the calculations above already contain them | no calculator of their own |
 
 ## KPA-PIEZO-01 (`app/lib/kpa_piezo.mjs`): technique Piezoionic
 | Library function | In the app | State |
@@ -43,6 +47,7 @@
 | `alignLoadLog`, `Piezo.resample` | Align a load log; the shift is typed by the user, never applied by itself | integrated |
 | `polarizationFit` | Butler–Volmer fit | integrated |
 | `cvRateSeries` | D and k⁰ from CVs at several scan rates | integrated |
+| `PzGlobal`, `stepProgram` | whole-recording fit; example data | integrated through the rows above |
 | `readRecording` | the app's own importer does this | not used, to avoid a second parser |
 | `Piezo.eisTimes`, `apparent`, `interfaceOf`, `ionPair` (time scales and transport from an impedance fit) | none | **blocked**: the Library exports them but states that they are not wrapped or tested there |
 
@@ -51,10 +56,11 @@ Every curve and record of a simulation is marked "simulated, not measured".
 
 | Library function | In the app | State |
 |---|---|---|
-| `caseParams`, `CASES`, `MAT` | The five examples as buttons that fill the form; values left as in the example gel are listed as such | integrated |
+| `caseParams`, `CASES`, `caseNote`, `DEF` | The five examples as buttons that fill the form, with their description; values left as in the example gel are listed as such | integrated |
 | `problems`, `inputProblems`, `engineProblems`, `engineParams` | Units, ranges and refusals by name | integrated |
-| `simulate`, `PzSim.create` | Simulate the voltage: layer (1D), disc (2D), strip (3D); thin or resolved double layers; press and release, measured load, given pressure difference; progress and Stop; optional second run with a finer mesh | integrated |
+| `simulate`, `PzSim`, `PzFit` | Simulate the voltage: layer (1D), disc (2D), strip (3D); thin or resolved double layers; press and release, measured load, given pressure difference; progress and Stop; optional second run with a finer mesh | integrated |
 | `scalesOf` | Characteristic times and lengths | integrated |
+| `MAT` (bulk values of three gels without the electrodes) | the same numbers are in the five examples | not offered separately |
 | `sim.fields` | Profiles of concentration, potential and pressure along a line | integrated; maps of a whole section are **not integrated** (their drawing is not in the Library) |
 | `unitResponse`, `mechanicsFit` | E and permeability from displacement | integrated |
 | `voltageFit`, `fittable`, `FIT_PARAMS` | Fit of one to five chosen parameters; correlated, weak and ineffective ones are named | integrated |

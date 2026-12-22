@@ -97,7 +97,7 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | S4 | Redox flow battery (GCD-01) | M | S2 | Known ASR, Nernst slope recovered | **done** |
 | S5 | Piezoionic experiments (PIEZO-01) | L | S0 | Known τ, sensitivity, j₀ recovered | **done** |
 | S6 | Piezoionic simulation (PZSIM-01) | L | S0 | Limits agree; can be stopped | **done** |
-| S7 | Mixed projects, feature matrix, Windows package | M | S1–S6 | CI green on Linux and Windows | todo |
+| S7 | Mixed projects, feature matrix, Windows package | M | S1–S6 | CI green on Linux and Windows | **built**; real recordings and an independent review still open |
 
 ### Later
 Kramers–Kronig check, DRT, batch processing.
