@@ -148,15 +148,17 @@ export function suggest(text) {
   }
   return suggestColumns(text, { delimiter, headerLine });
 }
-/* guess columns, units, sign and decimal separator for a given separator and header line (0 = no header line) */
-export function suggestColumns(text, { delimiter, headerLine }) {
+/* guess columns, units, sign and decimal separator for a given separator and header line (0 = no header line);
+   `only` {role: column} names the column of a role instead of guessing it */
+export function suggestColumns(text, { delimiter, headerLine, only = {} }) {
   const s = { version: IMPORTER_VERSION, delimiter, headerLine, decimal: null, f: { col: null, unit: null }, re: { col: null, unit: null },
     im: { col: null, unit: null, sign: null }, cycle: { col: null }, nyquistOnly: false, splitRestarts: false, acknowledged: [] };
   if (headerLine === null) return s;
   const t = readTable(text, s);
   for (const role of ['f', 're', 'im', 'cycle']) {
     const at = t.roles.flatMap((r, i) => (r === role ? [i] : []));
-    if (at.length === 1) s[role].col = at[0];
+    if (role in only) s[role].col = only[role];
+    else if (at.length === 1) s[role].col = at[0];
   }
   for (const role of ['f', 're', 'im']) s[role].unit = fileUnit(t, role, s[role].col).unit;
   s.im.sign = fileSign(t, s.im.col);

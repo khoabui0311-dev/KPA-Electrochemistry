@@ -1,6 +1,10 @@
 // Small DOM helpers. Text always goes in as text nodes, never as HTML: file names and cells are untrusted input.
 const SVG = 'http://www.w3.org/2000/svg';
 
+const clean = kids => kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false);
+/* replace the content of an element; null, undefined and false are skipped */
+export const fill = (el, ...kids) => el.replaceChildren(...clean(kids));
+
 function build(el, attrs, kids) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === null || v === undefined || v === false) continue;
@@ -8,7 +12,7 @@ function build(el, attrs, kids) {
     else if (k === 'value' || k === 'checked' || k === 'disabled' || k === 'selected') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  el.append(...kids.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
+  el.append(...clean(kids));
   return el;
 }
 export const h = (tag, attrs, ...kids) => {
