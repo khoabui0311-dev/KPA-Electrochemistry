@@ -73,6 +73,13 @@ await check('v1.0', async t => {
     await t.shot('v1-3-export'); await p.fill('#exp-widthMm', ''); assert.equal(await p.isEnabled('#exp-svg'), false); await p.click('#exp-close');
     assert.match(readFileSync(await t.save('#temp-csv', 'v1-series.csv'), 'utf8'), /Ea,2[45]\.\d+,[\d.e-]+,kJ\/mol/);
   });
+  await step('a .mpr file is refused with the reason; the comparison page answers', async () => {
+    await p.setInputFiles('#file-input', { name: 'x.mpr', mimeType: 'application/octet-stream', buffer: Buffer.from('BIO-LOGIC MODULAR FILE') });
+    await p.waitForFunction(() => /x\.mpr: this \.mpr file cannot be read/.test(document.body.innerText)); assert.equal(await p.locator('#datasets li').count(), 5);
+    const q = await p.context().newPage(); await q.goto(new URL('mpr_check.html', p.url()).href);
+    await q.setInputFiles('#mpr', { name: 'x.mpr', mimeType: 'application/octet-stream', buffer: Buffer.from('BIO-LOGIC MODULAR FILE') }); await q.setInputFiles('#mpt', { name: 'x.mpt', mimeType: 'text/plain', buffer: Buffer.from('EC-Lab ASCII FILE') });
+    await q.click('#compare'); await q.waitForFunction(() => /NOT READ/.test(document.getElementById('report').textContent)); await q.close();
+  });
   //NEXT
   await step('save and reopen: the same fits and results', async () => {
     await p.click('#tab-results'); const before = await text('#results-table'), csv1 = readFileSync(await t.save('#export-csv', 'v1-a.csv'), 'utf8'), saved = await t.save('#save', 'v1.kpa.json');

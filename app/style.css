@@ -147,3 +147,5 @@ svg.topology .use rect { fill: var(--sel); stroke: var(--accent); stroke-width: 
 .exp-form { max-height: 68vh; overflow: auto; padding-right: 6px; }
 .exp-form .field { grid-template-columns: 105px 1fr auto; }
 .exp-view { background: var(--page); padding: 10px; } .exp-view svg { display: block; margin: auto; background: #fff; width: auto; height: auto; min-width: 60%; max-width: 100%; max-height: 52vh; }
+/* stand-alone pages */
+body.page { display: block; overflow: auto; } .page main { max-width: 760px; margin: 24px auto; padding: 0 16px; } .page pre { white-space: pre-wrap; background: var(--page); padding: 10px; min-height: 3em; }

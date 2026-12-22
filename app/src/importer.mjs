@@ -8,6 +8,7 @@
 // Stored convention: f in Hz, re and im in ohm, im = Im(Z) with its own sign (negative for a capacitor).
 import { decodeText, Instr, Mpr } from '../lib/kpa_instrument_io.mjs';
 import { Memb } from '../lib/kpa_membrane.mjs';
+import { mprText } from './mpr.mjs';
 
 export const IMPORTER_VERSION = 1;
 export const MAX_BYTES = 50e6;
@@ -25,7 +26,7 @@ export const REASONS = {
 /* ---------- bytes to text ---------- */
 export function decodeBytes(name, bytes) {
   if (bytes.length > MAX_BYTES) throw new Error(`${name} is larger than ${MAX_BYTES / 1e6} MB`);
-  if (/\.mpr$/i.test(name) || Mpr.isMpr(bytes)) throw new Error(`${name}: binary .mpr files are not supported yet. In EC-Lab use "Export as text" and import the .mpt file.`);
+  if (/\.mpr$/i.test(name) || Mpr.isMpr(bytes)) return mprText(name, bytes);                      // refuses until a version is qualified
   if ((bytes[0] === 0x50 && bytes[1] === 0x4b) || (bytes[0] === 0xd0 && bytes[1] === 0xcf)) throw new Error(`${name}: Excel workbooks are not supported yet. Save the sheet as CSV, or copy the cells and use Paste.`);
   const bom16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null;
   const text = (bom16 ? new TextDecoder(bom16, { fatal: true }).decode(bytes) : decodeText(bytes)).replace(/^\uFEFF/, '');
@@ -140,7 +141,7 @@ export function suggest(text) {
       const { cells } = readRecord(lines, i, d);
       if (cells.length < 2 || cells.filter(looksNumeric).length > cells.length / 3) continue;
       const roles = cells.map(roleOf), score = ['f', 're', 'im', 'cycle'].filter(r => roles.includes(r)).length;
-      if (score >= 2 && (!best || score > best.score || (score === best.score && i === best.i && cells.length > best.n))) best = { score, i, d, n: cells.length };
+      if (score >= 2 && (!best || score > best.score || (score === best.score && i === best.i && cells.length > best.n && d !== 'ws'))) best = { score, i, d, n: cells.length };
     }
     if (!best) {
       // no known column names: the separator that gives the most numeric rows; the header is the text line above them

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Compare .mpr and .mpt</title><link rel="stylesheet" href="style.css"><script type="module" src="src/mpr_check.mjs"></script></head>
+<body class="page"><main>
+<h1>Compare a .mpr file with its .mpt export</h1>
+<p>The app does not import binary <code>.mpr</code> files yet. Before that is switched on, the reader must give the same numbers as EC-Lab. Choose <strong>one impedance measurement in both formats</strong>: the original <code>.mpr</code>, and the <code>.mpt</code> made from it in EC-Lab with "Export as text" (include freq, Re(Z), −Im(Z) and cycle number).</p>
+<p>Both files stay on this computer. The report holds no measured values and no file names, so you can pass it on.</p>
+<p><label>.mpr file <input type="file" id="mpr" accept=".mpr"></label></p>
+<p><label>.mpt file <input type="file" id="mpt" accept=".mpt"></label></p>
+<p><button type="button" id="compare" class="primary">Compare</button> <a href="./">Back to the app</a></p>
+<pre id="report" aria-live="polite"></pre>
+<p class="help">Useful pairs: one with a single cycle, one with several cycles or repeated sweeps, and one from every EC-Lab version you use.</p>
+</main></body></html>

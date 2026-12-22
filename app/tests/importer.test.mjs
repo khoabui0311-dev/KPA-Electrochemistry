@@ -93,7 +93,7 @@ test('odd files: open quote, header choice out of range, binary formats', () => 
   assert.equal(r.nOk, 2); assert.match(r.warnings[0], /never closed/);
   assert.match(review(q, { ...suggest(q), headerLine: 99 }).problems[0].text, /outside the file/);
   assert.equal(suggestColumns(q, { delimiter: ',', headerLine: 1 }).re.col, 1);
-  assert.throws(() => decodeBytes('x.mpr', new Uint8Array([1])), /not supported yet/);
+  assert.throws(() => decodeBytes('x.mpr', new Uint8Array([1])), /cannot be read .*Export as text/);
   assert.throws(() => decodeBytes('x.xlsx', new Uint8Array([0x50, 0x4b, 3, 4])), /Excel/);
   assert.throws(() => decodeBytes('x.txt', new Uint8Array([65, 0, 66])), /not a text file/);
 });
@@ -107,4 +107,9 @@ test('M1 review 4, 6: every spelling of an area unit is refused or needs a tick;
   assert.deepEqual(['(Ω)', '(kΩ)', '(k Ohm)', '(MΩ)', '(mOhm)', '(kilo-ohm)', '(x1000 Ohm)', '(KOhm)'].map(unit), ['ohm', 'kohm', 'kohm', 'Mohm', 'mohm', null, null, null]);
   const eu = 'f/Hz;Re/Ohm;Im/Ohm\n1.000;1.234;-1.100\n', dot = 'f/Hz;Re/Ohm;Im/Ohm\n1.000;0.234;-1.100\n';
   assert.match(review(eu, suggest(eu)).problems[0].text, /1\.234 or 1234/); assert.equal(review(dot, suggest(dot)).ready, true);
+});
+
+test('a tab-separated table keeps the tab although "cycle number" contains a space', () => {
+  const t = 'freq/Hz\tRe(Z)/Ohm\t-Im(Z)/Ohm\tcycle number\n1e5\t10\t2\t1\n1e4\t11\t3\t1\n1e3\t12\t4\t1', s = suggest(t);
+  assert.equal(s.delimiter, '\t'); assert.equal(review(t, s).nOk, 3); assert.equal(suggest(t.replace(/\tcycle number/, '\tcycle').replace(/\t/g, '  ')).delimiter, 'ws');
 });
