@@ -1,12 +1,18 @@
 // KPA Electrochemistry: application entry point.
-import { h, setStatus } from './src/dom.mjs';
+import { h, fill, ask, setStatus } from './src/dom.mjs';
 import { decodeBytes, review, suggest } from './src/importer.mjs';
 import { importDialog, pasteDialog } from './src/import_dialog.mjs';
-import { newProject, addImport } from './src/project.mjs';
+import { newProject, addImport, planRemap, applyRemap, removeSpectra } from './src/project.mjs';
+import { renderSidebar } from './src/sidebar.mjs';
 
 const $ = id => document.getElementById(id);
 const project = newProject();
+const view = { activeId: null };
 let busy = false;
+
+const active = () => project.spectra.find(x => x.id === view.activeId) || null;
+const importOf = x => project.imports.find(i => i.id === x.importId);
+const fileOf = x => project.files.find(f => f.id === importOf(x).fileId);
 
 /* ---------- import ---------- */
 /* items: [{name, bytes, source}]; each file gets the dialog, unless it matches settings the user applied to all */
@@ -30,7 +36,7 @@ async function importFiles(items) {
       } catch (e) { errors.push(e.message); }
     }
   } finally { busy = false; }
-  if (added.length) render();
+  if (added.length) { view.activeId = added[0].id; render(); }
   const text = [added.length && `Imported ${added.length} spectr${added.length > 1 ? 'a' : 'um'}.`, cancelled && `${cancelled} file${cancelled > 1 ? 's' : ''} cancelled, nothing changed.`, ...errors].filter(Boolean).join(' ');
   setStatus(text, errors.length ? 'error' : added.some(s => s.warnings.length) ? 'warn' : 'info');
 }
@@ -57,14 +63,54 @@ async function loadDemo() {
       const bytes = new Uint8Array(await (await fetch(`demo/${name}`)).arrayBuffer());
       await addImport(project, { name, bytes, source: 'demo', settings: suggest(decodeBytes(name, bytes)) });
     }
+    view.activeId = project.spectra.at(-3).id;
     render();
     setStatus('Demo loaded: calculated (synthetic) spectra, not measurements.');
   } catch (e) { setStatus(`Demo: ${e.message}`, 'error'); }
 }
 
+/* ---------- samples ---------- */
+async function editMapping(x) {
+  const imp = importOf(x), file = fileOf(x);
+  const ans = await importDialog({ name: file.name, text: decodeBytes(file.name, file.bytes), settings: imp.settings, editing: true });
+  if (!ans) return setStatus('Mapping unchanged.');
+  if (JSON.stringify(ans.settings) === JSON.stringify(imp.settings)) return setStatus('Mapping unchanged.');
+  const plan = planRemap(project, imp.id, ans.settings);
+  if (plan.removed.length && !await ask('Remove samples?', `With this mapping these samples no longer exist: ${plan.removed.map(o => o.name).join(', ')}.`, [{ label: 'Cancel', value: false }, { label: 'Apply and remove', value: true, primary: true }])) return setStatus('Mapping unchanged.');
+  applyRemap(project, plan, ans.settings);
+  render();
+  setStatus('Mapping changed; the original file was read again.');
+}
+async function removeSample(x) {
+  if (!await ask('Remove sample?', `Remove "${x.name}" from this project? The file on your disk is not touched.`, [{ label: 'Cancel', value: false }, { label: 'Remove', value: true, primary: true }])) return;
+  removeSpectra(project, [x.id]);
+  render();
+}
+const samples = {
+  show(id, on) { project.spectra.find(x => x.id === id).visible = on; render(); },
+  showAll(on) { project.spectra.forEach(x => { x.visible = on; }); render(); },
+  activate(id) { if (id !== view.activeId) { view.activeId = id; render(); document.querySelector(`#datasets [data-id="${id}"] .pick`)?.focus(); } },
+  rename(id, name) { const x = project.spectra.find(o => o.id === id); if (name !== x.name) Object.assign(x, { name, renamed: true }); render(); },
+};
+
 /* ---------- screen ---------- */
+const el = { side: h('nav', { id: 'side', 'aria-label': 'Samples' }), center: h('section', { id: 'center' }), panel: h('aside', { id: 'panel' }) };
 function render() {
-  $('workspace').replaceChildren(h('ul', { id: 'datasets' }, project.spectra.map(s => h('li', {}, `${s.name}: ${s.rows.length} rows`))));
+  if (!project.spectra.length) {
+    view.activeId = null;
+    return fill($('workspace'), h('p', { class: 'empty' }, 'Import EC-Lab .mpt or CSV/TXT files (or drop them here), paste cells, or load the demo.'));
+  }
+  if (!active()) view.activeId = project.spectra[0].id;
+  if (!el.side.isConnected) fill($('workspace'), el.side, el.center, el.panel);
+  renderSidebar(el.side, { project, activeId: view.activeId }, samples);
+  renderPanel(active());
+}
+function renderPanel(x) {
+  const imp = importOf(x), file = fileOf(x);
+  fill(el.panel, h('h2', {}, x.name),
+    h('p', { class: 'meta' }, [file.name, imp.meta.technique, imp.meta.started && `started ${imp.meta.started}`].filter(Boolean).join(' · ')),
+    h('p', { class: 'actions' }, h('button', { type: 'button', id: 'edit-mapping', onclick: () => editMapping(x) }, 'Edit mapping…'), h('button', { type: 'button', id: 'remove', onclick: () => removeSample(x) }, 'Remove…')),
+    x.warnings.map(w => h('p', { class: 'msg warn' }, w)));
 }
 
 async function quit() {
@@ -81,5 +127,5 @@ $('toolbar').append(fileInput, button('import', 'Import files…', () => fileInp
   h('span', { class: 'gap' }), button('quit', 'Quit', quit));
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files.length && !document.querySelector('dialog[open]')) pickFiles([...e.dataTransfer.files]); });
-$('workspace').replaceChildren(h('p', { class: 'empty' }, 'Import EC-Lab .mpt or CSV/TXT files (or drop them here), paste cells, or load the demo.'));
+render();
 setStatus('Ready. Everything stays on this computer.');
