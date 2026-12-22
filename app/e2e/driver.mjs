@@ -47,6 +47,13 @@ export async function check(title, body) {
     pick: name => t.p.locator('#datasets .pick', { hasText: name }).click(),
     // Chromium drops downloads beyond about ten a second, which only a script can reach: pause after each
     save: async (click, name) => { const [d] = await Promise.all([t.p.waitForEvent('download'), t.p.click(click)]); const to = path.join(out, name); await d.saveAs(to); await t.p.waitForTimeout(120); return to; },
+    /* techniques: import with the suggested mapping, fill settings ({key: value} by field), run, read a value of the result */
+    tech: async (id, tab) => { await t.p.click(`#tech-${id}`); await t.p.waitForSelector(`#tech-${id}[aria-pressed=true]`); if (tab) await t.p.click(`#tab-${tab}`); await t.tick(); },
+    bring: async (files, act = null) => { await t.p.setInputFiles('#file-input', files); for (const f of files) { await t.p.locator('dialog h2', { hasText: path.basename(f) }).waitFor(); if (act) await act(f); await t.p.click('#ds-ok:enabled'); } await t.p.waitForSelector('dialog', { state: 'detached' }); await t.tick(); },
+    form: async o => { for (const [k, v] of Object.entries(o)) { const e = t.p.locator(`[id="f-${k}"]`); if (typeof v === 'boolean') await e.setChecked(v); else if (await e.evaluate(n => n.tagName) === 'SELECT') await e.selectOption(v); else { await e.fill(v); await e.press('Tab'); } await t.tick(); } },
+    run: async (ms = 30000) => { await t.p.click('#run'); await t.p.waitForFunction(() => !document.querySelector('#stop') && /calculated/.test(document.querySelector('#status').textContent), null, { timeout: ms }); assert.doesNotMatch(await t.text('#status'), /not calculated/i, await t.text('#panel')); assert.equal(await t.text('#result-state'), 'current'); },
+    value: async name => read(await t.p.locator('#result-values tr', { has: t.p.locator('td.left', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).first().locator('td.wrap').first().innerText()),
+    cells: (title, col) => t.p.evaluate(([a, b]) => { const q = [...document.querySelectorAll('#suite-result table')].find(e => e.dataset.title === a), k = [...q.querySelectorAll('th')].findIndex(e => e.textContent.startsWith(b)); return [...q.querySelectorAll('tbody tr')].map(r => r.children[k].textContent.replace(/−/g, '-')); }, [title, col]),
     /* import files; every dialog is accepted as suggested */
     load: async files => { const before = await t.p.locator('#datasets li').count(); await t.p.setInputFiles('#file-input', files); for (const f of files) { await t.p.locator('dialog h2', { hasText: path.basename(f) }).waitFor(); await t.p.click('#im-ok:enabled'); } await t.p.locator('#datasets li').nth(before + files.length - 1).waitFor(); } };
   try {

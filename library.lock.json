@@ -7,7 +7,24 @@
     "toolbox/kpa_eis.mjs",
     "toolbox/kpa_membrane.mjs",
     "toolbox/kpa_plot_geometry.mjs",
-    "toolbox/kpa_curve_picking.mjs"
+    "toolbox/kpa_curve_picking.mjs",
+    "toolbox/kpa_cv.mjs",
+    "toolbox/kpa_gcd.mjs",
+    "toolbox/kpa_echem_basic.mjs",
+    "toolbox/kpa_piezo.mjs",
+    "toolbox/kpa_pzsim.mjs"
   ],
-  "note": "Copies are unchanged. Fix problems in the Library, then run tools/update_lib.sh. Thuan PHAM code used with his permission (owner, 2026-12-19)."
+  "note": "Copies are unchanged. Fix problems in the Library, then run tools/update_lib.sh. Thuan PHAM code used with his permission (owner, 2026-12-19).",
+  "blobs": {
+    "toolbox/kpa_instrument_io.mjs": "8089944944bdb8c71157b2ffed038a7b587a45ae",
+    "toolbox/kpa_eis.mjs": "2264ff7c8f174cb1ced2447d51896c1b0e017f46",
+    "toolbox/kpa_membrane.mjs": "16f43713e93cb221f740370648b5492a75c4be4c",
+    "toolbox/kpa_plot_geometry.mjs": "a3b53276fc1daf7841f2872746ef43b15a8311cb",
+    "toolbox/kpa_curve_picking.mjs": "2babbfdeb0d1dc873f4c4c232f2b4220b284e1f5",
+    "toolbox/kpa_cv.mjs": "0d1a13d41710b5bb97e33624417951701cb90090",
+    "toolbox/kpa_gcd.mjs": "3552da81720fff0e02ef91e50de8cb0cf69e6403",
+    "toolbox/kpa_echem_basic.mjs": "8aadea04b02cd880d318d45da619a51005f131ea",
+    "toolbox/kpa_piezo.mjs": "236be4e9216a67350bb673d65a49872b7f470d0a",
+    "toolbox/kpa_pzsim.mjs": "0c8985bfeadc2b81bfc2a2c90030abd0e9e3634f"
+  }
 }

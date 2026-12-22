@@ -47,6 +47,8 @@ jobs:
         run: node app/e2e/acceptance.mjs
       - name: End-to-end check in Chrome, fits, temperature series, figures
         run: node app/e2e/v1.mjs
+      - name: Other techniques in the real app
+        run: node app/e2e/suite.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -99,6 +101,7 @@ jobs:
           npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.56.1
           node app/e2e/acceptance.mjs
           node app/e2e/v1.mjs
+          node app/e2e/suite.mjs
       - name: Keep the candidate for the owner's test
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4

@@ -1,0 +1,216 @@
+// The workspace of all techniques next to EIS: datasets on the left, plots, table and results in the middle, the stated
+// values and the settings of the open calculation on the right. Every technique is drawn from its description (registry).
+import { h, fill, ask, afterPointer, keepFocus } from '../dom.mjs';
+import { decodeBytes } from '../importer.mjs';
+import { Plot } from '../plots.mjs';
+import { interact } from '../interact.mjs';
+import { show } from '../scale.mjs';
+import { swatch } from '../sidebar.mjs';
+import { FitRunner } from '../fit_runner.mjs';
+import { TECHS, tech, workflow } from './registry.mjs';
+import { KINDS, readColumns } from './columns.mjs';
+import { datasetDialog, metaFields, workingUnit } from './dataset_dialog.mjs';
+import { addDatasets, removeDataset, remap, datasetsFor, dataOf, fileOf, textOf } from './datasets.mjs';
+import { META, metaFor, formOf, formKey, shownFields, selection, prepareRun, sameInputs, isStale, storeResult, checkField } from './workflow.mjs';
+import { panelsOf, resultCsv, resultRecord, figureSource } from './output.mjs';
+
+const PAGE = 200, TABLE_MAX = 200;
+/* what a raw plot shows, per kind: [title, x role, y role, x label, y label] */
+const RAW = { cv: [['CV', 'E', 'I']], gcd: [['Voltage', 't', 'V'], ['Current', 't', 'I']], iv: [['Current and voltage', 'I', 'E']], timeE: [['Voltage', 't', 'y']], timeI: [['Current', 't', 'y']], ocv: [['Open-circuit voltage', 'soc', 'V']], piezo: [['Voltage', 't', 'V'], ['Load', 't', 'M']], load: [['Load', 't', 'M']], disp: [['Displacement', 't', 'u'], ['Load', 't', 'M']] };
+const BIG = { V: [[1e-3, 'mV'], [1e-6, 'µV']], A: [[1e-3, 'mA'], [1e-6, 'µA'], [1e-9, 'nA']], 'A/cm²': [[1e-3, 'mA/cm²'], [1e-6, 'µA/cm²']], 'A/g': [], m: [[1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']], fraction: [] };
+/* a unit prefix that keeps the axis numbers readable */
+function prefix(u, max) { let best = [1, u]; for (const o of BIG[u] || []) if (max < 0.5 * best[0]) best = o; return best; }
+
+export function createStudio({ project, render, setStatus, download }) {
+  const el = { side: h('nav', { id: 'side', 'aria-label': 'Datasets' }), center: h('section', { id: 'center' }), panel: h('aside', { id: 'panel' }) };
+  const v = { tab: {}, active: {}, selected: null, page: 0, shown: {} }, errors = new Map(), plots = new Map();
+  let now = 'cv', progress = '';
+  const P = () => project(), list = () => datasetsFor(P(), now), wfNow = () => workflow(v.tab[now]), active = () => list().find(d => d.id === v.active[now]) || list()[0] || null;
+  const runner = new FitRunner(() => { if (el.side.isConnected) render(); }, new URL('./worker.mjs', import.meta.url));
+  const edit = fn => { fn(); afterPointer(render); };
+
+  /* ---------- plots ---------- */
+  const describe = (id, rowId) => { const d = P().datasets.find(x => x.id === id); if (!d) return []; const r = dataOf(P(), d), i = r.line.indexOf(+rowId), K = KINDS[d.kind].roles; return [d.name, ...Object.keys(r.cols).map(q => `${K[q].label} = ${show(r.cols[q][i])} ${workingUnit(K[q], r, q)}`), `line ${rowId} in the file`]; };
+  const pick = (id, rowId) => { v.selected = { id, rowId: +rowId }; v.page = null; if (list().some(d => d.id === id)) v.active[now] = id; render(); };
+  function plotOf(key, spec, dsOf = x => x) {
+    let p = plots.get(key);
+    const want = JSON.stringify([spec.title, spec.xl, spec.yl, spec.x, spec.y, !!spec.zero]);
+    if (!p || p.want !== want) {
+      p = new Plot({ id: key, title: spec.title, x: { scale: spec.x || 'linear' }, y: { scale: spec.y || 'linear' }, xLabel: () => spec.xl, yLabel: () => spec.yl, zero: spec.zero, empty: 'Nothing ticked' }, { height: spec.height || 300 });
+      p.want = want; plots.set(key, p);
+      interact(p, { pick: (s, row) => pick(p.dsOf(s), row), describe: (s, row) => describe(p.dsOf(s), row) });
+    }
+    p.dsOf = dsOf;
+    return p;
+  }
+  function rawPlots(sel) {
+    const kinds = [...new Set(sel.map(d => d.kind))], out = [];
+    for (const kind of kinds) for (const [title, a, b] of RAW[kind]) {
+      const ds = sel.filter(d => d.kind === kind && dataOf(P(), d).cols[a] && dataOf(P(), d).cols[b]); if (!ds.length) continue;
+      const K = KINDS[kind].roles, bases = new Map();
+      for (const d of ds) { const r = dataOf(P(), d), u = `${workingUnit(K[a], r, a)}|${workingUnit(K[b], r, b)}`; bases.set(u, [...(bases.get(u) || []), d]); }     // one plot per pair of units
+      for (const [u, group] of bases) {
+        const [ux, uy] = u.split('|'), max = q => group.reduce((m, d) => dataOf(P(), d).cols[q].reduce((n, z) => (Math.abs(z) > n ? Math.abs(z) : n), m), 0), fx = prefix(ux, max(a)), fy = prefix(uy, max(b)), lab = (q, f) => `${K[q].label}${f[1] ? ` (${f[1]})` : ''}`;
+        const series = group.map(d => { const r = dataOf(P(), d), out = new Set(d.exclude), pts = []; let gap = false; for (let i = 0; i < r.line.length; i++) { const x = r.cols[a][i], y = r.cols[b][i]; if (Number.isFinite(x) && Number.isFinite(y)) { pts.push({ x: x / fx[0], y: y / fy[0], rowId: r.line[i], breakBefore: gap }); gap = false; } else gap = true; } return { id: d.id, name: d.name, slot: d.slot, active: d === active(), points: pts, dim: out, markers: pts.length <= 150 }; });
+        out.push({ key: `raw-${kind}-${a}-${b}-${u.replace(/[^a-z]/gi, '')}`, title: `${title}${bases.size > 1 ? ` (${uy || ux})` : ''}`, xl: lab(a, fx), yl: lab(b, fy), series, height: kinds.length > 1 || RAW[kind].length > 1 ? 260 : 380 });
+      }
+    }
+    return out;
+  }
+  const drawRaw = sel => { const list = rawPlots(sel); return h('div', { class: 'figs raw' }, list.map(s => { const p = plotOf(s.key, s); queueMicrotask(() => p.update(s.series, { selected: v.selected })); return p.el; })); };
+
+  /* ---------- results ---------- */
+  const resultsOf = wf => P().results.filter(r => r.workflow === wf.id);
+  function shownResult(wf) { const all = resultsOf(wf); return all.find(r => r.id === v.shown[wf.id]) || all.find(r => !r.kept) || all.at(-1) || null; }
+  function resultView(wf) {
+    const all = resultsOf(wf), r = shownResult(wf); if (!r) return null;
+    const stale = isStale(P(), wf, r), name = `${P().name}_${r.title}`.replace(/[^\p{L}\p{N} ._-]+/gu, '_'), save = (ext, text, type) => { download(`${name}.${ext}`, text, type); setStatus(`Saved to your download folder.${stale ? ' The result is marked OUT OF DATE in the file.' : ''}`, stale ? 'warn' : 'info'); };
+    const b = (id, label, fn, title) => h('button', { type: 'button', id, onclick: fn, title }, label);
+    return h('div', { class: `result${stale ? ' stale' : ''}`, id: 'suite-result' },
+      h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), r.simulated && h('span', { class: 'chip sim' }, 'simulated, not measured'), h('span', { class: 'chip' }, 'exploratory'),
+        all.length > 1 && h('label', {}, 'Show ', h('select', { id: 'result-pick', value: r.id, onchange: e => { v.shown[wf.id] = e.target.value; render(); } }, all.map(q => h('option', { value: q.id }, `${q.kept ? q.label || 'kept' : 'latest'} · ${q.computedAt.slice(0, 19).replace('T', ' ')}`)))),
+        h('span', { class: 'gap' }), !r.kept ? b('result-keep', 'Keep', () => { r.kept = true; r.label = `kept ${all.filter(q => q.kept).length + 0}`; render(); setStatus('Kept. The next calculation is stored next to it.'); }, 'Keep this result next to the next calculation') : b('result-drop', 'Delete', () => { P().results = P().results.filter(q => q !== r); delete v.shown[wf.id]; render(); }),
+        b('result-csv', 'CSV', () => save('csv', resultCsv(r, stale), 'text/csv'), 'Commas between cells, decimal points'), b('result-csv-semi', 'CSV (1,5 ;)', () => save('csv', resultCsv(r, stale, ';'), 'text/csv'), 'Semicolons and decimal commas'), b('result-json', 'Record', () => save('result.json', resultRecord(r, stale), 'application/json'), 'The complete record: inputs, settings, values, tables, figures')),
+      h('p', { class: 'meta' }, `${r.tool} · ${r.computedAt.slice(0, 19).replace('T', ' ')} UTC${r.inputs.datasets.length ? ` · ${r.inputs.datasets.map(d => r.names[d.id] || d.id).join(', ')}` : ''}`),
+      stale && h('p', { class: 'msg warn' }, 'Data or settings have changed since this was calculated. The values below are the old ones; press Calculate for new ones.'),
+      r.warnings.map(w => h('p', { class: 'msg warn' }, w)),
+      r.values.length > 0 && h('table', { id: 'result-values' }, h('thead', {}, h('tr', {}, r.values.some(q => q.of) && h('th', {}, 'Of'), ['Quantity', 'Value', '± (standard error)', 'Unit', 'Remark'].map(t => h('th', {}, t)))), h('tbody', {}, r.values.map(q => h('tr', {}, r.values.some(z => z.of) && h('td', { class: 'left' }, q.of), h('td', { class: 'left' }, q.name), h('td', { class: 'wrap' }, cell(q.value) || '–'), h('td', {}, cell(q.se)), h('td', { class: 'left' }, q.unit), h('td', { class: 'left wrap' }, q.note))))),
+      h('div', { class: 'figs' }, r.figures.flatMap((f, i) => panelsOf(f).map((p, k) => { const o = plotOf(`res-${wf.id}-${i}-${k}`, { title: `${f.title}${f.panels.length > 1 ? ` (${k + 1})` : ''}`, x: p.x.scale, y: p.y.scale, xl: p.x.label, yl: p.y.label, zero: p.zero }, id => f.panels[k].series[+id.slice(1)].ds), key = r.id;
+        if (o.owner !== key) { o.view = null; o.owner = key; }
+        queueMicrotask(() => o.update(p.series.map((s, j) => (f.panels[k].series[j].ds ? s : { ...s, points: s.points.map(({ rowId, ...q }) => q) })), { selected: v.selected && { id: `s${f.panels[k].series.findIndex(s => s.ds === v.selected.id)}`, rowId: v.selected.rowId } }));
+        const keys = h('div', { class: 'keys' }, p.series.filter(s => s.points.length).map(s => h('span', {}, s.line === false || s.markers ? swatch(s.slot) : lineKey(s), s.name))); if (o.keys) o.keys.replaceWith(keys); else o.el.append(keys); o.keys = keys; return o.el; }))),
+      r.tables.map(t => h('details', { open: t.rows.length <= 40 }, h('summary', {}, `${t.title} (${t.rows.length} row${t.rows.length === 1 ? '' : 's'})`), t.note && h('p', { class: 'help' }, t.note), h('div', { class: 'table-wrap' }, h('table', { 'data-title': t.title }, h('thead', {}, h('tr', {}, t.columns.map(c => h('th', {}, c)))), h('tbody', {}, t.rows.slice(0, TABLE_MAX).map(x => h('tr', {}, x.map(c => h('td', { class: typeof c === 'string' ? 'left' : '' }, cell(c)))))))), t.rows.length > TABLE_MAX && h('p', { class: 'help' }, `The first ${TABLE_MAX} rows; all are in the CSV file.`))),
+      r.methods.length > 0 && h('details', { open: true }, h('summary', {}, 'Method and assumptions'), h('ul', {}, r.methods.map(m => h('li', {}, m)))));
+  }
+  const cell = c => (typeof c === 'number' ? show(c) : c === null || c === undefined ? '' : String(c));
+  const lineKey = s => { const k = swatch(s.slot); k.querySelectorAll('path').forEach(q => q.remove()); return k; };
+
+  /* ---------- table of the active dataset ---------- */
+  function dataTable(d) {
+    const r = dataOf(P(), d), K = KINDS[d.kind].roles, roles = Object.keys(r.cols), n = r.line.length, out = new Set(d.exclude);
+    if (v.page === null) v.page = v.selected?.id === d.id ? Math.floor(Math.max(0, r.line.indexOf(v.selected.rowId)) / PAGE) : 0;
+    const pages = Math.max(1, Math.ceil(n / PAGE)), pg = Math.min(v.page, pages - 1), rec = r.byLine ||= new Map(r.table.records.map(x => [x.line, x.cells])), used = Object.fromEntries(roles.map(q => [d.mapping.cols[q].col, K[q].label]));
+    const go = q => () => { v.page = Math.max(0, Math.min(pages - 1, q)); render(); };
+    return h('div', { class: 'sheet' }, h('div', { class: 'line' }, h('strong', {}, d.name), h('span', { class: 'meta' }, `${r.n.ok} rows used by calculations${d.exclude.length ? ` minus ${d.exclude.length} left out` : ''}${r.n.bad ? `, ${r.n.bad} not usable` : ''}`), h('span', { class: 'gap' }),
+      v.selected?.id === d.id && h('button', { type: 'button', id: 'row-toggle', onclick: () => edit(() => { const l = v.selected.rowId; d.exclude = out.has(l) ? d.exclude.filter(q => q !== l) : [...d.exclude, l].sort((a, b) => a - b); }) }, out.has(v.selected.rowId) ? `Use line ${v.selected.rowId} again` : `Leave out line ${v.selected.rowId}`),
+      pages > 1 && [h('button', { type: 'button', class: 'mini', onclick: go(pg - 1), disabled: pg === 0 }, '◀'), `page ${pg + 1} of ${pages}`, h('button', { type: 'button', class: 'mini', onclick: go(pg + 1), disabled: pg === pages - 1 }, '▶')]),
+    h('div', { class: 'table-wrap' }, h('table', { id: 'data-table' }, h('thead', {}, h('tr', {}, h('th', {}, 'Line'), roles.map(q => h('th', { class: 'out' }, `${K[q].label}${workingUnit(K[q], r, q) ? ` (${workingUnit(K[q], r, q)})` : ''}`)), h('th', {}, 'Row'), r.table.header.map((c, i) => h('th', { class: used[i] ? 'used' : '' }, c, used[i] && h('small', {}, used[i]))))),
+      h('tbody', {}, Array.from({ length: Math.min(PAGE, n - pg * PAGE) }, (_, k) => pg * PAGE + k).map(i => { const l = r.line[i]; return h('tr', { 'data-line': l, class: [v.selected?.id === d.id && v.selected.rowId === l && 'selected', r.reason[i] && 'quarantined', out.has(l) && 'dim'].filter(Boolean).join(' '), onclick: () => { v.selected = { id: d.id, rowId: l }; render(); } }, h('td', {}, l), roles.map(q => h('td', { class: 'out' }, show(r.cols[q][i]))), h('td', {}, r.reason[i] ? 'not usable' : out.has(l) ? 'left out' : 'ok'), r.table.header.map((_, c) => h('td', { class: 'raw' }, rec.get(l)?.[c] ?? ''))); })))));
+  }
+
+  /* ---------- left and right ---------- */
+  function sidebar() {
+    const T = tech(now), ds = list(), others = P().datasets.filter(d => T.kinds.includes(d.kind) && !Object.hasOwn(d.techs, now)), use = wfNow()?.kinds;
+    fill(el.side, h('div', { class: 'side-head' }, h('h2', {}, 'Datasets'), ds.length > 1 && h('span', {}, h('button', { type: 'button', class: 'mini', id: 'tick-all', onclick: () => edit(() => ds.forEach(d => { d.techs[now] = true; })) }, 'All'), h('button', { type: 'button', class: 'mini', id: 'tick-none', onclick: () => edit(() => ds.forEach(d => { d.techs[now] = false; })) }, 'None'))),
+      !T.kinds.length && h('p', { class: 'help' }, 'This technique needs no data.'), T.kinds.length > 0 && !ds.length && h('p', { class: 'help' }, `Import: ${T.kinds.map(k => KINDS[k].name.toLowerCase()).join('; ')}.`),
+      h('ul', { id: 'datasets' }, ds.map(d => h('li', { 'data-id': d.id, class: d === active() ? 'active' : '' }, h('input', { type: 'checkbox', checked: d.techs[now], 'aria-label': `Use ${d.name}`, onchange: e => edit(() => { d.techs[now] = e.target.checked; }) }),
+        h('button', { type: 'button', class: 'pick', onclick: () => { v.active[now] = d.id; v.page = null; render(); } }, swatch(d.slot), h('span', { class: 'name' }, d.name), h('small', { class: use && !use.includes(d.kind) ? 'off' : '' }, `${KINDS[d.kind].name.replace(/ \(.*/, '')}${d.meta.rate ? ` · ${d.meta.rate} mV/s` : ''}${d.meta.soc ? ` · SOC ${d.meta.soc} %` : ''}${use && !use.includes(d.kind) ? ' (not used here)' : ''}`))))),
+      others.length > 0 && h('label', { class: 'field wide' }, h('span', {}, 'Also use'), h('select', { id: 'adopt', value: '', onchange: e => edit(() => { const d = P().datasets.find(x => x.id === e.target.value); if (d) { d.techs[now] = true; v.active[now] = d.id; } }) }, h('option', { value: '' }, 'from another technique…'), others.map(d => h('option', { value: d.id }, d.name)))));
+  }
+  function dataPanel(d) {
+    if (!d) return [h('p', { class: 'help' }, 'Import a file to begin.')];
+    const file = fileOf(P(), d), r = dataOf(P(), d), keys = metaFor(now, d.kind);
+    return [h('label', { class: 'field wide' }, h('span', {}, 'Name'), h('input', { id: 'ds-name', value: d.name, onchange: e => edit(() => { d.name = e.target.value.trim() || d.name; }) })),
+      h('p', { class: 'meta' }, `${KINDS[d.kind].name} · ${file.name}${file.source === 'demo' ? ' (synthetic demo data)' : ''}`), h('p', { class: 'actions' }, h('button', { type: 'button', id: 'edit-mapping', onclick: () => editMapping(d) }, 'Edit mapping…'), h('button', { type: 'button', id: 'remove', onclick: () => remove(d) }, 'Remove…')),
+      r.warnings.map(w => h('p', { class: 'msg warn' }, w)), keys.length > 0 && [h('h3', {}, 'About this measurement'), metaFields(keys, d.meta, (k, x) => edit(() => { d.meta[k] = x; }), 'meta'), list().filter(q => q.techs[now] && q.kind === d.kind).length > 1 && h('button', { type: 'button', id: 'meta-copy', onclick: () => edit(() => { const to = list().filter(q => q !== d && q.techs[now] && q.kind === d.kind); for (const q of to) for (const k of keys) if (!['rate', 'soc', 'current'].includes(k)) q.meta[k] = d.meta[k] ?? ''; setStatus(`Copied to ${to.length} ticked dataset${to.length === 1 ? '' : 's'} (not scan rate, current or SOC).`); }) }, 'Copy to ticked')],
+      h('h3', {}, 'Rows left out'), h('label', { class: 'field wide' }, h('span', {}, 'Lines'), h('input', { id: 'exclude', value: ranges(d.exclude), placeholder: 'none, e.g. 12 40-55', onchange: e => edit(() => { const x = parseRanges(e.target.value, r.line); if (x.bad) setStatus(x.bad, 'error'); else d.exclude = x.v; }) })), h('p', { class: 'help' }, 'Line numbers of the file. The rows stay in the project; calculations and their results say how many were left out.')];
+  }
+  function field(wf, f, form) {
+    const id = `f-${f.k}`, set = x => edit(() => { (P().forms[formKey(wf)] ||= {})[f.k] = x; errors.delete(wf.id); });
+    if (f.type === 'head') return h('h3', {}, f.label);
+    if (f.type === 'note') return h('p', { class: 'help' }, f.label);
+    if (f.type === 'bool') return [h('label', { class: 'tick' }, h('input', { type: 'checkbox', id, checked: !!form[f.k], onchange: e => set(e.target.checked) }), f.label), f.help && h('p', { class: 'help' }, f.help)];
+    if (f.type === 'grid') { const rows = form[f.k] || []; return [h('h3', {}, f.label), f.help && h('p', { class: 'help' }, f.help), rows.length > 0 && h('table', { class: 'grid-field' }, h('thead', {}, h('tr', {}, f.cols.map(c => h('th', {}, c.label + (c.unit ? ` (${c.unit})` : ''))), h('th', {}))), h('tbody', {}, rows.map((r, i) => { const put = (k, x) => set(rows.map((q, j) => (j === i ? { ...q, [k]: x } : q))); return h('tr', {}, f.cols.map(c => h('td', {}, c.type === 'select' ? h('select', { id: `${id}-${i}-${c.k}`, value: r[c.k] ?? c.def ?? '', onchange: e => put(c.k, e.target.value) }, h('option', { value: '' }, '…'), c.options.map(([a, t]) => h('option', { value: a }, t))) : c.type === 'bool' ? h('input', { type: 'checkbox', id: `${id}-${i}-${c.k}`, checked: !!r[c.k], onchange: e => put(c.k, e.target.checked) }) : h('input', { id: `${id}-${i}-${c.k}`, class: 'num', value: r[c.k] ?? '', onchange: e => put(c.k, e.target.value.trim()) }))), h('td', {}, h('button', { type: 'button', class: 'mini', title: 'Remove this row', 'aria-label': `Remove row ${i + 1}`, onclick: () => set(rows.filter((_, j) => j !== i)) }, '×'))); }))),
+      h('p', { class: 'actions' }, h('button', { type: 'button', class: 'mini', id: `${id}-add`, onclick: () => set([...rows, Object.fromEntries(f.cols.filter(c => c.def !== undefined).map(c => [c.k, c.def]))]) }, 'Add row'), f.fill && h('button', { type: 'button', class: 'mini', id: `${id}-fill`, onclick: () => { const r = shownResult(workflow(f.fill.from)), got = r && f.fill.rows(r); if (got?.length) set(got); else setStatus(f.fill.none, 'error'); } }, f.fill.label))]; }
+    const bad = String(form[f.k] ?? '') !== '' && checkField(f, form[f.k]).bad;
+    const options = f.type === 'dataset' ? P().datasets.filter(d => f.kinds.includes(d.kind)).map(d => [d.id, d.name]) : f.options;
+    const value = options ? (options.some(([a]) => a === form[f.k]) ? form[f.k] : '') : form[f.k];
+    return h('div', {}, h('label', { class: `field${options || f.type === 'nums' || f.type === 'text' ? ' long' : ''}${bad ? ' bad' : ''}` }, h('span', {}, f.label, f.req && value === '' && h('b', { class: 'need', title: 'needed' }, ' *')), options ? h('select', { id, value, onchange: e => set(e.target.value) }, h('option', { value: '' }, f.req ? 'choose…' : 'none'), options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, value, placeholder: f.ph || '', inputmode: f.type === 'num' ? 'decimal' : null, onchange: e => set(e.target.value.trim()) }), h('span', { class: 'unit' }, f.unit || '')), bad && h('small', { class: 'hint' }, bad), f.help && h('p', { class: 'help' }, f.help));
+  }
+  function formPanel(wf) {
+    const form = formOf(P(), wf), sel = selection(P(), wf), keys = wf.meta || [], r = resultsOf(wf).find(q => !q.kept);
+    return [h('h2', {}, wf.title), h('p', { class: 'help' }, wf.about),
+      wf.kinds && h('p', { class: 'meta', id: 'uses' }, sel.length ? `Uses: ${sel.map(d => d.name).join(', ')}` : `Tick a dataset on the left: ${wf.kinds.map(k => KINDS[k].name.toLowerCase()).join(' or ')}.`),
+      keys.length > 0 && sel.length > 0 && h('details', { open: sel.some(d => (wf.metaReq || []).some(k => !d.meta[k])) || sel.length <= 6 }, h('summary', {}, 'Stated for each dataset'), h('div', { class: 'scroll-x' }, h('table', { class: 'grid-field' }, h('thead', {}, h('tr', {}, h('th', {}, ''), keys.map(k => h('th', {}, META[k].label, META[k].unit && h('small', {}, META[k].unit))))), h('tbody', {}, sel.map(d => h('tr', {}, h('td', { class: 'left' }, d.name), keys.map(k => { const id = `m-${d.id}-${k}`, set = x => edit(() => { d.meta[k] = x; errors.delete(wf.id); }), need = (wf.metaReq || []).includes(k) && !d.meta[k]; return h('td', {}, META[k].type === 'select' ? h('select', { id, class: need ? 'bad' : '', value: d.meta[k] ?? '', onchange: e => set(e.target.value) }, h('option', { value: '' }, '…'), META[k].options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, class: `num${need || checkField(META[k], d.meta[k]).bad ? ' bad' : ''}`, value: d.meta[k] ?? '', onchange: e => set(e.target.value.trim()) })); }))))))),
+      shownFields(wf, form).map(f => field(wf, f, form)),
+      (errors.get(wf.id) || []).map(t => h('p', { class: 'msg error' }, t)),
+      h('p', { class: 'actions run' }, h('button', { type: 'button', class: 'primary', id: 'run', disabled: runner.busy > 0, onclick: () => start(wf) }, wf.verb || 'Calculate'), runner.busy > 0 && h('button', { type: 'button', id: 'stop', onclick: () => { runner.cancel(); progress = ''; render(); setStatus('Stopped; nothing changed.'); } }, 'Stop'), runner.busy > 0 && h('span', { id: 'progress' }, progress || 'calculating…')),
+      r && isStale(P(), wf, r) && h('p', { class: 'help' }, 'The result shown is out of date.')];
+  }
+
+  /* ---------- actions ---------- */
+  async function start(wf) {
+    const p = P(), q = prepareRun(p, wf);
+    if (q.errors) { errors.set(wf.id, q.errors); render(); return setStatus('Not calculated: see the messages on the right.', 'error'); }
+    errors.delete(wf.id); progress = ''; setStatus(`${wf.title}: calculating…`);
+    runner.add([{ job: q.job, progress: t => { progress = typeof t === 'number' ? `${Math.round(100 * t)} %` : String(t); const s = document.getElementById('progress'); if (s) s.textContent = progress; }, done: async a => {
+      if (P() !== p) return;
+      if (a.error) { errors.set(wf.id, [a.error]); render(); return setStatus(`${wf.title}: not calculated. ${a.error}`, 'error'); }
+      if (!sameInputs(p, wf, q.inputs)) return setStatus(`${wf.title}: thrown away because data or settings changed meanwhile.`, 'warn');
+      await storeResult(p, wf, q, a.result); delete v.shown[wf.id]; render();
+      setStatus(`${wf.title}: calculated.${a.result.warnings.length ? ' Read the warnings.' : ''}`, a.result.warnings.length ? 'warn' : 'info');
+    } }]);
+  }
+  async function editMapping(d) {
+    const ans = await datasetDialog({ name: fileOf(P(), d).name, text: textOf(fileOf(P(), d)), kinds: tech(now).kinds.includes(d.kind) ? tech(now).kinds : [d.kind], tech: now, mapping: d.mapping });
+    if (!ans || JSON.stringify(ans.mapping) === JSON.stringify(d.mapping)) return setStatus('Mapping unchanged.');
+    remap(P(), d, ans.mapping); render(); setStatus('Mapping changed; the original file was read again.');
+  }
+  async function remove(d) {
+    if (!await ask('Remove dataset?', `Remove "${d.name}" from this project? The file on your disk is not touched. Results made from it stay and are marked out of date.`, [{ label: 'Cancel', value: false }, { label: 'Remove', value: true, primary: true }])) return;
+    removeDataset(P(), d.id); render();
+  }
+  async function importFiles(items) {
+    const T = tech(now), added = [], bad = []; let shared = null, cancelled = 0;
+    if (!T.kinds.length) return setStatus(`${T.name} needs no files. Choose the technique of your data above.`, 'error');
+    for (const [i, it] of items.entries()) {
+      try {
+        const text = decodeBytes(it.name, it.bytes); let ans = null;
+        if (shared) { const r = readColumns(text, shared.mapping); if (r.ready && JSON.stringify([r.table.header, r.table.units]) === shared.columns) ans = shared; }
+        ans ||= await datasetDialog({ name: it.name, text, kinds: T.kinds, tech: now, batch: items.length - i - 1 });
+        if (!ans) { cancelled++; continue; }
+        if (ans.same) { const r = readColumns(text, ans.mapping); shared = { mapping: ans.mapping, meta: Object.fromEntries(Object.entries(ans.meta).filter(([k]) => !['rate', 'soc', 'current'].includes(k))), columns: JSON.stringify([r.table.header, r.table.units]) }; }
+        added.push(...await addDatasets(P(), { ...it, mapping: ans.mapping, tech: now, meta: ans.meta }));
+      } catch (e) { bad.push(e.message); }
+    }
+    if (added.length) { v.active[now] = added[0].id; v.selected = null; v.page = 0; if (!wfNow() || !resultsOf(wfNow()).length) v.tab[now] = 'data'; plots.forEach(p => { p.view = null; }); }
+    render();
+    setStatus([added.length && `Imported ${added.length} dataset${added.length > 1 ? 's' : ''}.`, cancelled && `${cancelled} cancelled, nothing changed.`, ...bad].filter(Boolean).join(' '), bad.length ? 'error' : 'info');
+  }
+  async function demo() {
+    const T = tech(now), { suggestMapping } = await import('./columns.mjs');
+    for (const f of T.demo()) await addDatasets(P(), { name: f.name, bytes: new TextEncoder().encode(f.text), source: 'demo', mapping: suggestMapping(f.text, f.kind), tech: now, meta: f.meta || {} });
+    for (const [id, form] of Object.entries(T.demoForms || {})) P().forms[formKey(workflow(id))] ||= structuredClone(form);
+    v.active[now] = list()[0]?.id; v.tab[now] ||= 'data'; render(); setStatus('Demo loaded: calculated (synthetic) data, not measurements.');
+  }
+
+  function renderAll(ws, t) {
+    now = t; const T = tech(t), p = P(); v.tab[t] ||= T.kinds.length ? 'data' : T.workflows[0].id;
+    if (v.selected && !p.datasets.some(d => d.id === v.selected.id)) v.selected = null;
+    if (!el.side.isConnected) fill(ws, el.side, el.center, el.panel);
+    const top = [el.center.scrollTop, el.panel.scrollTop], wf = wfNow(), tab = (id, label, n) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(v.tab[t] === id), onclick: () => { v.tab[t] = id; el.center.scrollTop = 0; keepFocus(render); } }, label, n > 0 && h('small', {}, ' ✓'));
+    keepFocus(() => {
+      sidebar();
+      const sel = datasetsFor(p, t).filter(d => d.techs[t]);
+      fill(el.center, h('div', { id: 'tabs', role: 'tablist' }, T.kinds.length > 0 && tab('data', 'Data'), T.workflows.map(w => tab(w.id, w.title, resultsOf(w).length))),
+        wf ? resultView(wf) || [drawRaw(selection(p, wf)), h('p', { class: 'help', id: 'no-result' }, 'No result yet. Check the settings on the right and press the button.')] : [drawRaw(sel), active() && dataTable(active())]);
+      fill(el.panel, wf ? formPanel(wf) : dataPanel(active()));
+    });
+    [el.center.scrollTop, el.panel.scrollTop] = top;
+  }
+  return { render: renderAll, importFiles, demo, techs: TECHS, view: () => ({ tab: v.tab, active: v.active }), busy: () => runner.busy > 0,
+    reset(x = {}) { runner.cancel(); errors.clear(); plots.clear(); const ok = o => (o && typeof o === 'object' ? o : {}); Object.assign(v, { tab: Object.fromEntries(Object.entries(ok(x.tab)).filter(([t, id]) => tech(t) && (id === 'data' || workflow(id)?.tech === t))), active: { ...ok(x.active) }, selected: null, page: 0, shown: {} }); },
+    figures(t) {
+      const p = P(), wf = workflow(v.tab[t]), out = [];
+      for (const w of wf ? [wf, ...tech(t).workflows.filter(q => q !== wf)] : tech(t).workflows) { const r = shownResult(w); if (r) r.figures.forEach(f => out.push({ name: r.figures.length > 1 || f.title !== r.title ? `${w.title}: ${f.title}` : f.title, figure: f, result: r, stale: isStale(p, w, r) })); }
+      const raw = rawPlots(datasetsFor(p, t).filter(d => d.techs[t])).map(q => ({ name: `Data: ${q.title}`, figure: { panels: [{ x: { label: q.xl, scale: 'linear' }, y: { label: q.yl, scale: 'linear' }, series: q.series.map(s => { const pts = s.points.filter(z => !s.dim.has(z.rowId)); return { name: s.name, slot: s.slot, kind: 'measured', x: pts.map(z => z.x), y: pts.map(z => z.y), row: pts.map(z => z.rowId) }; }) }] }, sources: q.series.map(s => { const d = p.datasets.find(z => z.id === s.id); return { dataset: d.name, file: fileOf(p, d).name, sha256: fileOf(p, d).sha256, stated: d.meta, leftOutLines: d.exclude }; }) }));
+      const all = wf ? [...out, ...raw] : [...raw, ...out];
+      return all.length ? figureSource(all) : null;
+    } };
+}
+export const ranges = l => { const out = []; for (let i = 0; i < l.length; i++) { let j = i; while (l[j + 1] === l[j] + 1) j++; out.push(j > i ? `${l[i]}-${l[j]}` : `${l[i]}`); i = j; } return out.join(' '); };
+export function parseRanges(text, lines) {
+  const out = new Set();
+  for (const part of String(text).split(/[\s,;]+/).filter(Boolean)) { const m = part.match(/^(\d+)(?:[-–](\d+))?$/); if (!m || (m[2] && +m[2] < +m[1])) return { bad: `"${part}" is not a line number or a range like 40-55.` }; let hit = false; for (const l of lines) if (l >= +m[1] && l <= +(m[2] ?? m[1])) { out.add(l); hit = true; } if (!hit) return { bad: `There is no data line ${part}.` }; }
+  return { v: [...out].sort((a, b) => a - b) };
+}

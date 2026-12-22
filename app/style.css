@@ -149,3 +149,25 @@ svg.topology .use rect { fill: var(--sel); stroke: var(--accent); stroke-width: 
 .exp-view { background: var(--page); padding: 10px; } .exp-view svg { display: block; margin: auto; background: #fff; width: auto; height: auto; min-width: 60%; max-width: 100%; max-height: 52vh; }
 /* stand-alone pages */
 body.page { display: block; overflow: auto; } .page main { max-width: 760px; margin: 24px auto; padding: 0 16px; } .page pre { white-space: pre-wrap; background: var(--page); padding: 10px; min-height: 3em; }
+
+/* techniques */
+#techs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 12px 0; background: var(--surface); border-bottom: 1px solid var(--line); }
+#techs button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 4px 12px; }
+#techs [aria-pressed=true] { border-bottom-color: var(--accent); font-weight: 600; }
+#techs .dot { color: var(--accent); }
+#center > * { flex: none; }
+#center > #table { flex: 1; }
+#center #tabs { flex-wrap: wrap; }
+.figs figure { margin: 0; } .figs.raw { grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); margin-bottom: 8px; }
+.result { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 8px 12px; } .result.stale { border-left-color: #f2a600; }
+.result .figs { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); margin: 10px 0; } .result.stale .figs, .result.stale table { opacity: .6; }
+.result details { margin: 8px 0; } .result summary { cursor: pointer; font-weight: 600; } .result .table-wrap { max-height: 380px; }
+.result td.wrap { white-space: normal; max-width: 460px; }
+.chip.sim { background: #efe9ff; border-color: #6a4ce2; }
+.keys { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: 12px; padding: 0 8px 4px; } .keys span { display: inline-flex; align-items: center; gap: 4px; }
+.field.long { grid-template-columns: 1fr 150px auto; } .field.bad input, .field.bad select, input.bad, select.bad { border-color: var(--bad); background: var(--bad-bg); }
+.need { color: var(--bad); } .hint { display: block; color: var(--ink-2); grid-column: 1 / -1; } .bad .hint, div > .hint { color: var(--bad); }
+.grid-field input, .grid-field select { border: 1px solid var(--line); border-radius: 4px; padding: 2px 4px; background: var(--surface); } .grid-field input.num { width: 62px; } .grid-field select { max-width: 110px; } .grid-field th, .grid-field td { padding: 2px 4px; white-space: normal; } .grid-field th { font-size: 12px; position: static; }
+.scroll-x { overflow-x: auto; } .run { position: sticky; bottom: -8px; background: var(--surface); padding: 8px 0; align-items: center; }
+.meta-fields { max-width: 460px; } #datasets small.off { opacity: .6; } #data-table tr.dim td { opacity: .5; }
+#result-values th { text-align: left; } #result-values th:nth-last-child(4), #result-values th:nth-last-child(3) { text-align: right; } .field input::placeholder { font-size: 12px; }

@@ -20,6 +20,7 @@ export const REASONS = {
   missing_frequency: 'no frequency', missing_real: 'no Re(Z)', missing_imaginary: 'no Im(Z)',
   nonfinite_frequency: 'frequency is not finite', nonfinite_real: 'Re(Z) is not finite', nonfinite_imaginary: 'Im(Z) is not finite',
   nonpositive_frequency: 'frequency ≤ 0', invalid_numeric_token: 'not a number', invalid_cycle: 'no valid cycle number',
+  missing_value: 'an empty cell', nonfinite_value: 'not a finite number',
   ambiguous_numeric_locale: 'decimal separator not chosen', area_normalized_not_ohm: 'area-normalised, not ohm',
 };
 
@@ -36,10 +37,10 @@ export function decodeBytes(name, bytes) {
 }
 
 /* ---------- lines and cells ---------- */
-const linesOf = text => { const l = text.replace(/\r\n?/g, '\n').split('\n'); if (l[l.length - 1] === '') l.pop(); return l; };
+export const linesOf = text => { const l = text.replace(/\r\n?/g, '\n').split('\n'); if (l[l.length - 1] === '') l.pop(); return l; };
 
 /* One record starting at lines[i]: quoted cells may contain separators and line breaks. */
-function readRecord(lines, i, delim) {
+export function readRecord(lines, i, delim) {
   if (delim === 'ws') return { cells: lines[i].trim() ? lines[i].trim().split(/\s+/) : [], next: i + 1 };
   if (!lines[i].includes('"')) return { cells: lines[i].split(delim).map(c => c.trim()), next: i + 1 };
   const cells = [];
@@ -60,8 +61,8 @@ function readRecord(lines, i, delim) {
   return { cells: lines[i].split(delim).map(c => c.trim()), next: i + 1, openQuote: true };
 }
 
-const isMpt = lines => /^EC-Lab ASCII FILE/i.test(lines[0] || '');
-const declaredHeader = lines => { const m = lines.slice(0, 5).join('\n').match(/Nb header lines\s*:\s*(\d+)/i); return m ? +m[1] : null; };
+export const isMpt = lines => /^EC-Lab ASCII FILE/i.test(lines[0] || '');
+export const declaredHeader = lines => { const m = lines.slice(0, 5).join('\n').match(/Nb header lines\s*:\s*(\d+)/i); return m ? +m[1] : null; };
 
 /* ---------- what a header cell says ---------- */
 const NEG = /^\s*[-−–]/;
@@ -100,7 +101,7 @@ const mentionsArea = cell => /(^|[^a-z])[cdmµμ]?m\s*\^?\s*[2²]|sq(uare|\.)?\s
 const NONFINITE = /^[+-]?(nan|inf(inity)?|1[.,]#\w+)$/i;
 const norm = c => String(c).trim().replace(/[−‒–]/g, '-');
 const AMBIGUOUS = /^[+-]?[1-9]\d{0,2}(,\d{3})+$/;                          // 1,234 is 1.234 or 1234
-function toNumber(cell, decimal) {
+export function toNumber(cell, decimal) {
   const t = norm(cell);
   if (NONFINITE.test(t)) return { bad: 'nonfinite' };
   if (/\s/.test(t) || t.includes(decimal === ',' ? '.' : ',')) return { bad: 'token' };
@@ -108,9 +109,9 @@ function toNumber(cell, decimal) {
   if (Number.isFinite(v)) return { v };
   return { bad: /^[+-]?(\d+[.,]?\d*|[.,]\d+)e[+-]?\d+$/i.test(t) ? 'nonfinite' : 'token' };
 }
-const looksNumeric = c => Number.isFinite(Instr.num(c)) && !/\d\s+\d/.test(String(c).trim());
+export const looksNumeric = c => Number.isFinite(Instr.num(c)) && !/\d\s+\d/.test(String(c).trim());
 const THOUSANDS = /^[+-]?[1-9]\d{0,2}(\.\d{3})+$/;                          // 1.234 with ";" between cells may be 1234
-function detectDecimal(cells, delimiter) {
+export function detectDecimal(cells, delimiter) {
   let dot = 0, comma = 0, unclear = 0, thousands = 0;
   for (const c of cells) {
     const t = norm(c);

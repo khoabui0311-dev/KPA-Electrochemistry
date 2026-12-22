@@ -1,0 +1,30 @@
+// The technique part of a project file. Datasets are stored as file + mapping, never as numbers; results exactly as they
+// were calculated, with a checksum, so a value changed outside the app is not shown as a calculated one.
+import { digestOf } from './workflow.mjs';
+import { readColumns, KINDS } from './columns.mjs';
+import { textOf } from './datasets.mjs';
+import { workflow } from './registry.mjs';
+import { LIBRARY_COMMIT } from '../version.mjs';
+
+export const suiteState = p => [p.datasets, p.forms, p.results.map(r => [r.id, r.computedAt, r.kept, r.label])];
+export const saveSuite = p => ({ datasets: p.datasets, forms: p.forms, results: p.results });
+export async function openSuite(d, files, notes, check) {
+  const isText = v => typeof v === 'string', obj = v => v && typeof v === 'object' && !Array.isArray(v), texts = v => Array.isArray(v) && v.every(isText);
+  const datasets = (d.datasets || []).map(x => {
+    const file = files.find(f => f.id === x.fileId), K = KINDS[x.kind];
+    check(file && K && isText(x.name) && Number.isInteger(x.slot) && x.slot >= 0 && obj(x.mapping) && x.mapping.kind === x.kind && obj(x.mapping.cols) && Array.isArray(x.mapping.ack) && obj(x.meta) && obj(x.techs) && Array.isArray(x.exclude) && x.exclude.every(Number.isInteger), 'a dataset is incomplete');
+    let r = null; try { r = readColumns(textOf(file), x.mapping); } catch { /* reported below */ }
+    check(r?.ready, `the mapping of "${x.name}" cannot be applied to its file`);
+    return x;
+  });
+  const results = [];
+  for (const r of d.results || []) {
+    check(obj(r.inputs) && Array.isArray(r.inputs.datasets) && isText(r.workflow) && isText(r.title) && isText(r.tool) && Number.isFinite(Date.parse(r.computedAt)) && Array.isArray(r.values) && Array.isArray(r.figures) && texts(r.warnings) && texts(r.methods)
+      && Array.isArray(r.tables) && r.tables.every(t => isText(t.title) && texts(t.columns) && Array.isArray(t.rows) && t.rows.every(Array.isArray)) && r.figures.every(f => isText(f.title) && Array.isArray(f.panels) && f.panels.every(p => Array.isArray(p.series) && p.series.every(s => Array.isArray(s.x) && Array.isArray(s.y) && s.x.length === s.y.length))), 'a result cannot be read');
+    check(await digestOf(r) === r.digest, `the result "${r.title}" was changed outside the app`);
+    if (!workflow(r.workflow)) notes.push(`The result "${r.title}" belongs to a calculation this version does not have. It is shown as saved.`);
+    results.push(r);
+  }
+  if (results.some(r => r.inputs.library !== LIBRARY_COMMIT)) notes.push('Some technique results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
+  return { datasets, forms: obj(d.forms) ? d.forms : {}, results };
+}

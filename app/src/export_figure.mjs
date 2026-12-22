@@ -16,9 +16,7 @@ const hasUnit = l => /[([/][^)\]]*\S/.test(l);
 
 /* -> {svg, width, height, panels, notes: [text]} or {errors} */
 export function buildFigure(project, o, now = new Date()) {
-  const notes = [], errors = [], num = (k, name) => { const v = String(o[k] ?? '').trim(); if (!v) return null; if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v)) { errors.push(`${name}: "${v}" is not a number.`); return null; } return +v; };
-  const xLim = [num('xMin', 'x from'), num('xMax', 'x to')], yLim = [num('yMin', 'y from'), num('yMax', 'y to')], shown = project.spectra.filter(x => x.visible);
-  for (const [k, name, lo, hi] of [['widthMm', 'Width', 20, 400], ['heightMm', 'Height', 20, 400], ['dpi', 'Resolution', 50, 1200], ['fontPt', 'Font size', 4, 30], ['linePt', 'Line width', 0.1, 6], ['markerPt', 'Marker size', 0.3, 10]]) if (!(o[k] >= lo && o[k] <= hi)) errors.push(`${name} must be between ${lo} and ${hi}.`);
+  const notes = [], shown = project.spectra.filter(x => x.visible), { errors } = checkOptions(o);
   if (errors.length) return { errors };
   const panels = [], sources = [];
   if (isTemp(o.kind)) {
@@ -61,12 +59,23 @@ export function buildFigure(project, o, now = new Date()) {
       sources.push({ sample: x.name, file: file.name, sha256: file.sha256, cycle: x.cycle, sweep: x.sweep, rowsDrawn: x.rows.length - bad, ...(r ? { fit: { circuit: r.circuit, stale, flagged: r.flagged, residualRms: r.chi, calculated: r.computedAt } } : {}) });
     }
   }
+  return finishFigure(panels, o, { notes, sources, title: FIGURES[o.kind], now });
+}
+/* what every exported figure shares: checked sizes and limits, own labels, provenance inside the file, notes on what is cut off */
+export function checkOptions(o) {
+  const errors = [], num = (k, name) => { const v = String(o[k] ?? '').trim(); if (!v) return null; if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(v)) { errors.push(`${name}: "${v}" is not a number.`); return null; } return +v; };
+  const xLim = [num('xMin', 'x from'), num('xMax', 'x to')], yLim = [num('yMin', 'y from'), num('yMax', 'y to')];
+  for (const [k, name, lo, hi] of [['widthMm', 'Width', 20, 400], ['heightMm', 'Height', 20, 400], ['dpi', 'Resolution', 50, 1200], ['fontPt', 'Font size', 4, 30], ['linePt', 'Line width', 0.1, 6], ['markerPt', 'Marker size', 0.3, 10]]) if (!(o[k] >= lo && o[k] <= hi)) errors.push(`${name} must be between ${lo} and ${hi}.`);
+  return { errors, xLim, yLim };
+}
+export function finishFigure(panels, o, { notes, sources, title, now = new Date(), about = {} }) {
+  const { xLim, yLim } = checkOptions(o);
   panels.forEach((p, i) => { p.x.lim = xLim; if (i === 0) p.y.lim = yLim; });
   const own = [[panels.at(-1).x, o.xLabel], [panels[0].y, o.yLabel], ...(panels[1] ? [[panels[1].y, o.y2Label]] : [])];
   for (const [axis, label] of own) if (String(label || '').trim()) { axis.label = label.trim(); if (!hasUnit(label)) notes.push(`The axis label "${label.trim()}" names no unit.`); }
   if (panels[1] && o.xLabel.trim()) panels[0].x.label = o.xLabel.trim();
   if (panels[0].equal && [...xLim, ...yLim].some(v => v !== null)) notes.push('With your own axis limits the Nyquist axes no longer have equal scales.');
-  const metadata = { creator: `KPA Electrochemistry ${APP_VERSION}`, scienceTools: `KPA Library ${LIBRARY_COMMIT}`, created: now.toISOString(), figure: FIGURES[o.kind], qualification: 'Results are estimates of the named methods; this software version is not qualified against real instrument data.', sources, notes };
+  const metadata = { creator: `KPA Electrochemistry ${APP_VERSION}`, scienceTools: `KPA Library ${LIBRARY_COMMIT}`, created: now.toISOString(), figure: title, ...about, qualification: 'Results are estimates of the named methods; this software version is not qualified against real instrument data.', sources, notes };
   let r;
   const style = { ...o, font: FONTS[o.font] || FONTS.Arial };
   try { r = figure({ id: 'kpa', panels }, style); } catch (e) { return { errors: [e.message] }; }

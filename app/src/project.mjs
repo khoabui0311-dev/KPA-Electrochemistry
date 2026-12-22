@@ -5,9 +5,9 @@ import { newAnalysis } from './analysis.mjs';
 import { newFit } from './fit.mjs';
 import { newTemp, pruneSeries } from './series.mjs';
 
-export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [], series: [] });
+export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [], series: [], datasets: [], forms: {}, results: [] });
 
-const id = (p, prefix) => `${prefix}${p.nextId++}`;
+export const id = (p, prefix) => `${prefix}${p.nextId++}`;
 export async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
 }
@@ -16,7 +16,7 @@ const readImport = (file, settings) => {
   if (!r.ready) throw new Error([...r.problems, ...r.confirms.filter(c => !c.done)].map(x => x.text).join(' '));
   return r;
 };
-const stem = name => name.replace(/\.(mpt|csv|txt|tsv|dat)$/i, '');
+export const stem = name => name.replace(/\.(mpt|csv|txt|tsv|dat)$/i, '');
 const autoName = (file, sp, many) => (many ? `${stem(file.name)} (${spectrumLabel(sp)})` : stem(file.name));
 
 /* the original cells of an import, read again from the original bytes: {header, cells: Map line -> cells} */
@@ -68,10 +68,11 @@ export function applyRemap(p, { imp, file, r, pairs, removed }, settings) {
   p.spectra = [...rest.slice(0, at), ...list, ...rest.slice(at)];
   return removed;
 }
+export const pruneFiles = p => { p.files = p.files.filter(f => p.imports.some(i => i.fileId === f.id) || p.datasets.some(d => d.fileId === f.id)); };
 /* Remove spectra; a file whose spectra are all gone leaves the project too. */
 export function removeSpectra(p, ids) {
   p.spectra = p.spectra.filter(s => !ids.includes(s.id));
   p.imports = p.imports.filter(i => p.spectra.some(s => s.importId === i.id));
-  p.files = p.files.filter(f => p.imports.some(i => i.fileId === f.id));
+  pruneFiles(p);
   pruneSeries(p);
 }

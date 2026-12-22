@@ -1,0 +1,171 @@
+// Reading a table (CV, charge-discharge, polarization, recordings…) from the original bytes, with the line splitting and
+// number rules of the EIS importer. A mapping says which column is what and in which unit; every line keeps its number and,
+// when it cannot be used, the reason. Unit words are read from the header; a missing or contradicting unit is asked for.
+import { linesOf, readRecord, readTable, isMpt, declaredHeader, looksNumeric, detectDecimal, toNumber, DELIMITERS } from '../importer.mjs';
+import { Dunn } from '../../lib/kpa_cv.mjs';
+
+/* quantity -> {unit: [factor to the working unit, pattern after normalising the text, basis]} */
+export const UNITS = {
+  time: { s: [1, /^(s|sec|secs|second|seconds)$/i], ms: [1e-3, /^(ms|msec)$/], 'µs': [1e-6, /^us$/], min: [60, /^(min|mins|minutes?)$/i], h: [3600, /^(h|hr|hrs|hours?)$/i], d: [86400, /^(d|days?)$/i] },
+  volt: { V: [1, /^(V|volts?)$/i], mV: [1e-3, /^mV$/i], 'µV': [1e-6, /^uV$/i] },
+  current: { A: [1, /^(A|amps?|amperes?)$/, 'A'], mA: [1e-3, /^mA$/, 'A'], 'µA': [1e-6, /^uA$/, 'A'], nA: [1e-9, /^nA$/, 'A'],
+    'A/cm²': [1, /^A\/cm2$/, 'A/cm²'], 'mA/cm²': [1e-3, /^mA\/cm2$/, 'A/cm²'], 'µA/cm²': [1e-6, /^uA\/cm2$/, 'A/cm²'], 'A/m²': [1e-4, /^A\/m2$/, 'A/cm²'], 'A/g': [1, /^A\/g$/, 'A/g'], 'mA/g': [1e-3, /^mA\/g$/, 'A/g'] },
+  // basis = the load role of KPA-PIEZO-01: P kPa, F N, S %, D µm, A V
+  load: { kPa: [1, /^kPa$/, 'P'], Pa: [1e-3, /^Pa$/, 'P'], MPa: [1e3, /^MPa$/, 'P'], N: [1, /^N$/, 'F'], mN: [1e-3, /^mN$/, 'F'], kN: [1e3, /^kN$/, 'F'], '% strain': [1, /^%$/, 'S'], 'strain (fraction)': [100, /^(mm\/mm|m\/m)$/, 'S'],
+    'µm': [1, /^um$/, 'D'], mm: [1e3, /^mm$/, 'D'], 'V (analog channel)': [1, /^V$/, 'A'], 'mV (analog channel)': [1e-3, /^mV$/, 'A'] },
+  length: { 'µm': [1e-6, /^um$/], mm: [1e-3, /^mm$/], nm: [1e-9, /^nm$/], m: [1, /^m$/] },
+  soc: { '%': [0.01, /^%$/], 'fraction (0–1)': [1, /^(-|1|fraction)$/] },
+  count: { '': [1, /^$/] },
+};
+const role = (q, label, need, re, extra) => ({ q, label, need, re, ...extra });
+const T = role('time', 'Time', true, /^(elapsed ?|test ?|total ?)?(time|t)$|^zeit$|^temps$/i), CYC = role('count', 'Cycle number', false, /^cycle([ _](number|index|id|no\.?))?$/i);
+const E = label => role('volt', label, true, /^(<?e(we|cell)?>?|ewe-ece|u|v|potential|voltage|cell ?voltage|we ?potential|we\(1\)\.potential|ecell|vf|potential applied)$/i, { flip: true });
+const I = need => role('current', 'Current', need, /^(<i>|i|j|im|current|current ?density|control|we\(1\)\.current)$/i, { flip: true });
+const LOAD = need => role('load', 'Load', need, /^(applied ?)?(stress|pressure|force|load|strain|compression|displacement|analog.*|q)$/i, { flip: true });
+export const KINDS = {
+  cv: { name: 'Cyclic voltammogram', roles: { E: E('Potential'), I: I(true), cycle: CYC }, meta: ['rate'] },
+  gcd: { name: 'Charge–discharge (time, voltage)', roles: { t: T, V: E('Voltage'), I: I(false), cycle: CYC }, meta: ['current'] },
+  iv: { name: 'Polarization curve / LSV (current, voltage)', roles: { E: E('Potential or cell voltage'), I: I(true) }, meta: ['area', 'soc', 'hfr', 'fe'] },
+  timeE: { name: 'Voltage against time', roles: { t: T, y: E('Voltage or potential') }, meta: [] },
+  timeI: { name: 'Current against time', roles: { t: T, y: I(true) }, meta: [] },
+  ocv: { name: 'Open-circuit voltage against SOC', roles: { soc: role('soc', 'State of charge', true, /^(soc|state ?of ?charge)$/i), V: E('Open-circuit voltage') }, meta: [] },
+  piezo: { name: 'Voltage recording under load', roles: { t: T, V: E('Voltage'), M: LOAD(false), sig: role('volt', 'Voltage uncertainty', false, /^(sigma|sd|std|uncertainty|error)( ?(of )?v(oltage)?)?$/i) }, meta: [] },
+  load: { name: 'Separate load log', roles: { t: T, M: LOAD(true) }, meta: [] },
+  disp: { name: 'Load and displacement against time', roles: { t: T, M: LOAD(true), u: role('length', 'Displacement', true, /^(displacement|extension|position|settlement|u)$/i, { flip: true }) }, meta: [] },
+};
+export const WORKING = { time: 's', volt: 'V', length: 'm', soc: 'fraction', count: '' };
+
+/* ---------- unit words ---------- */
+const plain = u => String(u || '').replace(/[μµ]/g, 'u').replace(/[⁻−–]/g, '-').replace(/¹/g, '1').replace(/²/g, '2').replace(/\^/g, '').replace(/\s+vs\.?.*$/i, '').replace(/[·⋅*]|\.(?=\D)/g, ' ').trim()
+  .replace(/\s*\/?\s*cm-2$/, '/cm2').replace(/\s*\/?\s*m-2$/, '/m2').replace(/\s+g-1$/, '/g').replace(/\s+/g, '');
+export function unitKey(q, text) { const p = plain(text); return p || q === 'count' ? Object.keys(UNITS[q]).find(k => UNITS[q][k][1].test(p)) ?? null : null; }
+/* a header cell -> {name, unit text} */
+export function splitHeader(cell) {
+  const s = String(cell ?? '').trim();
+  let m = s.match(/^(.*?)\s*[[(]([^[\]()]*)[\])]\s*$/) || s.match(/^([^/]+?)\s*\/\s*(.+)$/);
+  if (m) return { name: m[1].replace(/_/g, ' ').trim(), unit: m[2].trim() };
+  m = s.match(/^(.+?)[\s_]+([^\s_]+)$/);
+  if (m && Object.keys(UNITS).some(q => q !== 'count' && q !== 'soc' && unitKey(q, m[2]))) return { name: m[1].replace(/_/g, ' ').trim(), unit: m[2] };
+  return { name: s.replace(/_/g, ' '), unit: '' };
+}
+export function statedUnit(q, t, col) {
+  const a = splitHeader(t.header[col]).unit, b = t.units?.[col] || '', ka = unitKey(q, a), kb = unitKey(q, b);
+  return { key: ka && kb && ka !== kb ? null : ka || kb, text: ka && kb && ka !== kb ? `${a} / ${b}` : a || b };
+}
+
+/* ---------- table and first guess ---------- */
+const table = (text, m) => {
+  const t = readTable(text, m), r0 = t.records[0];
+  if (!t.units && r0 && r0.cells.some(Boolean) && !r0.cells.some(looksNumeric) && r0.cells.some(c => Object.keys(UNITS).some(q => q !== 'count' && unitKey(q, c.replace(/^[[(]|[\])]$/g, ''))))) { t.units = r0.cells.map(c => c.replace(/^[[(]|[\])]$/g, '')); r0.units = true; }
+  return t;
+};
+export function suggestLayout(text) {
+  const lines = linesOf(text);
+  if (isMpt(lines)) { const n = declaredHeader(lines); if (n > 0 && n < lines.length) return { delimiter: '\t', headerLine: n }; }
+  let best = null;
+  const N = Math.min(lines.length, 400);
+  for (const d of Object.keys(DELIMITERS)) {
+    let count = 0, first = -1;
+    for (let i = 0; i < N; i++) { const c = readRecord(lines, i, d).cells; if (c.length >= 2 && c.filter(looksNumeric).length >= 2) { count++; if (first < 0) first = i; } }
+    if (count && (!best || count > best.count)) best = { count, first, d };
+  }
+  if (!best) return { delimiter: ',', headerLine: null };
+  // the column names: the nearest text line above the numbers with several cells (a line of units may stand between)
+  let head = -1;
+  for (let i = best.first - 1; i >= Math.max(0, best.first - 3); i--) { const c = readRecord(lines, i, best.d).cells; if (c.length >= 2 && !c.some(looksNumeric)) head = i; else break; }
+  return { delimiter: best.d, headerLine: head + 1 };
+}
+export function suggestMapping(text, kind, layout = suggestLayout(text)) {
+  const m = { v: 1, kind, ...layout, decimal: null, cols: {}, group: null, ack: [] };
+  if (m.headerLine === null) return m;
+  const t = table(text, m), used = new Set();
+  for (const [r, def] of Object.entries(KINDS[kind].roles)) {
+    const hit = t.header.flatMap((c, i) => (!used.has(i) && def.re.test(splitHeader(c).name) ? [i] : []));
+    // a measured current is preferred to a programmed one, as EC-Lab lists both
+    const best = hit.length > 1 && r === 'I' ? hit.filter(i => !/^control/i.test(t.header[i])) : hit;
+    m.cols[r] = best.length === 1 ? { col: best[0], unit: statedUnit(def.q, t, best[0]).key } : { col: null, unit: null };
+    if (best.length === 1) used.add(best[0]);
+  }
+  m.decimal = decimalOf(t, m).decimal;
+  return m;
+}
+const chosen = m => Object.entries(m.cols).filter(([, c]) => c.col !== null);
+const decimalOf = (t, m) => { const c = chosen(m).map(([, x]) => x.col); return detectDecimal(t.records.flatMap(r => (c.length ? c.map(i => r.cells[i] ?? '') : r.cells)), m.delimiter); };
+
+/* the distinct values of a column that separates several curves in one file */
+export function groupsIn(text, m) { const t = table(text, m); return m.group ? [...new Set(t.records.filter(r => !r.units && r.cells.some(Boolean)).map(r => (r.cells[m.group.col] ?? '').trim()))].filter(Boolean) : []; }
+
+/* ---------- apply a mapping ---------- */
+/* -> {table, line[], reason[] (null: used), cols {role: Float64Array in the working unit, NaN where unusable}, basis {role},
+       n {ok, bad, blank}, problems [{field, text}], confirms, warnings, ready} */
+export function readColumns(text, m) {
+  const out = { table: null, line: [], reason: [], cols: {}, basis: {}, n: { ok: 0, bad: 0, blank: 0 }, problems: [], confirms: [], warnings: [], ready: false };
+  const need = (field, t) => out.problems.push({ field, text: t }), K = KINDS[m.kind];
+  if (m.headerLine === null) { need('headerLine', 'No table was found. Enter the line with the column names (0 if there is none) and the separator.'); return out; }
+  let t;
+  try { t = out.table = table(text, m); } catch (e) { need('headerLine', e.message); return out; }
+  out.warnings.push(...t.notes);
+  const n = t.header.length, act = [];
+  for (const [r, def] of Object.entries(K.roles)) {
+    const c = m.cols[r];
+    if (!c || c.col === null || !(c.col < n)) { if (def.need) need(r, `Choose the ${def.label.toLowerCase()} column.`); continue; }
+    const said = statedUnit(def.q, t, c.col), u = UNITS[def.q][c.unit ?? ''];
+    if (!u) { need(r, `Choose the unit of "${t.header[c.col]}"${said.text ? ` (the file says "${said.text}")` : ': the file does not say it'}.`); continue; }
+    if (def.q !== 'count' && said.text && said.key !== c.unit) out.confirms.push({ id: `${r}:${c.col}:${c.unit}`, text: `The file says "${t.header[c.col]}"${t.units?.[c.col] ? ` (${t.units[c.col]})` : ''}, but you chose ${c.unit}.` });
+    if (c.flip) out.warnings.push(`The sign of "${t.header[c.col]}" is reversed, as you chose.`);
+    out.basis[r] = u[2] ?? null;
+    act.push([r, c.col, u[0] * (c.flip ? -1 : 1), def]);
+  }
+  if (new Set(act.map(a => a[1])).size < act.length) need('columns', 'The same column is used twice.');
+  if (m.decimal !== '.' && m.decimal !== ',') need('decimal', `${decimalOf(t, m).why || ''} Choose the decimal separator.`.trim());
+  if (m.group && !(m.group.col < n)) need('group', 'The column that separates the curves does not exist.');
+  const ready = !out.problems.length, vals = act.map(() => []);
+  for (const r of t.records) {
+    if (!r.cells.some(Boolean)) { out.n.blank++; continue; }
+    if (r.units) continue;
+    if (m.group && m.group.value !== undefined && (r.cells[m.group.col] ?? '').trim() !== m.group.value) continue;
+    out.line.push(r.line);
+    let why = r.cells.length < n ? 'missing_field' : r.cells.length > n ? 'extra_field' : null;
+    const row = act.map(([, col, f, def]) => {
+      if (why || !ready) return NaN;
+      const cell = r.cells[col];
+      if (cell === '') { why = 'missing_value'; return NaN; }
+      const x = toNumber(cell, m.decimal);
+      if (x.bad) { why = x.bad === 'nonfinite' ? 'nonfinite_value' : 'invalid_numeric_token'; return NaN; }
+      return def.q === 'count' ? x.v : x.v * f + 0;
+    });
+    // one unusable cell leaves the whole row out: a value is never paired with a guess
+    row.forEach((v, k) => vals[k].push(why ? NaN : v));
+    out.reason.push(why);
+    if (why) out.n.bad++; else out.n.ok++;
+  }
+  act.forEach(([r], k) => { out.cols[r] = Float64Array.from(vals[k]); });
+  if (ready) {
+    if (!out.n.ok) need('rows', 'No row could be read with these settings.');
+    if (out.n.bad) out.warnings.push(`${out.n.bad} row${out.n.bad > 1 ? 's' : ''} cannot be used (${lines(out, r => r)}). They stay in the table, marked, and are left out of plots and calculations.`);
+    if (out.cols.t) { const back = out.line.filter((l, i) => i && out.cols.t[i] < out.cols.t[i - 1]); if (back.length) out.warnings.push(`The time goes back at line ${back.slice(0, 5).join(', ')}${back.length > 5 ? ', …' : ''}: several measurements in one file? Nothing is sorted; calculations that need increasing time will refuse it.`); }
+  }
+  out.confirms = out.confirms.map(c => ({ ...c, done: m.ack.includes(c.id) }));
+  out.ready = !out.problems.length && out.confirms.every(c => c.done);
+  return out;
+}
+const lines = (d, sel) => { const l = d.line.filter((_, i) => sel(d.reason[i])); return `line ${l.slice(0, 5).join(', ')}${l.length > 5 ? ', …' : ''}`; };
+
+/* ---------- what the file itself says about the measurement; shown to the user, never applied unseen ---------- */
+export function statedMeta(name, text, m) {
+  const out = {}, from = {}, t = m.headerLine === null ? null : table(text, m);
+  if (m.kind === 'cv') {
+    const pre = (t?.preamble || []).join('\n'), v = pre.match(/^dE\/dt\s+([\d.,]+)\s*$/m), u = pre.match(/^dE\/dt unit\s+(\S+)\s*$/m);
+    if (v && u && /^m?V\/s$/.test(u[1])) { out.rate = String(+v[1].replace(',', '.') * (u[1] === 'V/s' ? 1000 : 1)); from.rate = 'from the file header'; }
+    else { const r = Dunn.findScanRate(name); if (r) { out.rate = String(+r.toPrecision(6)); from.rate = 'from the file name'; } }
+  }
+  const e = t && m.cols.E?.col !== null && m.cols.E ? `${t.header[m.cols.E.col]} ${t.units?.[m.cols.E.col] || ''}` : '';
+  if (/\brhe\b/i.test(e)) { out.ref = 'rhe'; from.ref = 'from the column name'; } else if (/\b(she|nhe)\b/i.test(e)) { out.ref = 'she'; from.ref = 'from the column name'; }
+  if (m.group && t) {
+    const h = splitHeader(t.header[m.group.col]), val = m.group.value, num = val !== undefined && looksNumeric(val) ? +val.replace(',', '.') : null;
+    const per = plain(h.unit).match(/^(m?)V\/?s(-1)?$/);
+    if (m.kind === 'cv' && num > 0 && /rate/i.test(h.name) && per) { out.rate = String(num * (per[1] ? 1 : 1000)); from.rate = `from the column "${t.header[m.group.col]}"`; }
+    if (m.kind === 'iv' && num !== null && /^soc|state of charge/i.test(h.name) && h.unit === '%') { out.soc = String(num); from.soc = `from the column "${t.header[m.group.col]}"`; }
+  }
+  return { meta: out, from };
+}

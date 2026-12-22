@@ -86,8 +86,21 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 | H2 | Turn on `.mpr` import after owner's real `.mpr` matches `.mpt` | S | B1 | Same points as `.mpt` | **blocked**: reader, comparison page and switch are ready; needs real `.mpr`+`.mpt` pairs from the owner |
 | H3 | Windows portable zip with launcher | S | A2 | Runs on a clean Windows PC | **built**, tested in CI; double-click on a real PC still open |
 
+### S — Suite: the other techniques (built on the EIS candidate #24, which stays as it is)
+What each Library function became: [FEATURES.md](FEATURES.md).
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| S0 | Shared base: technique datasets, workflow host in a worker, project file v3, CSV/record/figure export | L | E1, H1 | Mixed project reopens unchanged | **done** |
+| S1 | CV Studio (CV-01) | L | S0 | Known k₁/k₂, charges, peaks recovered | **done** |
+| S2 | Charge–discharge and cycling (GCD-01) | L | S0 | Known capacity, C, ESR recovered | todo |
+| S3 | Electrocatalysis and electrolyzer (ECHEM-BASIC-01) | L | S0 | Known Tafel, FE, kWh/kg recovered | todo |
+| S4 | Redox flow battery (GCD-01) | M | S2 | Known ASR, Nernst slope recovered | todo |
+| S5 | Piezoionic experiments (PIEZO-01) | L | S0 | Known τ, sensitivity, j₀ recovered | todo |
+| S6 | Piezoionic simulation (PZSIM-01) | L | S0 | Limits agree; can be stopped | todo |
+| S7 | Mixed projects, feature matrix, Windows package | M | S1–S6 | CI green on Linux and Windows | todo |
+
 ### Later
-Kramers–Kronig check, CV (CV-01), charge–discharge (GCD-01), Tafel (ECHEM-BASIC-01), DRT, batch processing.
+Kramers–Kronig check, DRT, batch processing.
 
 ## Owner to-do (outside the code)
 

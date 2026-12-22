@@ -18,6 +18,7 @@ import { groupsOf, seriesOf, ensureSeries, pruneSeries, isSeriesStale, calculate
 import { seriesSheet } from './src/series_view.mjs';
 import { Memb } from './lib/kpa_membrane.mjs';
 import { FitRunner } from './src/fit_runner.mjs';
+import { createStudio } from './src/suite/studio.mjs';
 import { saveProject, openProject, stateText, EXTENSION } from './src/project_file.mjs';
 
 const $ = id => document.getElementById(id);
@@ -26,6 +27,7 @@ const view = { activeId: null, selected: null };          // selected: {id, rowI
 const TABS = ['data', 'fit', 'temp', 'results'];
 let tab = 'data';                                         // below the plots
 let busy = false;
+let technique = 'eis';                                    // or the id of another technique (src/suite/registry.mjs)
 
 const active = () => project.spectra.find(x => x.id === view.activeId) || null;
 const importOf = x => project.imports.find(i => i.id === x.importId);
@@ -35,6 +37,7 @@ const fileOf = x => project.files.find(f => f.id === importOf(x).fileId);
 /* items: [{name, bytes, source}]; each file gets the dialog, unless it matches settings the user applied to all */
 async function importFiles(items) {
   if (busy) return;
+  if (technique !== 'eis') { busy = true; try { await studio.importFiles(items); } finally { busy = false; } return; }
   busy = true;
   const added = [], errors = [];
   let shared = null, cancelled = 0;
@@ -77,6 +80,7 @@ async function paste() {
 }
 const DEMO = ['demo_A_blocking_2cycles.mpt', 'demo_B_arc.csv'];
 async function loadDemo() {
+  if (technique !== 'eis') return studio.demo().catch(e => setStatus(`Demo: ${e.message}`, 'error'));
   try {
     for (const name of DEMO) {
       const bytes = new Uint8Array(await (await fetch(`demo/${name}`)).arrayBuffer());
@@ -114,7 +118,7 @@ function save() {
   if (document.querySelector('dialog[open]')) return;
   commitTyping();
   const file = `${project.name.replace(/[^\p{L}\p{N} ._-]+/gu, '_')}${EXTENSION}`;
-  download(file, saveProject(project, { activeId: view.activeId, selected: view.selected, series: view.series ?? null, tab, equalAxes: plots.nyquist.equal }), 'application/json');
+  download(file, saveProject(project, { activeId: view.activeId, selected: view.selected, series: view.series ?? null, tab, technique, suite: studio.view(), equalAxes: plots.nyquist.equal }), 'application/json');
   savedText = stateText(project);
   showDirty();
   setStatus(`Project saved to your download folder as ${file}.`);
@@ -130,6 +134,7 @@ function useProject(p, v = {}) {
   errorsOf.clear(); fitErrors.clear(); fitNotes.clear(); seriesErrors.clear();
   Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null, series: v.series ?? null });
   tab = TABS.includes(v.tab) ? v.tab : 'data';
+  studio.reset(v.suite); technique = studio.techs.some(t => t.id === v.technique) ? v.technique : 'eis';
   plots.nyquist.equal = equalBox.checked = v.equalAxes !== false;
   showAllPoints();
   nameInput.value = project.name;
@@ -141,7 +146,7 @@ async function openFile(file) {
   try {
     const { project: p, view: v, notes } = await openProject(await file.text());
     useProject(p, v);
-    setStatus([`Opened ${file.name}: ${p.spectra.length} samples. Results are shown as saved, not recalculated.`, ...notes].join(' '), notes.length ? 'warn' : 'info');
+    setStatus([`Opened ${file.name}: ${p.spectra.length} spectra, ${p.datasets.length} other datasets. Results are shown as saved, not recalculated.`, ...notes].join(' '), notes.length ? 'warn' : 'info');
   } catch (e) { setStatus(`${file.name} was not opened. ${e.message}`, 'error'); }
 }
 async function startNew() { if (await mayLeave('Start a new project')) { useProject(newProject()); setStatus('New project.'); } }
@@ -217,8 +222,16 @@ function renderPlots() {
     { selected: view.selected, curves: shown.filter(x => x.fitResult).map(x => ({ id: x.id, name: `${x.name}: fit of ${x.fitResult.circuit}${isFitStale(project, x) ? ' (out of date)' : ''}`, stale: isFitStale(project, x), points: curvePoints(curveOf(x), kind) })), marks: kind === 'nyquist' ? shown.filter(x => x.result?.marker > 0).map(x => ({ slot: x.slot, x: x.result.marker, stale: isStale(project, x), name: `${x.name}: R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}` })) : [] });
 }
 const showAllPoints = () => Object.values(plots).forEach(p => { p.view = null; });
+const studio = createStudio({ project: () => project, render: () => render(), setStatus, download });
+const nav = h('nav', { id: 'techs', 'aria-label': 'Techniques' });
+$('toolbar').after(nav);
+function renderNav() {
+  const has = t => !!(t.id === 'eis' ? project.spectra.length : project.datasets.some(d => Object.hasOwn(d.techs, t.id)) || project.results.some(r => r.tech === t.id));
+  fill(nav, [{ id: 'eis', name: 'EIS' }, ...studio.techs].map(t => h('button', { type: 'button', id: `tech-${t.id}`, 'aria-pressed': String(technique === t.id), onclick: () => { commitTyping(); setTimeout(() => { technique = t.id; keepFocus(render); }); } }, t.name, has(t) && h('span', { class: 'dot', title: 'has data' }, ' •'))));
+}
 function render() {
-  showDirty();
+  showDirty(); renderNav();
+  if (technique !== 'eis') return studio.render($('workspace'), technique);
   const sel = view.selected && project.spectra.find(x => x.id === view.selected.id);
   if (view.selected && !sel?.rows.some(r => r.rowId === view.selected.rowId)) view.selected = null;
   if (!project.spectra.length) {
@@ -347,6 +360,12 @@ function renderPanel(x) {
     analysisPanel(x, { stale: isStale(project, x), selectedRow: view.selected?.id === x.id, errors: errorsOf.get(x.id) }, analysis));
 }
 
+function exportFigure() {
+  const custom = technique !== 'eis' ? studio.figures(technique) : null;
+  if (technique === 'eis' ? !project.spectra.length : !custom) return setStatus(technique === 'eis' ? 'Import a file first.' : 'There is no figure yet: tick a dataset or calculate a result.', 'error');
+  exportDialog({ project, equal: plots.nyquist.equal, tab, custom }, { download, setStatus });
+}
+
 async function quit() {
   if (!await mayLeave('Quit')) return;
   try {
@@ -361,7 +380,7 @@ const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, h
 const button = (id, label, onclick, cls) => h('button', { type: 'button', id, onclick, class: cls }, label);
 const projectInput = h('input', { type: 'file', id: 'project-input', hidden: true, accept: '.json', onchange: e => { const f = e.target.files[0]; if (f) openFile(f).finally(() => { e.target.value = ''; }); } });
 $('toolbar').append(fileInput, projectInput, nameInput, button('new', 'New', startNew), button('open', 'Open…', () => projectInput.click()), button('save', 'Save', save), mark, h('span', { class: 'gap' }),
-  button('import', 'Import files…', () => fileInput.click(), 'primary'), button('paste', 'Paste data…', paste), button('demo', 'Load demo', loadDemo), button('figure', 'Export figure…', () => { commitTyping(); setTimeout(() => (project.spectra.length ? exportDialog({ project, equal: plots.nyquist.equal, tab }, { download, setStatus }) : setStatus('Import a file first.', 'error'))); }), h('span', { class: 'gap' }), button('quit', 'Quit', quit));
+  button('import', 'Import files…', () => fileInput.click(), 'primary'), button('paste', 'Paste data…', paste), button('demo', 'Load demo', loadDemo), button('figure', 'Export figure…', () => { commitTyping(); setTimeout(() => exportFigure()); }), h('span', { class: 'gap' }), button('quit', 'Quit', quit));
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
 window.addEventListener('beforeunload', e => { commitTyping(); if (dirty()) e.preventDefault(); });
 document.addEventListener('dragover', e => e.preventDefault());

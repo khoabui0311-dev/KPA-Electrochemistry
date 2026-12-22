@@ -1,4 +1,4 @@
-// Saving and opening a project: one JSON file with the original bytes of every data file, how it was read, the spectra,
+// Saving and opening a project (file version 3: with technique datasets and results; versions 1 and 2 open unchanged): one JSON file with the original bytes of every data file, how it was read, the spectra,
 // the settings and the results as they were calculated. Opening checks the data and never recalculates a result.
 import { sha256 } from './project.mjs';
 import { decodeBytes, review, IMPORTER_VERSION } from './importer.mjs';
@@ -6,19 +6,20 @@ import { newFit, readCircuit } from './fit.mjs';
 import { newTemp, newSettings } from './series.mjs';
 import { newAnalysis, METHODS, GEOMETRY, CHECKS } from './analysis.mjs';
 import { conductivity } from '../lib/kpa_membrane.mjs';
+import { suiteState, saveSuite, openSuite } from './suite/persist.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 
-export const FORMAT = 'kpa-electrochemistry-project', VERSION = 2, EXTENSION = '.kpa.json';
+export const FORMAT = 'kpa-electrochemistry-project', VERSION = 3, EXTENSION = '.kpa.json';
 
 const toBase64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(t); };
 const fromBase64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 
 /* everything the user would lose without saving, as text (the file bytes never change, their hash stands for them) */
-export const stateText = p => JSON.stringify([p.name, p.files.map(f => [f.id, f.sha256]), p.imports, p.spectra, p.series]);
+export const stateText = p => JSON.stringify([p.name, p.files.map(f => [f.id, f.sha256]), p.imports, p.spectra, p.series, suiteState(p)]);
 
 export function saveProject(p, view = {}, now = new Date()) {
   return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), app: APP_VERSION, library: LIBRARY_COMMIT, name: p.name, nextId: p.nextId,
-    files: p.files.map(({ bytes, ...f }) => ({ ...f, size: bytes.length, base64: toBase64(bytes) })), imports: p.imports, spectra: p.spectra, series: p.series, view }, null, 1);
+    files: p.files.map(({ bytes, ...f }) => ({ ...f, size: bytes.length, base64: toBase64(bytes) })), imports: p.imports, spectra: p.spectra, series: p.series, ...saveSuite(p), view }, null, 1);
 }
 
 /* -> {project, view, notes}; throws an Error with a readable reason and leaves nothing half-open */
@@ -32,8 +33,9 @@ export async function openProject(text) {
   const list = v => Array.isArray(v) && v.every(o => o && typeof o === 'object');
   const isText = v => typeof v === 'string', num = v => v === null || (typeof v === 'number' && Number.isFinite(v));
   check(list(d.files) && list(d.imports) && list(d.spectra) && Number.isInteger(d.nextId), 'parts are missing');
-  const ids = [...d.files, ...d.imports, ...d.spectra].map(o => o.id);
-  check(ids.every(i => /^[FIS]\d+$/.test(i) && +i.slice(1) < d.nextId) && new Set(ids).size === ids.length, 'identifiers are not unique');
+  for (const k of ['datasets', 'results']) check(d[k] === undefined || list(d[k]), 'parts are missing');
+  const ids = [...d.files, ...d.imports, ...d.spectra, ...(d.datasets || []), ...(d.results || [])].map(o => o.id);
+  check(ids.every(i => /^[FISDR]\d+$/.test(i) && +i.slice(1) < d.nextId) && new Set(ids).size === ids.length, 'identifiers are not unique');
 
   const files = [];
   for (const { base64, size, ...f } of d.files) {
@@ -74,7 +76,7 @@ export async function openProject(text) {
   const series = (d.series || []).map(o => { check(isText(o.group) && (!o.result || seriesOk(o.result)), `the temperature series "${o.group}" cannot be read`); return { group: o.group, settings: { ...newSettings(), ...o.settings }, result: o.result || null }; });
   if (spectra.some(x => x.result?.window && x.result.inputs.checks !== CHECKS)) notes.push('Some results were calculated before the checks for missed arcs were added. They are shown as saved and marked out of date: press Calculate to check them.');
   if (spectra.some(x => [x.result, x.fitResult].some(r => r && r.inputs.library !== LIBRARY_COMMIT))) notes.push('Some results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
-  return { project: { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra, series }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
+  return { project: { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra, series, ...await openSuite(d, files, notes, check) }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
 }
 const seriesOk = r => {
   const fin = Number.isFinite, model = (m, keys) => m && (typeof m.withheld === 'string' || keys.every(k => fin(m[k])));

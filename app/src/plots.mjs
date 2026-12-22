@@ -33,7 +33,8 @@ let uid = 0;
 
 export class Plot {
   constructor(kind, { height = 300 } = {}) {
-    this.kind = kind; this.k = KINDS[kind]; this.height = height; this.series = []; this.view = null; this.equal = kind === 'nyquist';
+    // kind: a name above, or a description {id, title, x: {scale}, y: {scale}, xLabel, yLabel, zero} of another plot
+    this.k = typeof kind === 'object' ? kind : KINDS[kind]; this.kind = kind = typeof kind === 'object' ? kind.id : kind; this.height = height; this.series = []; this.view = null; this.equal = kind === 'nyquist';
     this.clip = `clip${++uid}`;
     this.svg = svg('svg', { class: 'plot', role: 'img', 'aria-label': `${this.k.title} plot`, height });
     this.el = h('figure', { id: `plot-${kind}` }, h('figcaption', {}, h('span', {}, this.k.title)), this.svg);
@@ -45,6 +46,18 @@ export class Plot {
     const all = this.series.flatMap(q => q.points), x = all.map(p => p.x), y = all.map(p => p.y);
     if (this.k.zero && all.length) { y.push(0); for (const m of this.marks || []) x.push(m.x); }
     return { x: limits(x, this.k.x.scale), y: limits(y, this.k.y.scale) };
+  }
+  /* long recordings: inside the view, the lowest and highest point of each stretch; short series as they are */
+  visible(list) {
+    const log = [this.X.scale === 'log', this.Y.scale === 'log'];
+    if (log[0] || log[1]) list = list.filter(p => (!log[0] || p.x > 0) && (!log[1] || p.y > 0));
+    const max = Math.max(800, 2 * this.width);
+    if (list.length <= max) return list;
+    const near = list.filter((p, i) => [list[i - 1], p, list[i + 1]].some(q => q && q.x >= this.X.min && q.x <= this.X.max));
+    if (near.length <= max) return near;
+    const out = [], k = Math.floor(max / 2);
+    for (let b = 0; b < k; b++) { const part = near.slice(Math.floor(b * near.length / k), Math.floor((b + 1) * near.length / k)); let lo = 0, hi = 0; part.forEach((p, i) => { if (p.y < part[lo].y) lo = i; if (p.y > part[hi].y) hi = i; }); for (const i of [...new Set([lo, hi])].sort((x, y) => x - y)) out.push(part[i]); }
+    return out;
   }
   draw() {
     const w = this.width = this.svg.clientWidth;
@@ -68,12 +81,13 @@ export class Plot {
       svg('clipPath', { id: this.clip }, svg('rect', { x: box[0], y: box[1], width: box[2] - box[0], height: box[3] - box[1] })));
     const data = svg('g', { 'clip-path': `url(#${this.clip})` });
     this.screen = [...this.series].sort((a, b) => !!a.active - !!b.active).map(q => {
-      const st = styleOf(q.slot), pts = q.points.map(p => ({ ...this.at(p), rowId: p.rowId, breakBefore: p.breakBefore }));
+      const look = styleOf(q.slot), st = { ...look, color: q.color || look.color, open: q.open ?? look.open, dash: q.dash === undefined ? look.dash : q.dash };
+      const pts = this.visible(q.points).map(p => ({ ...this.at(p), rowId: p.rowId, breakBefore: p.breakBefore })), marks = q.markers !== false && pts.length <= 400;
       const d = pts.map((p, i) => `${i && !p.breakBefore ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join('');
       data.append(svg('g', { 'data-series': q.id },
-        svg('path', { d, fill: 'none', stroke: st.color, 'stroke-width': q.active ? 2 : 1.5, 'stroke-dasharray': st.dash }),
-        pts.map(p => svg('path', { d: markerPath(st.marker, p.x, p.y, q.active ? 4.5 : 3.8), fill: st.open ? '#fff' : st.color, stroke: st.open ? st.color : '#fff', 'stroke-width': st.open ? 1.5 : 0.8, class: q.dim?.has(p.rowId) ? 'dim' : null, 'data-row': p.rowId }))));
-      return { id: q.id, points: pts.map(p => ({ ...p, visible: p.x >= box[0] && p.x <= box[2] && p.y >= box[1] && p.y <= box[3] })) };
+        q.line !== false && svg('path', { d, fill: 'none', stroke: st.color, 'stroke-width': q.active ? 2 : 1.5, 'stroke-dasharray': st.dash }),
+        q.name && svg('title', {}, q.name), marks && pts.map(p => svg('path', { d: markerPath(st.marker, p.x, p.y, q.active ? 4.5 : 3.8), fill: st.open ? '#fff' : st.color, stroke: st.open ? st.color : '#fff', 'stroke-width': st.open ? 1.5 : 0.8, class: q.dim?.has(p.rowId) ? 'dim' : null, 'data-row': p.rowId }))));
+      return { id: q.id, points: pts.filter(p => p.rowId !== undefined).map(p => ({ ...p, visible: p.x >= box[0] && p.x <= box[2] && p.y >= box[1] && p.y <= box[3] })) };
     });
     for (const c of this.curves || []) {                                     // fitted curves: a plain dark line over the points
       const pts = c.points.filter(p => (this.X.scale !== 'log' || p.x > 0) && (this.Y.scale !== 'log' || p.y > 0)).map(p => this.at(p));
@@ -87,7 +101,7 @@ export class Plot {
     const sel = this.selected && this.screen.find(q => q.id === this.selected.id)?.points.find(p => p.rowId === this.selected.rowId);
     if (sel) data.append(svg('circle', { class: 'picked', cx: sel.x, cy: sel.y, r: 8 }));
     g.push(data);
-    if (!this.series.some(q => q.points.length)) g.push(svg('text', { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, 'text-anchor': 'middle' }, this.kind === 'nyquist' ? 'No sample is ticked' : 'No sample with frequencies is ticked'));
+    if (!this.series.some(q => q.points.length)) g.push(svg('text', { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, 'text-anchor': 'middle' }, this.k.empty || (this.kind === 'nyquist' ? 'No sample is ticked' : 'No sample with frequencies is ticked')));
     fill(this.svg, g);
   }
 }
