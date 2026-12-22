@@ -5,7 +5,7 @@ import { newAnalysis } from './analysis.mjs';
 import { newFit } from './fit.mjs';
 import { newTemp, pruneSeries } from './series.mjs';
 
-export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [], series: [], datasets: [], forms: {}, results: [] });
+export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [], series: [], doubts: {}, datasets: [], forms: {}, results: [] });
 
 export const id = (p, prefix) => `${prefix}${p.nextId++}`;
 export async function sha256(bytes) {

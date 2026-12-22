@@ -6,6 +6,7 @@ import { parseCircuit, circuitText, circuitParams, circuitGuess, fitEIS, model, 
 import { typed, geometryResult, GEOMETRY } from './analysis.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 import { IMPORTER_VERSION } from './importer.mjs';
+import { isEdited } from './integrity.mjs';
 import { arcsOf, arcResults, identityOf, placeName } from './arcs.mjs';
 
 export const PRESETS = [
@@ -32,7 +33,7 @@ export function readCircuit(text) {
    changes, starting values, fixed values and the resistor choice are cleared. -> text for the user or '' */
 export function setCircuit(fit, text) {
   const raw = String(text || '').trim(), c = raw ? readCircuit(raw) : { error: '' };
-  const next = c.error === undefined ? c.text : raw, notes = [], names = (t, re) => (t.match(re) || []).join();
+  const next = c.error === undefined ? c.text : raw, notes = [], names = (t, re) => (t.match(re) || []).join().toUpperCase();
   // said also when the numbered text is the circuit already in use: the names in the typed text do not mean what they say
   if (c.error === undefined && names(raw.replace(/\s+/g, '').replace(/\+/g, '-'), /(CPE|Wo|Ws|Q|R|C|L|W)\d+/gi) !== names(next, /(CPE|Wo|Ws|R|C|L|W)\d+/g)) notes.push(`Elements are numbered by their position: ${next}.`);
   if (next === fit.circuit) { if (notes.length && fit.use.length) notes.push(`Your choices stay with ${fit.use.join(' and ')} of this circuit: check that this is the element you mean.`); return notes.join(' '); }
@@ -62,7 +63,7 @@ export function fitInputs(project, x) {
   return { data: dataOf(project, x), circuit: f.circuit, pars, use: [...f.use].sort(), ...(need.length ? { place: Object.fromEntries(need.map(k => [k, t(f.place?.[k])])) } : {}), fmin: t(f.fmin), fmax: t(f.fmax), exclude: f.exclude.filter(id => ids.has(id)).sort(), library: LIBRARY_COMMIT };
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-export const isFitStale = (project, x) => !!x.fitResult && !same(x.fitResult.inputs, fitInputs(project, x));
+export const isFitStale = (project, x) => !!x.fitResult && (!same(x.fitResult.inputs, fitInputs(project, x)) || isEdited(project, `${x.id}.fitResult`, x.fitResult));
 
 const spectrumOf = rows => ({ f: rows.map(r => r.f), x: rows.map(r => r.re), y: rows.map(r => -r.im) });
 /* the tool's own starting values for the present points (shown as placeholders) */
@@ -126,7 +127,7 @@ export function finish({ job, inputs, rows, starts }, r, now = new Date()) {
   const badSearch = search.some(w => /bound|collapsed/.test(w)), window = { fLow: Math.min(...f), fHigh: Math.max(...f), points: rows.length };
   const arcs = arcResults(c, inputs, params, window), identity = identityOf(c, inputs, arcs);
   // the limit is three times the scatter, and widely spaced points make a curve look like scatter: say when that lets a misfit pass
-  const passed = !quality.length && r.noise !== null && r.chi > r.noise && r.chi > 0.002 ? [`The rms residual (${(100 * r.chi).toPrecision(2)} % of |Z|) is larger than the scatter of the points (${(100 * r.noise).toPrecision(2)} %, estimated from neighbouring points, which includes the bend of the curve when points are widely spaced: here ${perDecade(f).toPrecision(2)} per decade). It passes only because the limit is three times that scatter. Look at the residuals: a run of the same sign means that the circuit misses something.`] : [];
+  const passed = !quality.length && r.noise !== null && r.chi > r.noise && r.chi > 0.002 ? [`The rms residual (${(100 * r.chi).toPrecision(2)} % of |Z|) is larger than the scatter of the points (${(100 * r.noise).toPrecision(2)} %, estimated from neighbouring points, which includes the bend of the curve when points are widely spaced: here ${+perDecade(f).toPrecision(2)} per decade). It passes only because the limit is three times that scatter. Look at the residuals: a run of the same sign means that the circuit misses something.`] : [];
   return { inputs: JSON.parse(JSON.stringify(inputs)), computedAt: now.toISOString(), app: APP_VERSION, tool: `EIS-01 (KPA Library ${LIBRARY_COMMIT.slice(0, 7)})`, weighting: 'modulus (residuals relative to |Z|)',
     circuit: c.text, params, chi: r.chi, noise: r.noise, limit, restarts: r.restarts, rows: rows.map(q => q.rowId), window, arcs, identity,
     search: { ok: !badSearch, evaluated, notes: search }, quality: { ok: !quality.length, notes: quality, passed }, ident: { ok: !undetermined && (!use.length || sumKnown), notes: ident },
@@ -162,13 +163,13 @@ export function sigmaInputs(project, x) {
   return { data: dataOf(project, x), method: 'circuit', fit: fitInputs(project, x), fitAt: x.fitResult?.computedAt ?? null,
     geometry: { kind: g.kind, ...(geo ? Object.fromEntries([...Object.keys(geo.fields), ...Object.keys(geo.u)].map(k => [k, t(g[k])])) : {}) }, library: LIBRARY_COMMIT };
 }
-export const isSigmaStale = (project, x) => !!x.fitSigma && !same(x.fitSigma.inputs, JSON.parse(JSON.stringify(sigmaInputs(project, x))));
+export const isSigmaStale = (project, x) => !!x.fitSigma && (!same(x.fitSigma.inputs, JSON.parse(JSON.stringify(sigmaInputs(project, x)))) || isEdited(project, `${x.id}.fitSigma`, x.fitSigma));
 const arcNote = r => (r.arcs || []).filter(a => r.use.includes(a.R)).map(a => `; ${a.R}: arc with its top at ${+a.f.toPrecision(3)} Hz${a.stated ? `, stated as ${placeName(a.stated, a.of)}` : ''}`).join('');
 /* -> {result} in the form of analysis.calculate, or {errors} */
 export function fitConductivity(project, x, now = new Date()) {
   const r = x.fitResult;
   if (!r) return { errors: ['Fit the circuit first.'] };
-  if (isFitStale(project, x)) return { errors: ['The fit is out of date: fit again first.'] };
+  if (isFitStale(project, x)) return { errors: [isEdited(project, `${x.id}.fitResult`, x.fitResult) ? 'The saved fit is not verified: fit again first.' : 'The fit is out of date: fit again first.'] };
   if (!r.use.length) return { errors: ['Tick which resistor (or resistors) of the circuit represent the membrane, then fit again.'] };
   if (r.identity && !r.identity.ok) return { errors: r.identity.notes };
   if (!(r.R > 0)) return { errors: ['The chosen resistance is not more than zero.'] };

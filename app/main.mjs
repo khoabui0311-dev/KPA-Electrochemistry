@@ -14,6 +14,7 @@ import { exportDialog } from './src/export_dialog.mjs';
 import { resultsCsv, resultsOf, seriesCsv } from './src/results.mjs';
 import { setCircuit, prepare, finish, curve, fitRows, fitConductivity, fitInputs, isFitStale, isSigmaStale } from './src/fit.mjs';
 import { fitSheet } from './src/fit_view.mjs';
+import { isEdited, stateText as stateLine } from './src/integrity.mjs';
 import { groupsOf, seriesOf, ensureSeries, pruneSeries, isSeriesStale, calculateSeries } from './src/series.mjs';
 import { seriesSheet } from './src/series_view.mjs';
 import { Memb } from './lib/kpa_membrane.mjs';
@@ -102,7 +103,7 @@ function download(name, data, type) {
 function exportCsv(sep) {
   const old = project.spectra.flatMap(x => resultsOf(project, x)).filter(o => o.stale).length;
   download(`conductivity_${new Date().toISOString().slice(0, 10)}.csv`, resultsCsv(project, sep), 'text/csv');
-  setStatus(`Results exported to your download folder.${old ? ` ${old} of them ${old > 1 ? 'are' : 'is'} marked OUT OF DATE in the file.` : ''}`, old ? 'warn' : 'info');
+  setStatus(`Results exported to your download folder.${old ? ` ${old} of them ${old > 1 ? 'are' : 'is'} marked OUT OF DATE or NOT VERIFIED in the file.` : ''}`, old ? 'warn' : 'info');
 }
 
 /* ---------- project file ---------- */
@@ -208,9 +209,9 @@ function renderData(x) {
   if (tab === 'results') return fill(table, resultsTable(project, { activeId: x.id }, samples));
   if (tab === 'temp') {
     const groups = groupsOf(project), g = groups.includes(view.series) ? view.series : groups.includes(x.group) ? x.group : groups[0], o = g && seriesOf(project, g);
-    return keepFocus(() => fill(table, seriesSheet(project, { group: g, series: o, stale: o && isSeriesStale(project, o), errors: seriesErrors.get(g), isStale: q => isStale(project, q), isSigmaStale: q => isSigmaStale(project, q) }, temps)));
+    return keepFocus(() => fill(table, seriesSheet(project, { group: g, series: o, stale: o && isSeriesStale(project, o), state: o?.result && stateLine(project, `series.${g}`, o.result, isSeriesStale(project, o), 'A temperature, a conductivity or a setting changed, or a conductivity is not verified.', 'Press Calculate series.'), errors: seriesErrors.get(g), isStale: q => isStale(project, q), isSigmaStale: q => isSigmaStale(project, q) }, temps)));
   }
-  if (tab === 'fit') return keepFocus(() => fill(table, fitSheet(x, { busy: runner.busy, errors: fitErrors.get(x.id), note: fitNotes.get(x.id), stale: isFitStale(project, x), sigmaStale: isSigmaStale(project, x), selectedRow: view.selected?.id === x.id ? view.selected.rowId : null }, fitting)));
+  if (tab === 'fit') return keepFocus(() => fill(table, fitSheet(x, { busy: runner.busy, errors: fitErrors.get(x.id), note: fitNotes.get(x.id), stale: isFitStale(project, x), sigmaStale: isSigmaStale(project, x), state: x.fitResult && stateLine(project, `${x.id}.fitResult`, x.fitResult, isFitStale(project, x), 'The data or fit settings changed after this fit.', 'Press Fit to update it.'), sigmaState: x.fitSigma && stateLine(project, `${x.id}.fitSigma`, x.fitSigma, isSigmaStale(project, x), 'The fit, the data or the geometry changed after this result was calculated.', 'Fit again if needed, then calculate the conductivity again.'), selectedRow: view.selected?.id === x.id ? view.selected.rowId : null }, fitting)));
   if (cellCache.settings !== importOf(x).settings) cellCache = { settings: importOf(x).settings, ...originalCells(project, x.importId) };
   renderTable(table, { spectrum: x, header: cellCache.header, cells: cellCache.cells, selected: view.selected?.id === x.id ? view.selected.rowId : null, dim: outside(x) }, rowId => pick(x.id, rowId));
 }
@@ -219,7 +220,7 @@ function renderPlots() {
   const shown = project.spectra.filter(x => x.visible);
   fill(legend, shown.map(x => h('span', { class: x.id === view.activeId ? 'active' : '' }, swatch(x.slot), x.name)));
   for (const [kind, p] of Object.entries(plots)) p.update(shown.map(x => ({ id: x.id, slot: x.slot, active: x.id === view.activeId, points: points(x.rows, kind), dim: outside(x) })),
-    { selected: view.selected, curves: shown.filter(x => x.fitResult).map(x => ({ id: x.id, name: `${x.name}: fit of ${x.fitResult.circuit}${isFitStale(project, x) ? ' (out of date)' : ''}`, stale: isFitStale(project, x), points: curvePoints(curveOf(x), kind) })), marks: kind === 'nyquist' ? shown.filter(x => x.result?.marker > 0).map(x => ({ slot: x.slot, x: x.result.marker, stale: isStale(project, x), name: `${x.name}: R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}` })) : [] });
+    { selected: view.selected, curves: shown.filter(x => x.fitResult).map(x => ({ id: x.id, name: `${x.name}: fit of ${x.fitResult.circuit}${isFitStale(project, x) ? isEdited(project, `${x.id}.fitResult`, x.fitResult) ? ' (not verified)' : ' (out of date)' : ''}`, stale: isFitStale(project, x), points: curvePoints(curveOf(x), kind) })), marks: kind === 'nyquist' ? shown.filter(x => x.result?.marker > 0).map(x => ({ slot: x.slot, x: x.result.marker, stale: isStale(project, x), name: `${x.name}: R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}` })) : [] });
 }
 const showAllPoints = () => Object.values(plots).forEach(p => { p.view = null; });
 const studio = createStudio({ project: () => project, render: () => render(), setStatus, download });
@@ -240,7 +241,7 @@ function render() {
   }
   if (!active()) view.activeId = project.spectra[0].id;
   if (!el.side.isConnected) fill($('workspace'), el.side, el.center, el.panel);
-  renderSidebar(el.side, { project, activeId: view.activeId, badge: x => x.result && h('small', { class: isStale(project, x) ? 'old' : '' }, `R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}`) }, samples);
+  renderSidebar(el.side, { project, activeId: view.activeId, badge: x => x.result && h('small', { class: isStale(project, x) ? 'old' : '' }, `R = ${show(x.result.R)} Ω${isStale(project, x) ? isEdited(project, `${x.id}.result`, x.result) ? ' (not verified)' : ' (out of date)' : ''}`) }, samples);
   renderPlots();
   renderData(active());
   keepFocus(() => renderPanel(active()));
@@ -282,7 +283,8 @@ const editFit = fn => { const x = active(); fn(x.fit, x); fitErrors.delete(x.id)
 const fitting = {
   circuit(text) { editFit((f, x) => { const note = setCircuit(f, text); if (note && !/cannot be read/.test(note)) fitNotes.set(x.id, note); else fitNotes.delete(x.id); }); },
   par(key, v) { editFit(f => { f.pars[key] = { init: '', fix: false, ...f.pars[key], ...v }; if (!f.pars[key].init && !f.pars[key].fix) delete f.pars[key]; }); },
-  use(name, on) { editFit(f => { f.use = on ? [...f.use, name] : f.use.filter(n => n !== name); }); },
+  use(name, on) { editFit(f => { f.use = on ? [...f.use, name] : f.use.filter(n => n !== name); if (!on && f.place) delete f.place[name]; }); },
+  place(name, k) { editFit(f => { f.place = { ...f.place, [name]: k }; if (!k) delete f.place[name]; }); },
   field(k, v) { editFit(f => { f[k] = v; }); },
   exclude() { editFit(f => { const id = view.selected.rowId; f.exclude = f.exclude.includes(id) ? f.exclude.filter(o => o !== id) : [...f.exclude, id]; }); },
   include() { editFit(f => { f.exclude = []; }); },
@@ -357,7 +359,7 @@ function renderPanel(x) {
     h('p', { class: 'meta' }, [file.name, imp.meta.technique, imp.meta.started && `started ${imp.meta.started}`].filter(Boolean).join(' · ')),
     h('p', { class: 'actions' }, h('button', { type: 'button', id: 'edit-mapping', onclick: () => editMapping(x) }, 'Edit mapping…'), h('button', { type: 'button', id: 'remove', onclick: () => removeSample(x) }, 'Remove…')),
     x.warnings.map(w => h('p', { class: 'msg warn' }, w)),
-    analysisPanel(x, { stale: isStale(project, x), selectedRow: view.selected?.id === x.id, errors: errorsOf.get(x.id) }, analysis));
+    analysisPanel(x, { stale: isStale(project, x), state: x.result && stateLine(project, `${x.id}.result`, x.result, isStale(project, x), 'The data or settings changed after this result was calculated.', 'Press Calculate to update it.'), selectedRow: view.selected?.id === x.id, errors: errorsOf.get(x.id) }, analysis));
 }
 
 function exportFigure() {

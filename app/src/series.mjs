@@ -4,8 +4,11 @@
 import { Memb, temperatureSeries } from '../lib/kpa_membrane.mjs';
 import { typed, isStale } from './analysis.mjs';
 import { isSigmaStale } from './fit.mjs';
+import { isEdited } from './integrity.mjs';
+import { swaps } from './arcs.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 
+const CHECKS = 2;                                                           // version of the checks below; older series are marked out of date
 export const { TK, RG, KB } = Memb;                                          // 273.15 K; J/(mol K); eV/K
 export const SOURCES = { graph: 'Resistance panel (graphical or typed)', fit: 'Circuit fit' };
 export const newTemp = () => ({ value: '', unit: 'C', use: true });
@@ -32,11 +35,11 @@ const staleOf = (project, x, source) => (source === 'fit' ? isSigmaStale(project
 export function seriesInputs(project, group) {
   const { settings: s } = seriesOf(project, group);
   const used = ['source', 'tmin', 'tmax', 'branch', 'tolT', 'scatter', 'arrForm', 'vtfForm', 't0Mode', ...(s.t0Mode === 'fixed' ? ['t0'] : s.t0Mode === 'tg' ? ['tg', 'offset'] : [])];
-  return { settings: Object.fromEntries(used.map(k => [k, String(s[k]).trim()])), library: LIBRARY_COMMIT,
+  return { settings: Object.fromEntries(used.map(k => [k, String(s[k]).trim()])), library: LIBRARY_COMMIT, checks: CHECKS,
     points: members(project, group).map(x => { const r = chosen(x, s.source); return { id: x.id, temperature: String(x.temp.value).trim(), unit: x.temp.unit, sigma: r?.sigma ?? null, at: r?.computedAt ?? null }; }) };
 }
 const text = v => JSON.stringify(v);
-export const isSeriesStale = (project, o) => !!o.result && (text(o.result.inputs) !== text(seriesInputs(project, o.group)) || members(project, o.group).some(x => staleOf(project, x, o.settings.source)));
+export const isSeriesStale = (project, o) => !!o.result && (isEdited(project, `series.${o.group}`, o.result) || text(o.result.inputs) !== text(seriesInputs(project, o.group)) || members(project, o.group).some(x => staleOf(project, x, o.settings.source)));
 
 /* -> {result} or {errors} */
 export function calculateSeries(project, group, now = new Date()) {
@@ -54,7 +57,7 @@ export function calculateSeries(project, group, now = new Date()) {
     const T = temperature(x.temp), r = chosen(x, s.source);
     if (T.error || T.empty) errors.push(`${x.name}: ${T.error || 'type its temperature'}.`);
     else if (!r) errors.push(`${x.name}: no conductivity from the ${s.source === 'fit' ? 'circuit fit' : 'resistance panel'} yet.`);
-    else if (staleOf(project, x, s.source)) errors.push(`${x.name}: its conductivity is out of date.`);
+    else if (staleOf(project, x, s.source)) errors.push(`${x.name}: its conductivity is ${isEdited(project, `${x.id}.${s.source === 'fit' ? 'fitSigma' : 'result'}`, r) ? 'not verified: calculate it again' : 'out of date'}.`);
     else if (!(r.sigma > 0)) errors.push(`${x.name}: ${r.sigmaError || 'its conductivity is not more than zero.'}`);
     else { pts.push({ x, r, C: T.C }); if (r.flagged) warnings.push(`${x.name}: its resistance is marked "check".`); }
   }
@@ -64,6 +67,9 @@ export function calculateSeries(project, group, now = new Date()) {
   if (errors.length) return { errors };
   const same = new Set(pts.map(p => text(p.r.geometry))).size === 1, geometry = same ? pts[0].r.geometry : { kind: pts[0].r.geometry.kind };
   if (!same) warnings.push('The samples do not all have the same geometry. Each conductivity uses its own; check that this is intended.');
+  const units = list.reduce((m, x) => ({ ...m, [x.temp.unit]: [...(m[x.temp.unit] || []), `${x.name} (${String(x.temp.value).trim()})`] }), {});
+  if (units.C && units.K) { const few = units.K.length <= units.C.length ? 'K' : 'C'; warnings.push(`Temperatures are given in °C and in K. ${few === 'K' ? 'In K' : 'In °C'}: ${units[few].join(', ')}. Check that no unit was left unchanged by mistake.`); }
+  for (const [a, b, A, B, other] of swaps(pts.filter(p => p.r.arcs).sort((q, r) => q.C - r.C).map(p => ({ name: p.x.name, C: p.C, arcs: p.r.arcs, use: p.r.use })))) warnings.push(`The membrane arc may change its identity between ${a.name} and ${b.name}: ${A.R} (${+A.value.toPrecision(3)} Ω, top ${+A.f.toPrecision(3)} Hz) continues more closely as ${other.R} (${+other.value.toPrecision(3)} Ω, ${+other.f.toPrecision(3)} Hz) than as the chosen ${B.R} (${+B.value.toPrecision(3)} Ω, ${+B.f.toPrecision(3)} Hz). Check which arc is the membrane at each temperature.`);
   if (new Set(pts.map(p => p.r.inputs.method)).size > 1) warnings.push('The resistances were found with different methods.');
 
   const meas = pts.map((p, i) => ({ x: i, T: p.C, sig: p.r.sigma, fixed: true, key: p.x.id }));
@@ -76,10 +82,13 @@ export function calculateSeries(project, group, now = new Date()) {
   const usedKeys = new Set(S.fitPts.map(p => p.key));
   const points = S.pl.map(p => ({ C: p.T, sigma: p.ok ? p.sig : null, sd: p.ok && p.pts.length > 1 ? p.sigSd : null, uRel: p.ok ? p.uRel : null, branch: p.branch || null, members: (p.pts?.length ? p.pts : p.stepPts).map(q => q.key), used: usedKeys.has(p.key), failed: p.failed || null }));
   for (const p of points) if (p.failed) warnings.push(`${p.C.toFixed(1)} °C: ${p.members.length} values ${p.failed}; not used.`);
+  for (const p of S.pl) if (p.ok && p.pts.length === 2) { const [a, b] = p.pts.map(q => q.sig), d = 100 * Math.abs(a - b) / ((a + b) / 2); if (d > scatter) warnings.push(`${p.T.toFixed(1)} °C: the two values differ by ${d.toPrecision(2)} % and are averaged; your scatter limit (${scatter} %) is applied only from three values on.`); }
   const again = points.filter((p, i) => points.some((q, k) => k !== i && Math.abs(q.C - p.C) <= tolT));
   if (again.length) warnings.push(`The same temperature occurs more than once, not one after another (${[...new Set(again.map(p => p.C.toFixed(1)))].join(', ')} °C), for example on heating and cooling. Each is a separate point.`);
   const range = S.fitPts.length ? [Math.min(...S.fitPts.map(p => p.T)), Math.max(...S.fitPts.map(p => p.T))] : null, distinct = distinctT(S.fitPts.map(p => p.T), tolT);
-  return { result: { inputs: JSON.parse(text(seriesInputs(project, group))), computedAt: now.toISOString(), app: APP_VERSION, tool: `MEMBRANE-01 (KPA Library ${LIBRARY_COMMIT.slice(0, 7)})`, kind: pts[0].r.geometry.kind, points, range, distinct, arr: arrhenius(S.arr, distinct), vtf: vtf(S.vtf, distinct, range), warnings } };
+  const arr = arrhenius(S.arr, distinct), v = vtf(S.vtf, distinct, range), evidence = compare(arr, v, S);
+  warnings.push(...evidence.notes);
+  return { result: { inputs: JSON.parse(text(seriesInputs(project, group))), computedAt: now.toISOString(), app: APP_VERSION, tool: `MEMBRANE-01 (KPA Library ${LIBRARY_COMMIT.slice(0, 7)})`, kind: pts[0].r.geometry.kind, points, range, distinct, arr, vtf: v, evidence, warnings } };
 }
 function distinctT(list, tol) { let n = 0, last = -Infinity; for (const T of [...list].sort((a, b) => a - b)) if (T - last > tol) { n++; last = T; } return n; }
 const num = v => (Number.isFinite(v) ? v : null);
@@ -97,6 +106,19 @@ function vtf(v, n, range) {
   if (!(v.B > 0)) return { withheld: 'B is not more than zero' };
   if (v.free && !(v.seT0 > 0 && v.seT0 < 0.5 * (range[0] + TK - v.T0)) && !(v.ssr < 1e-16)) return { withheld: 'T₀ is not determined by these points (its error is larger than half its distance to the lowest temperature). Fix T₀, or measure more temperatures' };
   return { form: v.form, lnA: v.lnA, seLnA: num(v.seLnA), A: v.A, B: v.B, seB: num(v.seB), T0: v.T0, seT0: v.free ? num(v.seT0) : null, free: v.free, corr: num(v.corrBT0), r2: v.r2, ssr: v.ssr, n: v.n };
+}
+/* Arrhenius against VTF by the AICc of the tool (same points, same residuals of ln σ). Says what the points support; both fits
+   stay as they are. -> {arr, vtf (AICc or null), notes} */
+function compare(arr, v, S) {
+  const A = arr.withheld ? null : num(S.arr.aic), V = v.withheld ? null : num(S.vtf.aic), notes = [], exact = !arr.withheld && S.arr.ssr < 1e-16;
+  if (!arr.withheld && !v.withheld) {
+    if (exact) notes.push('An Arrhenius line already describes these points exactly; the VTF parameters are not supported by them.');
+    else if (A === null || V === null) notes.push(`${S.fitPts.length} points are too few to compare Arrhenius and VTF (AICc).`);
+    else if (V >= A) notes.push(`These points do not support VTF over Arrhenius (AICc ${V.toFixed(1)} against ${A.toFixed(1)}; lower is better). Read B and T₀ as exploratory.`);
+    else notes.push(`AICc favours VTF over Arrhenius for these points (${V.toFixed(1)} against ${A.toFixed(1)}; lower is better; a small difference decides little). If the line is curved, Ea is an average over the fit range, not a constant.`);
+  }
+  if (!v.withheld && v.free && v.seT0 > 0 && v.T0 < 2 * v.seT0) notes.push(`T₀ = ${v.T0.toFixed(0)} ± ${v.seT0.toFixed(0)} K is not distinguished from 0 K, where VTF is an Arrhenius law: T₀ is weakly identified, and B with it.`);
+  return { arr: A, vtf: V, notes };
 }
 /* conductivity (S/cm) of a stored fit at C (°C) */
 export const arrheniusAt = (a, C) => { const T = C + TK; return Math.exp(a.lnS0 - a.Ea / (RG * T)) / (a.form === 'sT' ? T : 1); };

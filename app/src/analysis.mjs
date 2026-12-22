@@ -4,6 +4,7 @@
 import { membraneResistance, conductivity } from '../lib/kpa_membrane.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 import { IMPORTER_VERSION } from './importer.mjs';
+import { isEdited } from './integrity.mjs';
 import { lookForArc } from './arc_check.mjs';
 
 export const CHECKS = 3;                                  // version of the checks in this file; older graphical results are marked out of date
@@ -56,7 +57,7 @@ export function inputsOf(project, x) {
   };
 }
 const keyOf = inputs => JSON.stringify(inputs);
-export const isStale = (project, x) => !!x.result && keyOf(x.result.inputs) !== keyOf(inputsOf(project, x));
+export const isStale = (project, x) => !!x.result && (keyOf(x.result.inputs) !== keyOf(inputsOf(project, x)) || isEdited(project, `${x.id}.result`, x.result));
 
 /* -> {result} or {errors: [text]} (then there is no resistance to report) */
 export function calculate(project, x, now = new Date()) {

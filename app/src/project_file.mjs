@@ -7,6 +7,8 @@ import { newTemp, newSettings } from './series.mjs';
 import { newAnalysis, METHODS, GEOMETRY, CHECKS } from './analysis.mjs';
 import { conductivity } from '../lib/kpa_membrane.mjs';
 import { suiteState, saveSuite, openSuite } from './suite/persist.mjs';
+import { doubtsOf, sealsOf } from './integrity.mjs';
+import { verify } from './verify.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 
 export const FORMAT = 'kpa-electrochemistry-project', VERSION = 3, EXTENSION = '.kpa.json';
@@ -19,7 +21,7 @@ export const stateText = p => JSON.stringify([p.name, p.files.map(f => [f.id, f.
 
 export function saveProject(p, view = {}, now = new Date()) {
   return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), app: APP_VERSION, library: LIBRARY_COMMIT, name: p.name, nextId: p.nextId,
-    files: p.files.map(({ bytes, ...f }) => ({ ...f, size: bytes.length, base64: toBase64(bytes) })), imports: p.imports, spectra: p.spectra, series: p.series, ...saveSuite(p), view }, null, 1);
+    files: p.files.map(({ bytes, ...f }) => ({ ...f, size: bytes.length, base64: toBase64(bytes) })), imports: p.imports, spectra: p.spectra, series: p.series, doubts: doubtsOf(p), seals: sealsOf(p), ...saveSuite(p), view }, null, 1);
 }
 
 /* -> {project, view, notes}; throws an Error with a readable reason and leaves nothing half-open */
@@ -67,16 +69,20 @@ export async function openProject(text) {
     const base = newAnalysis(), analysis = { ...base, ...x.analysis, geometry: { ...base.geometry, ...x.analysis?.geometry } };
     check(METHODS[analysis.method], `the settings of "${x.name}" cannot be read`);
     const fit = { ...newFit(), ...x.fit };
-    check(isText(fit.circuit) && [fit.use, fit.exclude].every(l => Array.isArray(l) && l.every(isText)) && fit.pars && typeof fit.pars === 'object', `the fit settings of "${x.name}" cannot be read`);
+    check(isText(fit.circuit) && fit.place && typeof fit.place === 'object' && [fit.use, fit.exclude].every(l => Array.isArray(l) && l.every(isText)) && fit.pars && typeof fit.pars === 'object', `the fit settings of "${x.name}" cannot be read`);
     if (x.fitResult) check(fitOk(x.fitResult, isText), `the circuit fit of "${x.name}" cannot be read`);
     if (x.fitSigma) checkResult(x.fitSigma, ok => check(ok && x.fitSigma.inputs.fit && Array.isArray(x.fitSigma.use) && num(x.fitSigma.Rse), `the result of "${x.name}" cannot be read`), num, isText);
     if (x.result) checkResult(x.result, ok => check(ok, `the result of "${x.name}" cannot be read`), num, isText);
     return { ...x, visible: !!x.visible, analysis, result: x.result || null, fit, fitResult: x.fitResult || null, fitSigma: x.fitSigma || null, group: isText(x.group) ? x.group : '', temp: { ...newTemp(), ...x.temp } };
   });
   const series = (d.series || []).map(o => { check(isText(o.group) && (!o.result || seriesOk(o.result)), `the temperature series "${o.group}" cannot be read`); return { group: o.group, settings: { ...newSettings(), ...o.settings }, result: o.result || null }; });
-  if (spectra.some(x => x.result?.window && x.result.inputs.checks !== CHECKS)) notes.push('Some results were calculated before the checks for missed arcs were added. They are shown as saved and marked out of date: press Calculate to check them.');
+  if (spectra.some(x => x.result?.window && x.result.inputs.checks !== CHECKS)) notes.push('Some results were calculated before the checks for missed arcs were added or extended. They are shown as saved and marked out of date: press Calculate to check them.');
   if (spectra.some(x => [x.result, x.fitResult].some(r => r && r.inputs.library !== LIBRARY_COMMIT))) notes.push('Some results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
-  return { project: { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra, series, ...await openSuite(d, files, notes, check) }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
+  if (series.some(o => o.result && !o.result.evidence)) notes.push('Some temperature series were calculated before the comparison of Arrhenius and VTF was added. They are shown as saved and marked out of date.');
+  if (spectra.some(x => x.fitResult && !x.fitResult.identity)) notes.push('Some circuit fits were made before the app named each arc by its frequency. They are kept; where the arcs can change places they are marked out of date until you state which one is the membrane.');
+  const project = { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra, series, doubts: {} };
+  notes.push(...verify(project, d));
+  return { project: { ...project, ...await openSuite(d, files, notes, check) }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
 }
 const seriesOk = r => {
   const fin = Number.isFinite, model = (m, keys) => m && (typeof m.withheld === 'string' || keys.every(k => fin(m[k])));

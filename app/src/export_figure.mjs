@@ -1,6 +1,7 @@
 // What goes into an exported figure, and what the reader of the file must know about it. No DOM.
 import { points, curvePoints } from './plots.mjs';
 import { curve, residuals, isFitStale } from './fit.mjs';
+import { isEdited } from './integrity.mjs';
 import { TEMP_FIGURES, temperaturePanel, isSeriesStale } from './series.mjs';
 import { ohmUnit } from './scale.mjs';
 import { figure, STYLE } from './figure.mjs';
@@ -28,7 +29,7 @@ export function buildFigure(project, o, now = new Date()) {
     if (!o.fits && o.kind !== 'tempres') panel.series = panel.series.filter(s => s.markers !== false);
     panels.push(panel);
     for (const q of list) {
-      if (q.stale) notes.push(`${q.group}: the series result is OUT OF DATE.`);
+      if (q.stale) notes.push(`${q.group}: the series result is ${isEdited(project, `series.${q.group}`, q.result) ? 'NOT VERIFIED' : 'OUT OF DATE'}.`);
       if (q.result.warnings.length) notes.push(`${q.group}: ${q.result.warnings.join(' ')}`);
       const open = q.result.points.filter(p => p.sigma !== null && !p.used).length;
       if (open) notes.push(`${q.group}: ${open} point${open > 1 ? 's' : ''} outside the fit ${o.kind === 'tempres' ? 'left out' : 'drawn open'}.`);
@@ -54,8 +55,9 @@ export function buildFigure(project, o, now = new Date()) {
     for (const x of shown) {
       const imp = project.imports.find(i => i.id === x.importId), file = project.files.find(q => q.id === imp.fileId), bad = x.rows.filter(r => r.status !== 'ok').length, r = fits.includes(x) ? x.fitResult : null, stale = r && isFitStale(project, x);
       if (bad) notes.push(`${x.name}: ${bad} unusable row${bad > 1 ? 's' : ''} of the file not drawn.`);
-      if (stale) notes.push(`${x.name}: the fit is OUT OF DATE.`);
-      if (r?.flagged) notes.push(`${x.name}: check the fit. ${[...r.search.notes, ...r.quality.notes, ...r.ident.notes].join(' ')}`);
+      if (stale) notes.push(`${x.name}: the fit is ${isEdited(project, `${x.id}.fitResult`, r) ? 'NOT VERIFIED' : 'OUT OF DATE'}.`);
+      if (r?.flagged) notes.push(`${x.name}: check the fit. ${[...r.search.notes, ...r.quality.notes, ...r.ident.notes, ...(r.identity?.notes || [])].join(' ')}`);
+      else if (r?.quality.passed?.length) notes.push(`${x.name}: ${r.quality.passed[0]}`);
       sources.push({ sample: x.name, file: file.name, sha256: file.sha256, cycle: x.cycle, sweep: x.sweep, rowsDrawn: x.rows.length - bad, ...(r ? { fit: { circuit: r.circuit, stale, flagged: r.flagged, residualRms: r.chi, calculated: r.computedAt } } : {}) });
     }
   }

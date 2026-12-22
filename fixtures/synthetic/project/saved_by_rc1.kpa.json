@@ -1,0 +1,3771 @@
+{
+ "format": "kpa-electrochemistry-project",
+ "version": 3,
+ "savedAt": "2026-01-01T00:00:00.000Z",
+ "app": "1.1.0-rc.1",
+ "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+ "name": "Saved by 1.1.0-rc.1",
+ "nextId": 31,
+ "files": [
+  {
+   "id": "F1",
+   "name": "two arcs.csv",
+   "source": "file",
+   "sha256": "51b1d4200df12bbb27d11b3ae1b5a5184aad1953664c3f2875173e5e4c7b98eb",
+   "size": 1126,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsNS4wOTk1MTIzLC0xLjQ5MDExMzYKNjgxMjkyLjA3LDUuMjExOTgwNCwtMi4xNzA3NjI3CjQ2NDE1OC44OCw1LjQ0NTg5NTcsLTMuMTM2MTEyNwozMTYyMjcuNzcsNS45MTQwOTc2LC00LjQ1NTk2MzMKMjE1NDQzLjQ3LDYuNzgzMzMxNywtNi4xMzk2NDgyCjE0Njc3OS45Myw4LjE5MzM2MDQsLTguMDU5NTE2MgoxMDAwMDAsMTAuMDUwMDE0LC05Ljk5OTYxOTUKNjgxMjkuMjA3LDExLjkzNzU4NSwtMTEuOTkwNzE0CjQ2NDE1Ljg4OCwxMy40NTk0NTksLTE0LjU4NjI1OAozMTYyMi43NzcsMTQuNTkwNDYzLC0xOC42NzA3MjcKMjE1NDQuMzQ3LDE1LjYzMTQwNywtMjUuMjE3Mzk4CjE0Njc3Ljk5MywxNy4wOTkyNzksLTM1LjM0NDczNQoxMDAwMCwxOS44NTE2MzUsLTUwLjQ5NTk5OQo2ODEyLjkyMDcsMjUuNDk4OTk5LC03Mi41MjE2NTYKNDY0MS41ODg4LDM3LjE1NzMxMSwtMTAzLjQwODU3CjMxNjIuMjc3Nyw2MC40NDQ5NzksLTE0NC4wNTg0OAoyMTU0LjQzNDcsMTAzLjYyMzQ3LC0xOTEuMTYxMzEKMTQ2Ny43OTkzLDE3My41MDU3LC0yMzIuODA4NTUKMTAwMCwyNjUuMDAwMTksLTI1MC4xMDc1Mwo2ODEuMjkyMDcsMzU2LjQ5NDIyLC0yMzIuNzM1MjQKNDY0LjE1ODg4LDQyNi4zNzQ2NSwtMTkxLjAwMzY1CjMxNi4yMjc3Nyw0NjkuNTQ4NzIsLTE0My43OTI3NgoyMTUuNDQzNDcsNDkyLjgyNjIsLTEwMi45OTUwOAoxNDYuNzc5OTMsNTA0LjQ2MTcsLTcxLjg5OTI0MQoxMDAsNTEwLjA1ODk4LC00OS41NzQ4MzEKNjguMTI5MjA3LDUxMi43MDMzMiwtMzMuOTk4NjE3CjQ2LjQxNTg4OCw1MTMuOTQ0MDIsLTIzLjI4MjE3MQozMS42MjI3NzcsNTE0LjUyNzIzLC0xNS45Njc1MjIKMjEuNTQ0MzQ3LDUxNC44MDU3OSwtMTEuMDA3NzIKMTQuNjc3OTkzLDUxNC45NDU2MywtNy42NzU2MTgyCjEwLDUxNS4wMjUzNCwtNS40NzYxNTA2CjYuODEyOTIwNyw1MTUuMDgzMjEsLTQuMDc4ODU3OAo0LjY0MTU4ODgsNTE1LjEzOTU0LC0zLjI3MDI1NjMKMy4xNjIyNzc3LDUxNS4yMDczMiwtMi45MjIwMDQ4CjIuMTU0NDM0Nyw1MTUuMjk3NiwtMi45NzEwMjY5CjEuNDY3Nzk5Myw1MTUuNDIyNTcsLTMuNDA4ODI0NwoxLDUxNS41OTc5MSwtNC4yNzgzMjY0Cg=="
+  },
+  {
+   "id": "F4",
+   "name": "single arc.csv",
+   "source": "file",
+   "sha256": "cae515e2f58c9d2ebbc8cf152b06c23c859f6fae61b7daf7f3048863e451c6f9",
+   "size": 1485,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsNS4wMTExMDgyLC0xLjAwMDc1MTEKNzQ5ODk0LjIxLDUuMDE4OTI4NCwtMS4zMzQzMzM0CjU2MjM0MS4zMyw1LjAzMjgwOTYsLTEuNzc5MDM1OQo0MjE2OTYuNSw1LjA1NzQ1OTksLTIuMzcxNzE4OQozMTYyMjcuNzcsNS4xMDEyMzQ4LC0zLjE2MTI2OTgKMjM3MTM3LjM3LDUuMTc4OTQ2NywtNC4yMTIyNDk1CjE3NzgyNy45NCw1LjMxNjc5NDIsLTUuNjA5MjYyNwoxMzMzNTIuMTQsNS41NjA5MjY4LC03LjQ2MTYzMjIKMTAwMDAwLDUuOTkyMDQ1MSwtOS45MDY5NzQKNzQ5ODkuNDIxLDYuNzQ5NDM1LC0xMy4xMDk5NjgKNTYyMzQuMTMzLDguMDY3OTMxNCwtMTcuMjQ3NzI1CjQyMTY5LjY1LDEwLjMyNzA4LC0yMi40NjQyMTEKMzE2MjIuNzc3LDE0LjA5NDU3NiwtMjguNzY0ODE5CjIzNzEzLjczNywyMC4xMDI0MTEsLTM1LjgyNDcxMwoxNzc4Mi43OTQsMjkuMDMwNzg0LC00Mi43NTE5NzcKMTMzMzUuMjE0LDQxLjAwMDMwMSwtNDguMDM0NzI4CjEwMDAwLDU1LjAwODUxNiwtNTAuMDQ3NDUzCjc0OTguOTQyMSw2OS4wMTcyMzgsLTQ4LjA1OTU4OAo1NjIzLjQxMzMsODAuOTg4MzEsLTQyLjgwMzM3Mwo0MjE2Ljk2NSw4OS45MTkzOTMsLTM1LjkwNjExNAozMTYyLjI3NzcsOTUuOTMxMjczLC0yOC44ODE3MTgKMjM3MS4zNzM3LDk5LjcwNDQyNCwtMjIuNjI0NDk3CjE3NzguMjc5NCwxMDEuOTcxMjIsLTE3LjQ2MjIxMgoxMzMzLjUyMTQsMTAzLjI5OTg3LC0xMy4zOTMxMwoxMDAwLDEwNC4wNzA2LC0xMC4yNzc5MTgKNzQ5Ljg5NDIxLDEwNC41MTkxNiwtNy45NDUzODg1CjU2Mi4zNDEzMywxMDQuNzg1OTksLTYuMjM4NDc0Mwo0MjEuNjk2NSwxMDQuOTUzMzUsLTUuMDI5Mzc0MQozMTYuMjI3NzcsMTA1LjA2OTM2LC00LjIyMTQ0NTEKMjM3LjEzNzM3LDEwNS4xNjI4LC0zLjc0NjQ4MzQKMTc3LjgyNzk0LDEwNS4yNTE4NiwtMy41NjExNTU0CjEzMy4zNTIxNCwxMDUuMzQ5MjEsLTMuNjQ0MDYxNAoxMDAsMTA1LjQ2NTIxLC0zLjk5Mzk0MzEKNzQuOTg5NDIxLDEwNS42MDk4LC00LjYyOTE5MzgKNTYuMjM0MTMzLDEwNS43OTM5NCwtNS41ODg3MzUxCjQyLjE2OTY1LDEwNi4wMzA3MiwtNi45MzQzNDM2CjMxLjYyMjc3NywxMDYuMzM2NSwtOC43NTQ1ODQ1CjIzLjcxMzczNywxMDYuNzMyMTMsLTExLjE3MDYwNwoxNy43ODI3OTQsMTA3LjI0NDQxLC0xNC4zNDQxOAoxMy4zMzUyMTQsMTA3LjkwNzk5LC0xOC40ODg1MDYKMTAsMTA4Ljc2NzY4LC0yMy44ODI1MjkKNy40OTg5NDIxLDEwOS44ODE1MSwtMzAuODg5Njk3CjUuNjIzNDEzMywxMTEuMzI0NjYsLTM5Ljk4MjQ0CjQuMjE2OTY1LDExMy4xOTQ1LC01MS43NzQwMjQKMy4xNjIyNzc3LDExNS42MTcyMywtNjcuMDU5ODk4CjIuMzcxMzczNywxMTguNzU2MzEsLTg2Ljg3MTM1OQoxLjc3ODI3OTQsMTIyLjgyMzU4LC0xMTIuNTQ1MTIKMS4zMzM1MjE0LDEyOC4wOTM0OCwtMTQ1LjgxMzUxCjEsMTM0LjkyMTYyLC0xODguOTIxMzUK"
+  },
+  {
+   "id": "F7",
+   "name": "cut-off arc.csv",
+   "source": "file",
+   "sha256": "4212021ca5bd4470113cf2f82942bd8c1d74d9854df4f7155206a2006e5a6629",
+   "size": 747,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsNS4wMTA5ODkxLDUuMjgzMTg2Mwo3OTQzMjguMjMsNS4wMTY4NDAyLDMuNzMyMTA2Ngo2MzA5NTcuMzQsNS4wMjYxMDg2LDIuMzc5ODYzOQo1MDExODcuMjMsNS4wNDA3OTI0LDEuMTU0NTM0CjM5ODEwNy4xNyw1LjA2NDA1NDQsLTAuMDA4OTYxMTYwNwozMTYyMjcuNzcsNS4xMDA4OTkxLC0xLjE3MjIzMjUKMjUxMTg4LjY0LDUuMTU5MjM3OSwtMi4zOTY1MzI0CjE5OTUyNi4yMyw1LjI1MTU1ODksLTMuNzQ1Njc0MwoxNTg0ODkuMzIsNS4zOTc1MjgzLC01LjI4ODc1MjMKMTI1ODkyLjU0LDUuNjI4MDAxMSwtNy4xMDI0ODQzCjEwMDAwMCw1Ljk5MTA5ODksLTkuMjcyNjgxNgo3OTQzMi44MjMsNi41NjExNjYyLC0xMS44OTM3NTgKNjMwOTUuNzM0LDcuNDUxMzM2NywtMTUuMDY0MTQ0CjUwMTE4LjcyMyw4LjgyOTY1MDQsLTE4Ljg3MzgwNwozOTgxMC43MTcsMTAuOTM2MDk0LC0yMy4zNzc5MDIKMzE2MjIuNzc3LDE0LjA5MTkwOSwtMjguNTQ5MjkKMjUxMTguODY0LDE4LjY4MTY4OSwtMzQuMjA2NTEzCjE5OTUyLjYyMywyNS4wNzcwMDEsLTM5LjkzMTUyNAoxNTg0OC45MzIsMzMuNDc1NzI1LC00NS4wMjk4MTcKMTI1ODkuMjU0LDQzLjY4NzMxOCwtNDguNjI0MDg5CjEwMDAwLDU1LjAwMSwtNDkuOTM3MTY5Cjc5NDMuMjgyMyw2Ni4zMTQ2ODIsLTQ4LjY1MzI4CjYzMDkuNTczNCw3Ni41MjYyNzUsLTQ1LjA4OTc1NAo1MDExLjg3MjMsODQuOTI0OTk5LC00MC4wMjUzOTgK"
+  },
+  {
+   "id": "F10",
+   "name": "T20.csv",
+   "source": "file",
+   "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+   "size": 44,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsMSwtMQoxMDAwMDAsMSwtMQo="
+  },
+  {
+   "id": "F13",
+   "name": "T30.csv",
+   "source": "file",
+   "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+   "size": 44,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsMSwtMQoxMDAwMDAsMSwtMQo="
+  },
+  {
+   "id": "F16",
+   "name": "T40.csv",
+   "source": "file",
+   "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+   "size": 44,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsMSwtMQoxMDAwMDAsMSwtMQo="
+  },
+  {
+   "id": "F19",
+   "name": "T50.csv",
+   "source": "file",
+   "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+   "size": 44,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsMSwtMQoxMDAwMDAsMSwtMQo="
+  },
+  {
+   "id": "F22",
+   "name": "T60.csv",
+   "source": "file",
+   "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+   "size": 44,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsMSwtMQoxMDAwMDAsMSwtMQo="
+  },
+  {
+   "id": "F25",
+   "name": "T70.csv",
+   "source": "file",
+   "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+   "size": 44,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsMSwtMQoxMDAwMDAsMSwtMQo="
+  },
+  {
+   "id": "F28",
+   "name": "T80.csv",
+   "source": "file",
+   "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+   "size": 44,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsMSwtMQoxMDAwMDAsMSwtMQo="
+  }
+ ],
+ "imports": [
+  {
+   "id": "I2",
+   "fileId": "F1",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I5",
+   "fileId": "F4",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I8",
+   "fileId": "F7",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I11",
+   "fileId": "F10",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I14",
+   "fileId": "F13",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I17",
+   "fileId": "F16",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I20",
+   "fileId": "F19",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I23",
+   "fileId": "F22",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I26",
+   "fileId": "F25",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I29",
+   "fileId": "F28",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  }
+ ],
+ "spectra": [
+  {
+   "id": "S3",
+   "importId": "I2",
+   "name": "two arcs",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 5.0995123,
+     "im": -1.4901136,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 681292.07,
+     "re": 5.2119804,
+     "im": -2.1707627,
+     "cycle": null
+    },
+    {
+     "rowId": "L4",
+     "line": 4,
+     "endLine": 4,
+     "status": "ok",
+     "reason": null,
+     "f": 464158.88,
+     "re": 5.4458957,
+     "im": -3.1361127,
+     "cycle": null
+    },
+    {
+     "rowId": "L5",
+     "line": 5,
+     "endLine": 5,
+     "status": "ok",
+     "reason": null,
+     "f": 316227.77,
+     "re": 5.9140976,
+     "im": -4.4559633,
+     "cycle": null
+    },
+    {
+     "rowId": "L6",
+     "line": 6,
+     "endLine": 6,
+     "status": "ok",
+     "reason": null,
+     "f": 215443.47,
+     "re": 6.7833317,
+     "im": -6.1396482,
+     "cycle": null
+    },
+    {
+     "rowId": "L7",
+     "line": 7,
+     "endLine": 7,
+     "status": "ok",
+     "reason": null,
+     "f": 146779.93,
+     "re": 8.1933604,
+     "im": -8.0595162,
+     "cycle": null
+    },
+    {
+     "rowId": "L8",
+     "line": 8,
+     "endLine": 8,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 10.050014,
+     "im": -9.9996195,
+     "cycle": null
+    },
+    {
+     "rowId": "L9",
+     "line": 9,
+     "endLine": 9,
+     "status": "ok",
+     "reason": null,
+     "f": 68129.207,
+     "re": 11.937585,
+     "im": -11.990714,
+     "cycle": null
+    },
+    {
+     "rowId": "L10",
+     "line": 10,
+     "endLine": 10,
+     "status": "ok",
+     "reason": null,
+     "f": 46415.888,
+     "re": 13.459459,
+     "im": -14.586258,
+     "cycle": null
+    },
+    {
+     "rowId": "L11",
+     "line": 11,
+     "endLine": 11,
+     "status": "ok",
+     "reason": null,
+     "f": 31622.777,
+     "re": 14.590463,
+     "im": -18.670727,
+     "cycle": null
+    },
+    {
+     "rowId": "L12",
+     "line": 12,
+     "endLine": 12,
+     "status": "ok",
+     "reason": null,
+     "f": 21544.347,
+     "re": 15.631407,
+     "im": -25.217398,
+     "cycle": null
+    },
+    {
+     "rowId": "L13",
+     "line": 13,
+     "endLine": 13,
+     "status": "ok",
+     "reason": null,
+     "f": 14677.993,
+     "re": 17.099279,
+     "im": -35.344735,
+     "cycle": null
+    },
+    {
+     "rowId": "L14",
+     "line": 14,
+     "endLine": 14,
+     "status": "ok",
+     "reason": null,
+     "f": 10000,
+     "re": 19.851635,
+     "im": -50.495999,
+     "cycle": null
+    },
+    {
+     "rowId": "L15",
+     "line": 15,
+     "endLine": 15,
+     "status": "ok",
+     "reason": null,
+     "f": 6812.9207,
+     "re": 25.498999,
+     "im": -72.521656,
+     "cycle": null
+    },
+    {
+     "rowId": "L16",
+     "line": 16,
+     "endLine": 16,
+     "status": "ok",
+     "reason": null,
+     "f": 4641.5888,
+     "re": 37.157311,
+     "im": -103.40857,
+     "cycle": null
+    },
+    {
+     "rowId": "L17",
+     "line": 17,
+     "endLine": 17,
+     "status": "ok",
+     "reason": null,
+     "f": 3162.2777,
+     "re": 60.444979,
+     "im": -144.05848,
+     "cycle": null
+    },
+    {
+     "rowId": "L18",
+     "line": 18,
+     "endLine": 18,
+     "status": "ok",
+     "reason": null,
+     "f": 2154.4347,
+     "re": 103.62347,
+     "im": -191.16131,
+     "cycle": null
+    },
+    {
+     "rowId": "L19",
+     "line": 19,
+     "endLine": 19,
+     "status": "ok",
+     "reason": null,
+     "f": 1467.7993,
+     "re": 173.5057,
+     "im": -232.80855,
+     "cycle": null
+    },
+    {
+     "rowId": "L20",
+     "line": 20,
+     "endLine": 20,
+     "status": "ok",
+     "reason": null,
+     "f": 1000,
+     "re": 265.00019,
+     "im": -250.10753,
+     "cycle": null
+    },
+    {
+     "rowId": "L21",
+     "line": 21,
+     "endLine": 21,
+     "status": "ok",
+     "reason": null,
+     "f": 681.29207,
+     "re": 356.49422,
+     "im": -232.73524,
+     "cycle": null
+    },
+    {
+     "rowId": "L22",
+     "line": 22,
+     "endLine": 22,
+     "status": "ok",
+     "reason": null,
+     "f": 464.15888,
+     "re": 426.37465,
+     "im": -191.00365,
+     "cycle": null
+    },
+    {
+     "rowId": "L23",
+     "line": 23,
+     "endLine": 23,
+     "status": "ok",
+     "reason": null,
+     "f": 316.22777,
+     "re": 469.54872,
+     "im": -143.79276,
+     "cycle": null
+    },
+    {
+     "rowId": "L24",
+     "line": 24,
+     "endLine": 24,
+     "status": "ok",
+     "reason": null,
+     "f": 215.44347,
+     "re": 492.8262,
+     "im": -102.99508,
+     "cycle": null
+    },
+    {
+     "rowId": "L25",
+     "line": 25,
+     "endLine": 25,
+     "status": "ok",
+     "reason": null,
+     "f": 146.77993,
+     "re": 504.4617,
+     "im": -71.899241,
+     "cycle": null
+    },
+    {
+     "rowId": "L26",
+     "line": 26,
+     "endLine": 26,
+     "status": "ok",
+     "reason": null,
+     "f": 100,
+     "re": 510.05898,
+     "im": -49.574831,
+     "cycle": null
+    },
+    {
+     "rowId": "L27",
+     "line": 27,
+     "endLine": 27,
+     "status": "ok",
+     "reason": null,
+     "f": 68.129207,
+     "re": 512.70332,
+     "im": -33.998617,
+     "cycle": null
+    },
+    {
+     "rowId": "L28",
+     "line": 28,
+     "endLine": 28,
+     "status": "ok",
+     "reason": null,
+     "f": 46.415888,
+     "re": 513.94402,
+     "im": -23.282171,
+     "cycle": null
+    },
+    {
+     "rowId": "L29",
+     "line": 29,
+     "endLine": 29,
+     "status": "ok",
+     "reason": null,
+     "f": 31.622777,
+     "re": 514.52723,
+     "im": -15.967522,
+     "cycle": null
+    },
+    {
+     "rowId": "L30",
+     "line": 30,
+     "endLine": 30,
+     "status": "ok",
+     "reason": null,
+     "f": 21.544347,
+     "re": 514.80579,
+     "im": -11.00772,
+     "cycle": null
+    },
+    {
+     "rowId": "L31",
+     "line": 31,
+     "endLine": 31,
+     "status": "ok",
+     "reason": null,
+     "f": 14.677993,
+     "re": 514.94563,
+     "im": -7.6756182,
+     "cycle": null
+    },
+    {
+     "rowId": "L32",
+     "line": 32,
+     "endLine": 32,
+     "status": "ok",
+     "reason": null,
+     "f": 10,
+     "re": 515.02534,
+     "im": -5.4761506,
+     "cycle": null
+    },
+    {
+     "rowId": "L33",
+     "line": 33,
+     "endLine": 33,
+     "status": "ok",
+     "reason": null,
+     "f": 6.8129207,
+     "re": 515.08321,
+     "im": -4.0788578,
+     "cycle": null
+    },
+    {
+     "rowId": "L34",
+     "line": 34,
+     "endLine": 34,
+     "status": "ok",
+     "reason": null,
+     "f": 4.6415888,
+     "re": 515.13954,
+     "im": -3.2702563,
+     "cycle": null
+    },
+    {
+     "rowId": "L35",
+     "line": 35,
+     "endLine": 35,
+     "status": "ok",
+     "reason": null,
+     "f": 3.1622777,
+     "re": 515.20732,
+     "im": -2.9220048,
+     "cycle": null
+    },
+    {
+     "rowId": "L36",
+     "line": 36,
+     "endLine": 36,
+     "status": "ok",
+     "reason": null,
+     "f": 2.1544347,
+     "re": 515.2976,
+     "im": -2.9710269,
+     "cycle": null
+    },
+    {
+     "rowId": "L37",
+     "line": 37,
+     "endLine": 37,
+     "status": "ok",
+     "reason": null,
+     "f": 1.4677993,
+     "re": 515.42257,
+     "im": -3.4088247,
+     "cycle": null
+    },
+    {
+     "rowId": "L38",
+     "line": 38,
+     "endLine": 38,
+     "status": "ok",
+     "reason": null,
+     "f": 1,
+     "re": 515.59791,
+     "im": -4.2783264,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 0,
+   "analysis": {
+    "method": "auto",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "2",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": null,
+   "fit": {
+    "circuit": "R1-p(R2,CPE1)-p(R3,CPE2)-CPE3",
+    "pars": {},
+    "use": [
+     "R2"
+    ],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": {
+    "inputs": {
+     "data": {
+      "sha256": "51b1d4200df12bbb27d11b3ae1b5a5184aad1953664c3f2875173e5e4c7b98eb",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "circuit": "R1-p(R2,CPE1)-p(R3,CPE2)-CPE3",
+     "pars": {},
+     "use": [
+      "R2"
+     ],
+     "fmin": "",
+     "fmax": "",
+     "exclude": [],
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "EIS-01 (KPA Library 499e6c1)",
+    "weighting": "modulus (residuals relative to |Z|)",
+    "circuit": "R1-p(R2,CPE1)-p(R3,CPE2)-CPE3",
+    "params": [
+     {
+      "key": "R1",
+      "unit": "Ω",
+      "value": 4.99989590694673,
+      "se": 0.0005347740731302582,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "R2",
+      "unit": "Ω",
+      "value": 500.1273382665416,
+      "se": 0.02234741080065926,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE1.Q",
+      "unit": "F s^(n−1)",
+      "value": 3.1854125663944375e-7,
+      "se": 1.3487017783114613e-10,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE1.n",
+      "unit": "",
+      "value": 0.9999264348212324,
+      "se": 0.00004244238912964783,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "R3",
+      "unit": "Ω",
+      "value": 9.997089592608734,
+      "se": 0.002775856292530726,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE2.Q",
+      "unit": "F s^(n−1)",
+      "value": 1.591726441209945e-7,
+      "se": 3.4395232405149134e-11,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE2.n",
+      "unit": "",
+      "value": 1,
+      "se": null,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE3.Q",
+      "unit": "F s^(n−1)",
+      "value": 0.04073689956911016,
+      "se": 0.0006803383616070727,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE3.n",
+      "unit": "",
+      "value": 1,
+      "se": null,
+      "fixed": false,
+      "start": null
+     }
+    ],
+    "chi": 0.000164509772861978,
+    "noise": 0.011792933505120227,
+    "limit": 0.03537880051536068,
+    "restarts": 0,
+    "rows": [
+     "L2",
+     "L3",
+     "L4",
+     "L5",
+     "L6",
+     "L7",
+     "L8",
+     "L9",
+     "L10",
+     "L11",
+     "L12",
+     "L13",
+     "L14",
+     "L15",
+     "L16",
+     "L17",
+     "L18",
+     "L19",
+     "L20",
+     "L21",
+     "L22",
+     "L23",
+     "L24",
+     "L25",
+     "L26",
+     "L27",
+     "L28",
+     "L29",
+     "L30",
+     "L31",
+     "L32",
+     "L33",
+     "L34",
+     "L35",
+     "L36",
+     "L37",
+     "L38"
+    ],
+    "window": {
+     "fLow": 1,
+     "fHigh": 1000000,
+     "points": 37
+    },
+    "search": {
+     "ok": true,
+     "evaluated": false,
+     "notes": []
+    },
+    "quality": {
+     "ok": true,
+     "notes": []
+    },
+    "ident": {
+     "ok": true,
+     "notes": [
+      "CPE1.n is at its upper limit 1: the element behaves as a capacitor.",
+      "CPE2.n is at its upper limit 1: the element behaves as a capacitor.",
+      "CPE3.n is at its upper limit 1: the element behaves as a capacitor."
+     ]
+    },
+    "use": [
+     "R2"
+    ],
+    "R": 500.1273382665416,
+    "Rse": 0.022347410800659256,
+    "flagged": false
+   },
+   "fitSigma": {
+    "inputs": {
+     "data": {
+      "sha256": "51b1d4200df12bbb27d11b3ae1b5a5184aad1953664c3f2875173e5e4c7b98eb",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "circuit",
+     "fit": {
+      "data": {
+       "sha256": "51b1d4200df12bbb27d11b3ae1b5a5184aad1953664c3f2875173e5e4c7b98eb",
+       "settings": {
+        "version": 1,
+        "delimiter": ",",
+        "headerLine": 1,
+        "decimal": ".",
+        "f": {
+         "col": 0,
+         "unit": "Hz"
+        },
+        "re": {
+         "col": 1,
+         "unit": "ohm"
+        },
+        "im": {
+         "col": 2,
+         "unit": "ohm",
+         "sign": "im"
+        },
+        "cycle": {
+         "col": null
+        },
+        "nyquistOnly": false,
+        "splitRestarts": false
+       },
+       "cycle": null,
+       "sweep": null,
+       "importer": 1
+      },
+      "circuit": "R1-p(R2,CPE1)-p(R3,CPE2)-CPE3",
+      "pars": {},
+      "use": [
+       "R2"
+      ],
+      "fmin": "",
+      "fmax": "",
+      "exclude": [],
+      "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+     },
+     "fitAt": "2026-01-01T00:00:00.000Z",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "2",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "EIS-01 (KPA Library 499e6c1), MEMBRANE-01",
+    "R": 500.1273382665416,
+    "Rse": 0.022347410800659256,
+    "quantity": "circuit",
+    "used": "circuit",
+    "kind": "fitted",
+    "note": "R2 of R1-p(R2,CPE1)-p(R3,CPE2)-CPE3, residual 0.0165 % of |Z|",
+    "window": {
+     "fmin": null,
+     "fmax": null,
+     "fLow": 1,
+     "fHigh": 1000000,
+     "points": 37
+    },
+    "blank": null,
+    "marker": null,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [
+     "CPE1.n is at its upper limit 1: the element behaves as a capacitor.",
+     "CPE2.n is at its upper limit 1: the element behaves as a capacitor.",
+     "CPE3.n is at its upper limit 1: the element behaves as a capacitor.",
+     "The uncertainty covers only: thickness."
+    ],
+    "circuit": "R1-p(R2,CPE1)-p(R3,CPE2)-CPE3",
+    "use": [
+     "R2"
+    ],
+    "sigma": 0.000019994907766210784,
+    "sigmaSm": 0.0019994907766210782,
+    "uRel": 0.02,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1,
+     "dThick": 2
+    },
+    "sigmaError": null,
+    "uFrom": [
+     "thickness"
+    ]
+   },
+   "group": "",
+   "temp": {
+    "value": "",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S6",
+   "importId": "I5",
+   "name": "single arc",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 5.0111082,
+     "im": -1.0007511,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 749894.21,
+     "re": 5.0189284,
+     "im": -1.3343334,
+     "cycle": null
+    },
+    {
+     "rowId": "L4",
+     "line": 4,
+     "endLine": 4,
+     "status": "ok",
+     "reason": null,
+     "f": 562341.33,
+     "re": 5.0328096,
+     "im": -1.7790359,
+     "cycle": null
+    },
+    {
+     "rowId": "L5",
+     "line": 5,
+     "endLine": 5,
+     "status": "ok",
+     "reason": null,
+     "f": 421696.5,
+     "re": 5.0574599,
+     "im": -2.3717189,
+     "cycle": null
+    },
+    {
+     "rowId": "L6",
+     "line": 6,
+     "endLine": 6,
+     "status": "ok",
+     "reason": null,
+     "f": 316227.77,
+     "re": 5.1012348,
+     "im": -3.1612698,
+     "cycle": null
+    },
+    {
+     "rowId": "L7",
+     "line": 7,
+     "endLine": 7,
+     "status": "ok",
+     "reason": null,
+     "f": 237137.37,
+     "re": 5.1789467,
+     "im": -4.2122495,
+     "cycle": null
+    },
+    {
+     "rowId": "L8",
+     "line": 8,
+     "endLine": 8,
+     "status": "ok",
+     "reason": null,
+     "f": 177827.94,
+     "re": 5.3167942,
+     "im": -5.6092627,
+     "cycle": null
+    },
+    {
+     "rowId": "L9",
+     "line": 9,
+     "endLine": 9,
+     "status": "ok",
+     "reason": null,
+     "f": 133352.14,
+     "re": 5.5609268,
+     "im": -7.4616322,
+     "cycle": null
+    },
+    {
+     "rowId": "L10",
+     "line": 10,
+     "endLine": 10,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 5.9920451,
+     "im": -9.906974,
+     "cycle": null
+    },
+    {
+     "rowId": "L11",
+     "line": 11,
+     "endLine": 11,
+     "status": "ok",
+     "reason": null,
+     "f": 74989.421,
+     "re": 6.749435,
+     "im": -13.109968,
+     "cycle": null
+    },
+    {
+     "rowId": "L12",
+     "line": 12,
+     "endLine": 12,
+     "status": "ok",
+     "reason": null,
+     "f": 56234.133,
+     "re": 8.0679314,
+     "im": -17.247725,
+     "cycle": null
+    },
+    {
+     "rowId": "L13",
+     "line": 13,
+     "endLine": 13,
+     "status": "ok",
+     "reason": null,
+     "f": 42169.65,
+     "re": 10.32708,
+     "im": -22.464211,
+     "cycle": null
+    },
+    {
+     "rowId": "L14",
+     "line": 14,
+     "endLine": 14,
+     "status": "ok",
+     "reason": null,
+     "f": 31622.777,
+     "re": 14.094576,
+     "im": -28.764819,
+     "cycle": null
+    },
+    {
+     "rowId": "L15",
+     "line": 15,
+     "endLine": 15,
+     "status": "ok",
+     "reason": null,
+     "f": 23713.737,
+     "re": 20.102411,
+     "im": -35.824713,
+     "cycle": null
+    },
+    {
+     "rowId": "L16",
+     "line": 16,
+     "endLine": 16,
+     "status": "ok",
+     "reason": null,
+     "f": 17782.794,
+     "re": 29.030784,
+     "im": -42.751977,
+     "cycle": null
+    },
+    {
+     "rowId": "L17",
+     "line": 17,
+     "endLine": 17,
+     "status": "ok",
+     "reason": null,
+     "f": 13335.214,
+     "re": 41.000301,
+     "im": -48.034728,
+     "cycle": null
+    },
+    {
+     "rowId": "L18",
+     "line": 18,
+     "endLine": 18,
+     "status": "ok",
+     "reason": null,
+     "f": 10000,
+     "re": 55.008516,
+     "im": -50.047453,
+     "cycle": null
+    },
+    {
+     "rowId": "L19",
+     "line": 19,
+     "endLine": 19,
+     "status": "ok",
+     "reason": null,
+     "f": 7498.9421,
+     "re": 69.017238,
+     "im": -48.059588,
+     "cycle": null
+    },
+    {
+     "rowId": "L20",
+     "line": 20,
+     "endLine": 20,
+     "status": "ok",
+     "reason": null,
+     "f": 5623.4133,
+     "re": 80.98831,
+     "im": -42.803373,
+     "cycle": null
+    },
+    {
+     "rowId": "L21",
+     "line": 21,
+     "endLine": 21,
+     "status": "ok",
+     "reason": null,
+     "f": 4216.965,
+     "re": 89.919393,
+     "im": -35.906114,
+     "cycle": null
+    },
+    {
+     "rowId": "L22",
+     "line": 22,
+     "endLine": 22,
+     "status": "ok",
+     "reason": null,
+     "f": 3162.2777,
+     "re": 95.931273,
+     "im": -28.881718,
+     "cycle": null
+    },
+    {
+     "rowId": "L23",
+     "line": 23,
+     "endLine": 23,
+     "status": "ok",
+     "reason": null,
+     "f": 2371.3737,
+     "re": 99.704424,
+     "im": -22.624497,
+     "cycle": null
+    },
+    {
+     "rowId": "L24",
+     "line": 24,
+     "endLine": 24,
+     "status": "ok",
+     "reason": null,
+     "f": 1778.2794,
+     "re": 101.97122,
+     "im": -17.462212,
+     "cycle": null
+    },
+    {
+     "rowId": "L25",
+     "line": 25,
+     "endLine": 25,
+     "status": "ok",
+     "reason": null,
+     "f": 1333.5214,
+     "re": 103.29987,
+     "im": -13.39313,
+     "cycle": null
+    },
+    {
+     "rowId": "L26",
+     "line": 26,
+     "endLine": 26,
+     "status": "ok",
+     "reason": null,
+     "f": 1000,
+     "re": 104.0706,
+     "im": -10.277918,
+     "cycle": null
+    },
+    {
+     "rowId": "L27",
+     "line": 27,
+     "endLine": 27,
+     "status": "ok",
+     "reason": null,
+     "f": 749.89421,
+     "re": 104.51916,
+     "im": -7.9453885,
+     "cycle": null
+    },
+    {
+     "rowId": "L28",
+     "line": 28,
+     "endLine": 28,
+     "status": "ok",
+     "reason": null,
+     "f": 562.34133,
+     "re": 104.78599,
+     "im": -6.2384743,
+     "cycle": null
+    },
+    {
+     "rowId": "L29",
+     "line": 29,
+     "endLine": 29,
+     "status": "ok",
+     "reason": null,
+     "f": 421.6965,
+     "re": 104.95335,
+     "im": -5.0293741,
+     "cycle": null
+    },
+    {
+     "rowId": "L30",
+     "line": 30,
+     "endLine": 30,
+     "status": "ok",
+     "reason": null,
+     "f": 316.22777,
+     "re": 105.06936,
+     "im": -4.2214451,
+     "cycle": null
+    },
+    {
+     "rowId": "L31",
+     "line": 31,
+     "endLine": 31,
+     "status": "ok",
+     "reason": null,
+     "f": 237.13737,
+     "re": 105.1628,
+     "im": -3.7464834,
+     "cycle": null
+    },
+    {
+     "rowId": "L32",
+     "line": 32,
+     "endLine": 32,
+     "status": "ok",
+     "reason": null,
+     "f": 177.82794,
+     "re": 105.25186,
+     "im": -3.5611554,
+     "cycle": null
+    },
+    {
+     "rowId": "L33",
+     "line": 33,
+     "endLine": 33,
+     "status": "ok",
+     "reason": null,
+     "f": 133.35214,
+     "re": 105.34921,
+     "im": -3.6440614,
+     "cycle": null
+    },
+    {
+     "rowId": "L34",
+     "line": 34,
+     "endLine": 34,
+     "status": "ok",
+     "reason": null,
+     "f": 100,
+     "re": 105.46521,
+     "im": -3.9939431,
+     "cycle": null
+    },
+    {
+     "rowId": "L35",
+     "line": 35,
+     "endLine": 35,
+     "status": "ok",
+     "reason": null,
+     "f": 74.989421,
+     "re": 105.6098,
+     "im": -4.6291938,
+     "cycle": null
+    },
+    {
+     "rowId": "L36",
+     "line": 36,
+     "endLine": 36,
+     "status": "ok",
+     "reason": null,
+     "f": 56.234133,
+     "re": 105.79394,
+     "im": -5.5887351,
+     "cycle": null
+    },
+    {
+     "rowId": "L37",
+     "line": 37,
+     "endLine": 37,
+     "status": "ok",
+     "reason": null,
+     "f": 42.16965,
+     "re": 106.03072,
+     "im": -6.9343436,
+     "cycle": null
+    },
+    {
+     "rowId": "L38",
+     "line": 38,
+     "endLine": 38,
+     "status": "ok",
+     "reason": null,
+     "f": 31.622777,
+     "re": 106.3365,
+     "im": -8.7545845,
+     "cycle": null
+    },
+    {
+     "rowId": "L39",
+     "line": 39,
+     "endLine": 39,
+     "status": "ok",
+     "reason": null,
+     "f": 23.713737,
+     "re": 106.73213,
+     "im": -11.170607,
+     "cycle": null
+    },
+    {
+     "rowId": "L40",
+     "line": 40,
+     "endLine": 40,
+     "status": "ok",
+     "reason": null,
+     "f": 17.782794,
+     "re": 107.24441,
+     "im": -14.34418,
+     "cycle": null
+    },
+    {
+     "rowId": "L41",
+     "line": 41,
+     "endLine": 41,
+     "status": "ok",
+     "reason": null,
+     "f": 13.335214,
+     "re": 107.90799,
+     "im": -18.488506,
+     "cycle": null
+    },
+    {
+     "rowId": "L42",
+     "line": 42,
+     "endLine": 42,
+     "status": "ok",
+     "reason": null,
+     "f": 10,
+     "re": 108.76768,
+     "im": -23.882529,
+     "cycle": null
+    },
+    {
+     "rowId": "L43",
+     "line": 43,
+     "endLine": 43,
+     "status": "ok",
+     "reason": null,
+     "f": 7.4989421,
+     "re": 109.88151,
+     "im": -30.889697,
+     "cycle": null
+    },
+    {
+     "rowId": "L44",
+     "line": 44,
+     "endLine": 44,
+     "status": "ok",
+     "reason": null,
+     "f": 5.6234133,
+     "re": 111.32466,
+     "im": -39.98244,
+     "cycle": null
+    },
+    {
+     "rowId": "L45",
+     "line": 45,
+     "endLine": 45,
+     "status": "ok",
+     "reason": null,
+     "f": 4.216965,
+     "re": 113.1945,
+     "im": -51.774024,
+     "cycle": null
+    },
+    {
+     "rowId": "L46",
+     "line": 46,
+     "endLine": 46,
+     "status": "ok",
+     "reason": null,
+     "f": 3.1622777,
+     "re": 115.61723,
+     "im": -67.059898,
+     "cycle": null
+    },
+    {
+     "rowId": "L47",
+     "line": 47,
+     "endLine": 47,
+     "status": "ok",
+     "reason": null,
+     "f": 2.3713737,
+     "re": 118.75631,
+     "im": -86.871359,
+     "cycle": null
+    },
+    {
+     "rowId": "L48",
+     "line": 48,
+     "endLine": 48,
+     "status": "ok",
+     "reason": null,
+     "f": 1.7782794,
+     "re": 122.82358,
+     "im": -112.54512,
+     "cycle": null
+    },
+    {
+     "rowId": "L49",
+     "line": 49,
+     "endLine": 49,
+     "status": "ok",
+     "reason": null,
+     "f": 1.3335214,
+     "re": 128.09348,
+     "im": -145.81351,
+     "cycle": null
+    },
+    {
+     "rowId": "L50",
+     "line": 50,
+     "endLine": 50,
+     "status": "ok",
+     "reason": null,
+     "f": 1,
+     "re": 134.92162,
+     "im": -188.92135,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 1,
+   "analysis": {
+    "method": "manual",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "105",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "2",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "cae515e2f58c9d2ebbc8cf152b06c23c859f6fae61b7daf7f3048863e451c6f9",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "manual",
+     "manualR": "105",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "2",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 105,
+    "quantity": "total",
+    "used": "manual",
+    "kind": "typed value",
+    "note": "typed by the user, not determined from this spectrum",
+    "window": null,
+    "blank": null,
+    "marker": 105,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [
+     "The uncertainty covers only: thickness."
+    ],
+    "sigma": 0.00009523809523809524,
+    "sigmaSm": 0.009523809523809525,
+    "uRel": 0.02,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1,
+     "dThick": 2
+    },
+    "sigmaError": null,
+    "uFrom": [
+     "thickness"
+    ]
+   },
+   "fit": {
+    "circuit": "R1-p(R2,CPE1)-CPE2",
+    "pars": {},
+    "use": [
+     "R2"
+    ],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": {
+    "inputs": {
+     "data": {
+      "sha256": "cae515e2f58c9d2ebbc8cf152b06c23c859f6fae61b7daf7f3048863e451c6f9",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "circuit": "R1-p(R2,CPE1)-CPE2",
+     "pars": {},
+     "use": [
+      "R2"
+     ],
+     "fmin": "",
+     "fmax": "",
+     "exclude": [],
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "EIS-01 (KPA Library 499e6c1)",
+    "weighting": "modulus (residuals relative to |Z|)",
+    "circuit": "R1-p(R2,CPE1)-CPE2",
+    "params": [
+     {
+      "key": "R1",
+      "unit": "Ω",
+      "value": 5.000983772676221,
+      "se": 0.000006067071703060671,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "R2",
+      "unit": "Ω",
+      "value": 100.00007778517227,
+      "se": 0.00006062320978482725,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE1.Q",
+      "unit": "F s^(n−1)",
+      "value": 1.5915835443771027e-7,
+      "se": 9.91878270247352e-13,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE1.n",
+      "unit": "",
+      "value": 0.9999980696663325,
+      "se": 4.96313978711824e-7,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE2.Q",
+      "unit": "F s^(n−1)",
+      "value": 0.0009999989707367037,
+      "se": 2.9615390749929042e-9,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE2.n",
+      "unit": "",
+      "value": 0.9000004639446695,
+      "se": 0.000001013485040868581,
+      "fixed": false,
+      "start": null
+     }
+    ],
+    "chi": 0.0000025435583290277154,
+    "noise": 0.007899761290477555,
+    "limit": 0.023699283871432664,
+    "restarts": 0,
+    "rows": [
+     "L2",
+     "L3",
+     "L4",
+     "L5",
+     "L6",
+     "L7",
+     "L8",
+     "L9",
+     "L10",
+     "L11",
+     "L12",
+     "L13",
+     "L14",
+     "L15",
+     "L16",
+     "L17",
+     "L18",
+     "L19",
+     "L20",
+     "L21",
+     "L22",
+     "L23",
+     "L24",
+     "L25",
+     "L26",
+     "L27",
+     "L28",
+     "L29",
+     "L30",
+     "L31",
+     "L32",
+     "L33",
+     "L34",
+     "L35",
+     "L36",
+     "L37",
+     "L38",
+     "L39",
+     "L40",
+     "L41",
+     "L42",
+     "L43",
+     "L44",
+     "L45",
+     "L46",
+     "L47",
+     "L48",
+     "L49",
+     "L50"
+    ],
+    "window": {
+     "fLow": 1,
+     "fHigh": 1000000,
+     "points": 49
+    },
+    "search": {
+     "ok": true,
+     "evaluated": false,
+     "notes": []
+    },
+    "quality": {
+     "ok": true,
+     "notes": []
+    },
+    "ident": {
+     "ok": true,
+     "notes": [
+      "CPE1.n is at its upper limit 1: the element behaves as a capacitor."
+     ]
+    },
+    "use": [
+     "R2"
+    ],
+    "R": 100.00007778517227,
+    "Rse": 0.00006062320978482725,
+    "flagged": false
+   },
+   "fitSigma": {
+    "inputs": {
+     "data": {
+      "sha256": "cae515e2f58c9d2ebbc8cf152b06c23c859f6fae61b7daf7f3048863e451c6f9",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "circuit",
+     "fit": {
+      "data": {
+       "sha256": "cae515e2f58c9d2ebbc8cf152b06c23c859f6fae61b7daf7f3048863e451c6f9",
+       "settings": {
+        "version": 1,
+        "delimiter": ",",
+        "headerLine": 1,
+        "decimal": ".",
+        "f": {
+         "col": 0,
+         "unit": "Hz"
+        },
+        "re": {
+         "col": 1,
+         "unit": "ohm"
+        },
+        "im": {
+         "col": 2,
+         "unit": "ohm",
+         "sign": "im"
+        },
+        "cycle": {
+         "col": null
+        },
+        "nyquistOnly": false,
+        "splitRestarts": false
+       },
+       "cycle": null,
+       "sweep": null,
+       "importer": 1
+      },
+      "circuit": "R1-p(R2,CPE1)-CPE2",
+      "pars": {},
+      "use": [
+       "R2"
+      ],
+      "fmin": "",
+      "fmax": "",
+      "exclude": [],
+      "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+     },
+     "fitAt": "2026-01-01T00:00:00.000Z",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "2",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "EIS-01 (KPA Library 499e6c1), MEMBRANE-01",
+    "R": 100.00007778517227,
+    "Rse": 0.00006062320978482725,
+    "quantity": "circuit",
+    "used": "circuit",
+    "kind": "fitted",
+    "note": "R2 of R1-p(R2,CPE1)-CPE2, residual 0.000254 % of |Z|",
+    "window": {
+     "fmin": null,
+     "fmax": null,
+     "fLow": 1,
+     "fHigh": 1000000,
+     "points": 49
+    },
+    "blank": null,
+    "marker": null,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [
+     "CPE1.n is at its upper limit 1: the element behaves as a capacitor.",
+     "The uncertainty covers only: thickness."
+    ],
+    "circuit": "R1-p(R2,CPE1)-CPE2",
+    "use": [
+     "R2"
+    ],
+    "sigma": 0.00009999992221488824,
+    "sigmaSm": 0.009999992221488823,
+    "uRel": 0.02,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1,
+     "dThick": 2
+    },
+    "sigmaError": null,
+    "uFrom": [
+     "thickness"
+    ]
+   },
+   "group": "",
+   "temp": {
+    "value": "",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S9",
+   "importId": "I8",
+   "name": "cut-off arc",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 5.0109891,
+     "im": 5.2831863,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 794328.23,
+     "re": 5.0168402,
+     "im": 3.7321066,
+     "cycle": null
+    },
+    {
+     "rowId": "L4",
+     "line": 4,
+     "endLine": 4,
+     "status": "ok",
+     "reason": null,
+     "f": 630957.34,
+     "re": 5.0261086,
+     "im": 2.3798639,
+     "cycle": null
+    },
+    {
+     "rowId": "L5",
+     "line": 5,
+     "endLine": 5,
+     "status": "ok",
+     "reason": null,
+     "f": 501187.23,
+     "re": 5.0407924,
+     "im": 1.154534,
+     "cycle": null
+    },
+    {
+     "rowId": "L6",
+     "line": 6,
+     "endLine": 6,
+     "status": "ok",
+     "reason": null,
+     "f": 398107.17,
+     "re": 5.0640544,
+     "im": -0.0089611607,
+     "cycle": null
+    },
+    {
+     "rowId": "L7",
+     "line": 7,
+     "endLine": 7,
+     "status": "ok",
+     "reason": null,
+     "f": 316227.77,
+     "re": 5.1008991,
+     "im": -1.1722325,
+     "cycle": null
+    },
+    {
+     "rowId": "L8",
+     "line": 8,
+     "endLine": 8,
+     "status": "ok",
+     "reason": null,
+     "f": 251188.64,
+     "re": 5.1592379,
+     "im": -2.3965324,
+     "cycle": null
+    },
+    {
+     "rowId": "L9",
+     "line": 9,
+     "endLine": 9,
+     "status": "ok",
+     "reason": null,
+     "f": 199526.23,
+     "re": 5.2515589,
+     "im": -3.7456743,
+     "cycle": null
+    },
+    {
+     "rowId": "L10",
+     "line": 10,
+     "endLine": 10,
+     "status": "ok",
+     "reason": null,
+     "f": 158489.32,
+     "re": 5.3975283,
+     "im": -5.2887523,
+     "cycle": null
+    },
+    {
+     "rowId": "L11",
+     "line": 11,
+     "endLine": 11,
+     "status": "ok",
+     "reason": null,
+     "f": 125892.54,
+     "re": 5.6280011,
+     "im": -7.1024843,
+     "cycle": null
+    },
+    {
+     "rowId": "L12",
+     "line": 12,
+     "endLine": 12,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 5.9910989,
+     "im": -9.2726816,
+     "cycle": null
+    },
+    {
+     "rowId": "L13",
+     "line": 13,
+     "endLine": 13,
+     "status": "ok",
+     "reason": null,
+     "f": 79432.823,
+     "re": 6.5611662,
+     "im": -11.893758,
+     "cycle": null
+    },
+    {
+     "rowId": "L14",
+     "line": 14,
+     "endLine": 14,
+     "status": "ok",
+     "reason": null,
+     "f": 63095.734,
+     "re": 7.4513367,
+     "im": -15.064144,
+     "cycle": null
+    },
+    {
+     "rowId": "L15",
+     "line": 15,
+     "endLine": 15,
+     "status": "ok",
+     "reason": null,
+     "f": 50118.723,
+     "re": 8.8296504,
+     "im": -18.873807,
+     "cycle": null
+    },
+    {
+     "rowId": "L16",
+     "line": 16,
+     "endLine": 16,
+     "status": "ok",
+     "reason": null,
+     "f": 39810.717,
+     "re": 10.936094,
+     "im": -23.377902,
+     "cycle": null
+    },
+    {
+     "rowId": "L17",
+     "line": 17,
+     "endLine": 17,
+     "status": "ok",
+     "reason": null,
+     "f": 31622.777,
+     "re": 14.091909,
+     "im": -28.54929,
+     "cycle": null
+    },
+    {
+     "rowId": "L18",
+     "line": 18,
+     "endLine": 18,
+     "status": "ok",
+     "reason": null,
+     "f": 25118.864,
+     "re": 18.681689,
+     "im": -34.206513,
+     "cycle": null
+    },
+    {
+     "rowId": "L19",
+     "line": 19,
+     "endLine": 19,
+     "status": "ok",
+     "reason": null,
+     "f": 19952.623,
+     "re": 25.077001,
+     "im": -39.931524,
+     "cycle": null
+    },
+    {
+     "rowId": "L20",
+     "line": 20,
+     "endLine": 20,
+     "status": "ok",
+     "reason": null,
+     "f": 15848.932,
+     "re": 33.475725,
+     "im": -45.029817,
+     "cycle": null
+    },
+    {
+     "rowId": "L21",
+     "line": 21,
+     "endLine": 21,
+     "status": "ok",
+     "reason": null,
+     "f": 12589.254,
+     "re": 43.687318,
+     "im": -48.624089,
+     "cycle": null
+    },
+    {
+     "rowId": "L22",
+     "line": 22,
+     "endLine": 22,
+     "status": "ok",
+     "reason": null,
+     "f": 10000,
+     "re": 55.001,
+     "im": -49.937169,
+     "cycle": null
+    },
+    {
+     "rowId": "L23",
+     "line": 23,
+     "endLine": 23,
+     "status": "ok",
+     "reason": null,
+     "f": 7943.2823,
+     "re": 66.314682,
+     "im": -48.65328,
+     "cycle": null
+    },
+    {
+     "rowId": "L24",
+     "line": 24,
+     "endLine": 24,
+     "status": "ok",
+     "reason": null,
+     "f": 6309.5734,
+     "re": 76.526275,
+     "im": -45.089754,
+     "cycle": null
+    },
+    {
+     "rowId": "L25",
+     "line": 25,
+     "endLine": 25,
+     "status": "ok",
+     "reason": null,
+     "f": 5011.8723,
+     "re": 84.924999,
+     "im": -40.025398,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 2,
+   "analysis": {
+    "method": "auto",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "2",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "4212021ca5bd4470113cf2f82942bd8c1d74d9854df4f7155206a2006e5a6629",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "auto",
+     "fmin": "",
+     "fmax": "",
+     "blank": "",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "2",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+     "checks": 2
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 5.0168402,
+    "quantity": "total",
+    "used": "hf",
+    "kind": "graphical estimate",
+    "note": "high-frequency intercept (zero crossing of −Z″ after removing the cable inductance)",
+    "window": {
+     "fmin": null,
+     "fmax": null,
+     "points": 24,
+     "fLow": 5011.8723,
+     "fHigh": 1000000
+    },
+    "blank": null,
+    "marker": 5.0168402,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [
+     "The uncertainty covers only: thickness."
+    ],
+    "sigma": 0.001993286531231352,
+    "sigmaSm": 0.1993286531231352,
+    "uRel": 0.02,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1,
+     "dThick": 2
+    },
+    "sigmaError": null,
+    "uFrom": [
+     "thickness"
+    ]
+   },
+   "fit": {
+    "circuit": "",
+    "pars": {},
+    "use": [],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": null,
+   "fitSigma": null,
+   "group": "",
+   "temp": {
+    "value": "",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S12",
+   "importId": "I11",
+   "name": "T20",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 3,
+   "analysis": {
+    "method": "manual",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "7.132667617689016",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "manual",
+     "manualR": "7.132667617689016",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 7.132667617689016,
+    "quantity": "total",
+    "used": "manual",
+    "kind": "typed value",
+    "note": "typed by the user, not determined from this spectrum",
+    "window": null,
+    "blank": null,
+    "marker": 7.132667617689016,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [],
+    "sigma": 0.001402,
+    "sigmaSm": 0.1402,
+    "uRel": null,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1
+    },
+    "sigmaError": null,
+    "uFrom": []
+   },
+   "fit": {
+    "circuit": "",
+    "pars": {},
+    "use": [],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": null,
+   "fitSigma": null,
+   "group": "M",
+   "temp": {
+    "value": "20",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S15",
+   "importId": "I14",
+   "name": "T30",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 4,
+   "analysis": {
+    "method": "manual",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "5.136106831022086",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "manual",
+     "manualR": "5.136106831022086",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 5.136106831022086,
+    "quantity": "total",
+    "used": "manual",
+    "kind": "typed value",
+    "note": "typed by the user, not determined from this spectrum",
+    "window": null,
+    "blank": null,
+    "marker": 5.136106831022086,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [],
+    "sigma": 0.001947,
+    "sigmaSm": 0.19469999999999998,
+    "uRel": null,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1
+    },
+    "sigmaError": null,
+    "uFrom": []
+   },
+   "fit": {
+    "circuit": "",
+    "pars": {},
+    "use": [],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": null,
+   "fitSigma": null,
+   "group": "M",
+   "temp": {
+    "value": "30",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S18",
+   "importId": "I17",
+   "name": "T40",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 5,
+   "analysis": {
+    "method": "manual",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "3.695491500369549",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "manual",
+     "manualR": "3.695491500369549",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 3.695491500369549,
+    "quantity": "total",
+    "used": "manual",
+    "kind": "typed value",
+    "note": "typed by the user, not determined from this spectrum",
+    "window": null,
+    "blank": null,
+    "marker": 3.695491500369549,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [],
+    "sigma": 0.002706,
+    "sigmaSm": 0.2706,
+    "uRel": null,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1
+    },
+    "sigmaError": null,
+    "uFrom": []
+   },
+   "fit": {
+    "circuit": "",
+    "pars": {},
+    "use": [],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": null,
+   "fitSigma": null,
+   "group": "M",
+   "temp": {
+    "value": "40",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S21",
+   "importId": "I20",
+   "name": "T50",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 6,
+   "analysis": {
+    "method": "manual",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "2.72108843537415",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "manual",
+     "manualR": "2.72108843537415",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 2.72108843537415,
+    "quantity": "total",
+    "used": "manual",
+    "kind": "typed value",
+    "note": "typed by the user, not determined from this spectrum",
+    "window": null,
+    "blank": null,
+    "marker": 2.72108843537415,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [],
+    "sigma": 0.0036749999999999994,
+    "sigmaSm": 0.36749999999999994,
+    "uRel": null,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1
+    },
+    "sigmaError": null,
+    "uFrom": []
+   },
+   "fit": {
+    "circuit": "",
+    "pars": {},
+    "use": [],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": null,
+   "fitSigma": null,
+   "group": "M",
+   "temp": {
+    "value": "50",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S24",
+   "importId": "I23",
+   "name": "T60",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 7,
+   "analysis": {
+    "method": "manual",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "2.174385736029572",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "manual",
+     "manualR": "2.174385736029572",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 2.174385736029572,
+    "quantity": "total",
+    "used": "manual",
+    "kind": "typed value",
+    "note": "typed by the user, not determined from this spectrum",
+    "window": null,
+    "blank": null,
+    "marker": 2.174385736029572,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [],
+    "sigma": 0.004599,
+    "sigmaSm": 0.4599,
+    "uRel": null,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1
+    },
+    "sigmaError": null,
+    "uFrom": []
+   },
+   "fit": {
+    "circuit": "",
+    "pars": {},
+    "use": [],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": null,
+   "fitSigma": null,
+   "group": "M",
+   "temp": {
+    "value": "60",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S27",
+   "importId": "I26",
+   "name": "T70",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 8,
+   "analysis": {
+    "method": "manual",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "1.6002560409665547",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "manual",
+     "manualR": "1.6002560409665547",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 1.6002560409665547,
+    "quantity": "total",
+    "used": "manual",
+    "kind": "typed value",
+    "note": "typed by the user, not determined from this spectrum",
+    "window": null,
+    "blank": null,
+    "marker": 1.6002560409665547,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [],
+    "sigma": 0.006249,
+    "sigmaSm": 0.6249,
+    "uRel": null,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1
+    },
+    "sigmaError": null,
+    "uFrom": []
+   },
+   "fit": {
+    "circuit": "",
+    "pars": {},
+    "use": [],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": null,
+   "fitSigma": null,
+   "group": "M",
+   "temp": {
+    "value": "70",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S30",
+   "importId": "I29",
+   "name": "T80",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 1,
+     "im": -1,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 9,
+   "analysis": {
+    "method": "manual",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "1.2830382345393894",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "100",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "a1b90cd753c3142e2cea456dab41b2792a65b79be24a41cac42da1b727a4800d",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "manual",
+     "manualR": "1.2830382345393894",
+     "geometry": {
+      "kind": "through",
+      "thick": "100",
+      "area": "1",
+      "dThick": "",
+      "dArea": ""
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 1.2830382345393894,
+    "quantity": "total",
+    "used": "manual",
+    "kind": "typed value",
+    "note": "typed by the user, not determined from this spectrum",
+    "window": null,
+    "blank": null,
+    "marker": 1.2830382345393894,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [],
+    "sigma": 0.007794,
+    "sigmaSm": 0.7794,
+    "uRel": null,
+    "geometry": {
+     "kind": "through",
+     "thick": 100,
+     "area": 1
+    },
+    "sigmaError": null,
+    "uFrom": []
+   },
+   "fit": {
+    "circuit": "",
+    "pars": {},
+    "use": [],
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": null,
+   "fitSigma": null,
+   "group": "M",
+   "temp": {
+    "value": "80",
+    "unit": "C",
+    "use": true
+   }
+  }
+ ],
+ "series": [
+  {
+   "group": "M",
+   "settings": {
+    "source": "graph",
+    "tmin": "",
+    "tmax": "",
+    "branch": "all",
+    "tolT": "1",
+    "scatter": "1",
+    "arrForm": "lnS",
+    "vtfForm": "sqrt",
+    "t0Mode": "free",
+    "t0": "",
+    "tg": "",
+    "offset": "50"
+   },
+   "result": {
+    "inputs": {
+     "settings": {
+      "source": "graph",
+      "tmin": "",
+      "tmax": "",
+      "branch": "all",
+      "tolT": "1",
+      "scatter": "1",
+      "arrForm": "lnS",
+      "vtfForm": "sqrt",
+      "t0Mode": "free"
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+     "points": [
+      {
+       "id": "S12",
+       "temperature": "20",
+       "unit": "C",
+       "sigma": 0.001402,
+       "at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+       "id": "S15",
+       "temperature": "30",
+       "unit": "C",
+       "sigma": 0.001947,
+       "at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+       "id": "S18",
+       "temperature": "40",
+       "unit": "C",
+       "sigma": 0.002706,
+       "at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+       "id": "S21",
+       "temperature": "50",
+       "unit": "C",
+       "sigma": 0.0036749999999999994,
+       "at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+       "id": "S24",
+       "temperature": "60",
+       "unit": "C",
+       "sigma": 0.004599,
+       "at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+       "id": "S27",
+       "temperature": "70",
+       "unit": "C",
+       "sigma": 0.006249,
+       "at": "2026-01-01T00:00:00.000Z"
+      },
+      {
+       "id": "S30",
+       "temperature": "80",
+       "unit": "C",
+       "sigma": 0.007794,
+       "at": "2026-01-01T00:00:00.000Z"
+      }
+     ]
+    },
+    "computedAt": "2026-01-01T00:00:00.000Z",
+    "app": "1.1.0-rc.1",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "kind": "through",
+    "points": [
+     {
+      "C": 20,
+      "sigma": 0.001402,
+      "sd": null,
+      "uRel": 0,
+      "branch": "heating",
+      "members": [
+       "S12"
+      ],
+      "used": true,
+      "failed": null
+     },
+     {
+      "C": 30,
+      "sigma": 0.001947,
+      "sd": null,
+      "uRel": 0,
+      "branch": "heating",
+      "members": [
+       "S15"
+      ],
+      "used": true,
+      "failed": null
+     },
+     {
+      "C": 40,
+      "sigma": 0.002706,
+      "sd": null,
+      "uRel": 0,
+      "branch": "heating",
+      "members": [
+       "S18"
+      ],
+      "used": true,
+      "failed": null
+     },
+     {
+      "C": 50,
+      "sigma": 0.0036749999999999994,
+      "sd": null,
+      "uRel": 0,
+      "branch": "heating",
+      "members": [
+       "S21"
+      ],
+      "used": true,
+      "failed": null
+     },
+     {
+      "C": 60,
+      "sigma": 0.004599,
+      "sd": null,
+      "uRel": 0,
+      "branch": "heating",
+      "members": [
+       "S24"
+      ],
+      "used": true,
+      "failed": null
+     },
+     {
+      "C": 70,
+      "sigma": 0.006249,
+      "sd": null,
+      "uRel": 0,
+      "branch": "heating",
+      "members": [
+       "S27"
+      ],
+      "used": true,
+      "failed": null
+     },
+     {
+      "C": 80,
+      "sigma": 0.007794,
+      "sd": null,
+      "uRel": 0,
+      "branch": "heating",
+      "members": [
+       "S30"
+      ],
+      "used": true,
+      "failed": null
+     }
+    ],
+    "range": [
+     20,
+     80
+    ],
+    "distinct": 7,
+    "arr": {
+     "form": "lnS",
+     "Ea": 24674.931929575523,
+     "seEa": 311.9880587921425,
+     "EaEV": 0.2557376482684392,
+     "seEaEV": 0.003233528370860662,
+     "lnS0": 3.556048552104813,
+     "seLnS0": 0.11679078731587565,
+     "s0": 35.024525760568665,
+     "r2": 0.9992012938851786,
+     "ssr": 0.0018374788323898656,
+     "n": 7
+    },
+    "vtf": {
+     "form": "sqrt",
+     "lnA": 6.348724942532619,
+     "seLnA": 2.1105037343937307,
+     "A": 571.7632130834713,
+     "B": 2757.522435750981,
+     "seB": 1273.492964648954,
+     "T0": 19.590453476019768,
+     "seT0": 69.41989640718671,
+     "free": true,
+     "corr": -0.9995921135835327,
+     "r2": 0.9993046658542766,
+     "ssr": 0.0017773422571670133,
+     "n": 7
+    },
+    "warnings": []
+   }
+  }
+ ],
+ "datasets": [],
+ "forms": {},
+ "results": [],
+ "view": {}
+}

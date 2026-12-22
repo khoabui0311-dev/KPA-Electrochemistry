@@ -57,6 +57,7 @@ export function identityOf(c, inputs, results) {
       if (near) doubts.push(`The tops of ${R} (${hz(a.f)}) and ${near.R} (${hz(near.f)}) are not told apart by these points (two standard errors): which arc is the membrane is uncertain.`);
     }
   }
+  for (const a of results) if (inputs.use.includes(a.R) && !a.inside) doubts.push(`The top of the arc ${a.R} (${hz(a.f)}) lies outside the measured frequencies: its size is extrapolated.`);
   return { ok: !notes.length, notes, doubts };
 }
 /* neighbouring temperatures: does the chosen arc continue as the other arc? list: [{name, C, arcs, use}] in order of temperature.
@@ -64,7 +65,7 @@ export function identityOf(c, inputs, results) {
 export function swaps(list) {
   const out = [], d = (a, b) => Math.log(a.f / b.f) ** 2 + Math.log(a.value / b.value) ** 2;
   for (let i = 1; i < list.length; i++) {
-    const [p, q] = [list[i - 1], list[i]], pick = s => { const a = s.arcs?.filter(o => s.use.includes(o.R)), b = s.arcs?.filter(o => !s.use.includes(o.R)); return a?.length === 1 && b.length ? { a: a[0], b } : null; }, P = pick(p), Q = pick(q);
+    const [p, q] = [list[i - 1], list[i]], pick = s => { const a = s.arcs?.filter(o => s.use.includes(o.R)), b = s.arcs?.filter(o => !s.use.includes(o.R) && o.group && o.group === a[0]?.group); return a?.length === 1 && b.length ? { a: a[0], b } : null; }, P = pick(p), Q = pick(q);
     if (!P || !Q) continue;
     for (const pb of P.b) for (const qb of Q.b) if (!out.some(o => o[1] === q) && d(P.a, qb) + d(pb, Q.a) < d(P.a, Q.a) + d(pb, qb)) out.push([p, q, P.a, Q.a, qb]);
   }
