@@ -2,9 +2,10 @@
 import { h, s, fill } from './dom.mjs';
 import { styleOf, markerPath } from './style.mjs';
 
-export const swatch = slot => {
-  const st = styleOf(slot);
-  return s('svg', { class: 'swatch', width: 26, height: 14, 'aria-hidden': 'true' }, s('line', { x1: 0, x2: 26, y1: 7, y2: 7, stroke: st.color, 'stroke-width': 2, 'stroke-dasharray': st.dash }), s('path', { d: markerPath(st.marker, 13, 7, 4.5), fill: st.open ? '#fff' : st.color, stroke: st.color, 'stroke-width': 1.5 }));
+/* own: {open, dash, line: false, marker: false} of one curve, where it differs from the style of the slot */
+export const swatch = (slot, own = {}) => {
+  const st = { ...styleOf(slot), ...own };
+  return s('svg', { class: 'swatch', width: 26, height: 14, 'aria-hidden': 'true' }, st.line !== false && s('line', { x1: 0, x2: 26, y1: 7, y2: 7, stroke: st.color, 'stroke-width': 2, 'stroke-dasharray': st.dash }), st.marker !== false && s('path', { d: markerPath(st.marker, 13, 7, 4.5), fill: st.open ? '#fff' : st.color, stroke: st.color, 'stroke-width': 1.5 }));
 };
 
 export function renderSidebar(el, { project, activeId, badge = () => null }, on) {

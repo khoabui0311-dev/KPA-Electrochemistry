@@ -78,12 +78,12 @@ export function createStudio({ project, render, setStatus, download }) {
       h('div', { class: 'figs' }, r.figures.flatMap((f, i) => panelsOf(f).map((p, k) => { const o = plotOf(`res-${wf.id}-${i}-${k}`, { title: `${f.title}${f.panels.length > 1 ? ` (${k + 1})` : ''}`, x: p.x.scale, y: p.y.scale, xl: p.x.label, yl: p.y.label, zero: p.zero }, id => f.panels[k].series[+id.slice(1)].ds), key = r.id;
         if (o.owner !== key) { o.view = null; o.owner = key; }
         queueMicrotask(() => o.update(p.series.map((s, j) => (f.panels[k].series[j].ds ? s : { ...s, points: s.points.map(({ rowId, ...q }) => q) })), { selected: v.selected && { id: `s${f.panels[k].series.findIndex(s => s.ds === v.selected.id)}`, rowId: v.selected.rowId } }));
-        const keys = h('div', { class: 'keys' }, p.series.filter(s => s.points.length).map(s => h('span', {}, s.line === false || s.markers ? swatch(s.slot) : lineKey(s), s.name))); if (o.keys) o.keys.replaceWith(keys); else o.el.append(keys); o.keys = keys; return o.el; }))),
+        const keys = h('div', { class: 'keys' }, p.series.filter((s, i, all) => s.points.length && all.findIndex(q => q.name === s.name) === i).map(s => h('span', {}, keyOf(s), s.name))); if (o.keys) o.keys.replaceWith(keys); else o.el.append(keys); o.keys = keys; return o.el; }))),
       r.tables.map(t => h('details', { open: t.rows.length <= 40 }, h('summary', {}, `${t.title} (${t.rows.length} row${t.rows.length === 1 ? '' : 's'})`), t.note && h('p', { class: 'help' }, t.note), h('div', { class: 'table-wrap' }, h('table', { 'data-title': t.title }, h('thead', {}, h('tr', {}, t.columns.map(c => h('th', {}, c)))), h('tbody', {}, t.rows.slice(0, TABLE_MAX).map(x => h('tr', {}, x.map(c => h('td', { class: typeof c === 'string' ? 'left' : '' }, cell(c)))))))), t.rows.length > TABLE_MAX && h('p', { class: 'help' }, `The first ${TABLE_MAX} rows; all are in the CSV file.`))),
       r.methods.length > 0 && h('details', { open: true }, h('summary', {}, 'Method and assumptions'), h('ul', {}, r.methods.map(m => h('li', {}, m)))));
   }
   const cell = c => (typeof c === 'number' ? show(c) : c === null || c === undefined ? '' : String(c));
-  const lineKey = s => { const k = swatch(s.slot); k.querySelectorAll('path').forEach(q => q.remove()); return k; };
+  const keyOf = s => swatch(s.slot, { ...(s.open ? { open: true } : {}), ...(s.dash === undefined ? {} : { dash: s.dash }), ...(s.line === false ? { line: false } : {}), ...(s.markers === false || s.points.length > 400 ? { marker: false } : {}) });
 
   /* ---------- table of the active dataset ---------- */
   function dataTable(d) {

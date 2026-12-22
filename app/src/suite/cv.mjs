@@ -4,7 +4,7 @@ import { complete, basisOf, perSample, refuse } from './workflow.mjs';
 
 const TOOL = 'KPA-CV-01';
 export const curDisp = b => (b === 'A/g' ? { f: 1, u: 'A/g', q: 1, qu: 'C/g' } : b === 'A/cm²' ? { f: 1e3, u: 'mA/cm²', q: 1e3, qu: 'mC/cm²' } : { f: 1e3, u: 'mA', q: 1e3, qu: 'mC' });
-const CYCLE = [{ k: 'cycle', label: 'Cycle', type: 'select', req: true, def: 'last', options: [['last', 'last complete cycle'], ['avg', 'average of all cycles'], ['n', 'cycle number…']], help: 'Cycles are counted from the sweeps: two full sweeps in opposite directions.' },
+export const CYCLE = [{ k: 'cycle', label: 'Cycle', type: 'select', req: true, def: 'last', options: [['last', 'last complete cycle'], ['avg', 'average of all cycles'], ['n', 'cycle number…']], help: 'Cycles are counted from the sweeps: two full sweeps in opposite directions.' },
   { k: 'cycleN', label: 'Cycle number', type: 'num', int: true, min: 1, req: true, show: f => f.cycle === 'n' }];
 const WINDOW = [{ k: 'eMin', label: 'Potential from', unit: 'V', type: 'num', ph: 'common range' }, { k: 'eMax', label: 'Potential to', unit: 'V', type: 'num', ph: 'common range' }];
 const GRID = [{ k: 'trim', label: 'Leave out near each vertex', unit: 'mV', type: 'num', min: 0, def: '0' }, { k: 'step', label: 'Potential step', unit: 'mV', type: 'num', pos: true, ph: 'automatic' }, { k: 'smooth', label: 'Smoothing (points)', type: 'num', int: true, min: 1, def: '1', help: '1 = none. A moving average lowers and widens peaks.' }];
@@ -13,7 +13,7 @@ const rateMeta = { meta: ['rate'], metaReq: ['rate'] };
 const settings = p => { if (p.eMin !== null && p.eMin !== undefined && p.eMax !== null && !(p.eMax > p.eMin)) refuse('"Potential from" must be below "Potential to".');
   return { smooth: p.smooth ?? 1, trim: p.trim ?? 0, eMin: p.eMin ?? null, eMax: p.eMax ?? null, step: p.step ?? null, cycle: p.cycle === 'n' ? p.cycleN : p.cycle }; };
 /* the ticked CVs on one potential grid; the tool's own preparation, also for one or two curves (`any`) where it asks for three */
-function prepare(data, p, R, any = false) {
+export function prepare(data, p, R, any = false) {
   const curves = data.map(d => { const c = complete(d, ['E', 'I']); if (c.E.length < 10) refuse(`${d.name}: fewer than 10 usable points.`); return { v: d.m.rate, E: c.E, I: c.I, label: d.name, d, c }; });
   const set = settings(p);
   let prep;
@@ -39,7 +39,7 @@ function used(it) {
   const seg = it.pb.seg.segs, idx = [...it.pb.pick.pos, ...it.pb.pick.neg], a = Math.min(...idx.map(k => seg[k].a)), b = Math.max(...idx.map(k => seg[k].b)), cyc = it.d.cols.cycle;
   return { lines: `${it.c.line[a]} to ${it.c.line[b]}`, file: cyc ? [...new Set(it.c.at.slice(a, b + 1).map(i => cyc[i]).filter(Number.isFinite))].join(', ') : '' };
 }
-const cycleTable = (R, prep) => R.table('Cycles used', ['Dataset', 'Scan rate (mV/s)', 'Used', 'Complete cycles found', 'Lines in the file', 'Cycle number in the file'], prep.items.map(it => { const u = used(it); return [it.label, it.v, it.pb.pick.label, it.pb.nCycles, u.lines, u.file]; }));
+export const cycleTable = (R, prep) => R.table('Cycles used', ['Dataset', 'Scan rate (mV/s)', 'Used', 'Complete cycles found', 'Lines in the file', 'Cycle number in the file'], prep.items.map(it => { const u = used(it); return [it.label, it.v, it.pb.pick.label, it.pb.nCycles, u.lines, u.file]; }));
 
 /* ---------- cycles, peaks, area ---------- */
 const cycles = {

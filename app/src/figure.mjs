@@ -73,7 +73,7 @@ export function figure(spec, options = {}) {
   });
   for (const { s, name, x, y } of items) {
     const look = styleOf(s.slot), line = s.line ?? st.lines, marks = s.markers ?? st.markers, cy = y - fs * 0.32;
-    out.push(el('g', { class: 'legend' }, (line ? el('line', { x1: x, x2: x + 18, y1: cy, y2: cy, stroke: s.color || look.color, 'stroke-width': st.linePt * (s.width || 1), 'stroke-dasharray': s.dash === undefined ? look.dash : s.dash }) : '') + (marks ? el('path', { d: markerPath(look.marker, x + 9, cy, st.markerPt), fill: look.open ? '#fff' : look.color, stroke: look.color, 'stroke-width': 0.6 }) : '') + el('text', { x: x + 21, y }, xml(name))));
+    out.push(el('g', { class: 'legend' }, (line ? el('line', { x1: x, x2: x + 18, y1: cy, y2: cy, stroke: s.color || look.color, 'stroke-width': st.linePt * (s.width || 1), 'stroke-dasharray': s.dash === undefined ? look.dash : s.dash }) : '') + (marks ? el('path', { d: markerPath(look.marker, x + 9, cy, st.markerPt), fill: s.open ?? look.open ? '#fff' : look.color, stroke: look.color, 'stroke-width': 0.6 }) : '') + el('text', { x: x + 21, y }, xml(name))));
   }
   const metadata = spec.metadata ? `<metadata>${xml(JSON.stringify({ ...spec.metadata, panels: done.map(d => ({ box_pt: d.box, x: d.X, y: d.Y, pointsOutsideAxes: d.clipped, pointsNotDrawable: d.dropped })) }))}</metadata>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${+st.widthMm.toFixed(3)}mm" height="${+st.heightMm.toFixed(3)}mm" viewBox="0 0 ${+w.toFixed(3)} ${+h.toFixed(3)}" font-family="${xml(st.font)}" font-size="${fs}" fill="#000">${metadata}${st.background ? el('rect', { width: w, height: h, fill: '#fff' }) : ''}${out.join('')}</svg>`;

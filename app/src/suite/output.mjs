@@ -20,7 +20,7 @@ export const resultRecord = (r, stale) => JSON.stringify({ format: 'kpa-electroc
 const tag = { measured: '', fit: '', simulated: ' (simulated)' };
 /* a stored figure -> panels of the shared renderer */
 export const panelsOf = f => f.panels.map(p => ({ x: { ...p.x }, y: { ...p.y }, zero: p.zero, series: p.series.map((s, i) => { const calc = s.kind !== 'measured';
-  return { id: `s${i}`, name: `${s.name}${/simulat/i.test(s.name) ? '' : tag[s.kind] || ''}`, slot: s.slot, line: s.line ?? true, markers: s.markers ?? (!calc && s.x.length <= 200), ...(calc && s.line !== false ? { dash: s.dash ?? null } : s.dash ? { dash: s.dash } : {}), ...(s.color ? { color: s.color } : {}), points: s.x.map((x, k) => ({ x, y: s.y[k], rowId: s.row ? s.row[k] : undefined, ...(s.err ? { err: s.err[k] } : {}), ...(s.open ? { open: true } : {}) })).filter(q => q.x !== null && q.y !== null) }; }) }));
+  return { id: `s${i}`, name: `${s.name}${/simulat/i.test(s.name) ? '' : tag[s.kind] || ''}`, slot: s.slot, line: s.line ?? true, markers: s.markers ?? (!calc && s.x.length <= 200), ...(calc && s.line !== false ? { dash: s.dash ?? null } : s.dash ? { dash: s.dash } : {}), ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), points: s.x.map((x, k) => ({ x, y: s.y[k], rowId: s.row ? s.row[k] : undefined, ...(s.err ? { err: s.err[k] } : {}), ...(s.open ? { open: true } : {}) })).filter(q => q.x !== null && q.y !== null) }; }) }));
 
 /* figures: [{title, panels, result?, stale?, sources?}] -> what the export dialog needs */
 export function figureSource(figures) {

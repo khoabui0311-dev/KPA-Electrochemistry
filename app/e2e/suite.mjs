@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { check, file, near } from './driver.mjs';
 import { demoCv } from '../src/suite/cv.mjs';
+import { demoGcd, demoRfb } from '../src/suite/gcd.mjs';
+import { demoCat, demoEly } from '../src/suite/catalysis.mjs';
+
+/* every technique: its own example files through the import dialog, with the facts a user has to state typed in the dialog */
+const files = demo => demo().map(f => file(f.name, f.text));
+const facts = (t, demo) => async f => { const d = demo().find(x => f.endsWith(x.name)); if (await t.p.locator('#ds-kind').inputValue() !== d.kind) await t.p.selectOption('#ds-kind', d.kind); for (const [k, v] of Object.entries(d.meta || {})) { const e = t.p.locator(`#ds-meta-${k}`); if (await e.count()) (await e.evaluate(n => n.tagName)) === 'SELECT' ? await e.selectOption(v) : await e.fill(v); } };
+const only = async (t, re) => { for (const l of await t.p.locator('#datasets li').all()) { const b = l.locator('input[type=checkbox]').first(); if (await b.count() && await b.isEnabled()) await b.setChecked(re.test(await l.innerText())); } };
+const reopen = async (t, name) => { const n = await t.p.locator('#datasets li').count(), f = await t.save('#save', name); await t.p.click('#new'); await t.p.waitForFunction(() => !document.querySelector('#suite-result')); await t.p.setInputFiles('#project-input', f); await t.p.waitForSelector('#suite-result'); assert.equal(await t.text('#result-state'), 'current'); assert.equal(await t.p.locator('#datasets li').count(), n); };
 
 await check('suite: CV', async t => {
   const { step, tech, bring, form, run, value, cells, text, shot, save } = t; const p = t.p, files = demoCv().map(f => file(f.name, f.text));
@@ -32,4 +40,34 @@ await check('suite: CV', async t => {
     const f = await save('#save', 'cv.kpa.json'); await p.click('#new'); await p.waitForFunction(() => !document.querySelector('#suite-result')); await p.setInputFiles('#project-input', f); await p.waitForSelector('#suite-result');
     assert.equal(await text('#result-state'), 'current'); assert.equal(await p.locator('#datasets li').count(), 6);
   });
+});
+
+await check('suite: charge–discharge', async t => {
+  const { step, tech, bring, form, run, value, cells, shot } = t; const p = t.p;
+  await step('import files with a current column', async () => { await tech('gcd'); await bring(files(demoGcd), facts(t, demoGcd)); assert.equal(await p.locator('#datasets li').count(), 4); });
+  await step('capacitance and ESR of the known capacitor', async () => { await p.click('#tab-gcd-rate'); await only(t, /capacitor/); await form({ type: 'cap', setup: '2E', per: 'mass', mass: '10' }); await run(); near(await value('ESR from the IR drop at all currents'), 0.5, 1e-3); for (const c of await cells('Results at each current', 'Cell capacitance')) near(+c, 100, 5e-3); await shot('gcd-rate'); });
+  await step('cycling', async () => { await p.click('#tab-gcd-cycling'); await only(t, /cycling/); await form({ type: 'cap', setup: '2E', per: 'mass', mass: '10' }); await run(); near(await value('Complete cycles'), 30, 1e-9); await shot('gcd-cycling'); });
+  await step('save and reopen', () => reopen(t, 'gcd.kpa.json'));
+});
+await check('suite: flow battery', async t => {
+  const { step, tech, bring, form, run, value, cells, shot } = t; const p = t.p, chem = { n: '1', conc: '0.5', volCls: '10' };
+  await step('import', async () => { await tech('rfb'); await bring(files(demoRfb), facts(t, demoRfb)); });
+  await step('cycling with the stated current', async () => { await p.click('#tab-rfb-cycling'); await form({ area: '5', ...chem }); await run(); near(await value('Current density'), 100, 1e-6); near(await value('Theoretical capacity'), 134.007, 1e-4); await shot('rfb-cycling'); });
+  await step('polarization', async () => { await p.click('#tab-rfb-pol'); await run(); assert.equal((await cells('Polarization', 'ASR, discharge')).length, 3); await shot('rfb-pol'); });
+  await step('Nernst, pseudo-OCV, self-discharge', async () => { await p.click('#tab-rfb-ocv'); await run(); near(await value('Apparent n, both sides'), 1, 1e-3); await p.click('#tab-rfb-pseudo'); await form(chem); await run(); await p.click('#tab-rfb-self'); await form({ ...chem, area: '5', soc0: '95' }); await run(); near(+(await cells('Self-discharge', 'Crossover current'))[0], 2, 1e-2); });
+  await step('save and reopen', () => reopen(t, 'rfb.kpa.json'));
+});
+await check('suite: electrocatalysis', async t => {
+  const { step, tech, bring, form, run, value, cells, text, shot } = t; const p = t.p;
+  await step('import; reference, pH, area and R_u are stated', async () => { await tech('cat'); await bring(files(demoCat), facts(t, demoCat)); });
+  await step('LSV needs the choice about the ohmic drop, then gives the known Tafel slopes', async () => { await p.click('#tab-cat-lsv'); await form({ rxn: 'HER', prod: 'H2', lo: '2', hi: '50' }); await p.click('#run'); await p.waitForSelector('#panel .msg.error'); assert.match(await text('#panel'), /Ohmic drop/); await form({ ir: 'take' }); await run(); const b = (await cells('Results', 'Tafel slope')).map(Number); near(b[0], 30, 0.02); near(b[1], 60, 0.02); await shot('cat-lsv'); });
+  await step('C_dl, drift, faradaic efficiency', async () => { await p.click('#tab-cat-cdl'); await form({ Em: '0.15', cs: '40' }); await run(); near(await value('Double-layer capacitance C_dl'), 2, 1e-3); near(await value('Roughness factor'), 50, 1e-3); await p.click('#tab-cat-stab'); await run(); assert.equal((await cells('Drift', 'Drift')).length, 1); });
+  await step('save and reopen', () => reopen(t, 'cat.kpa.json'));
+});
+await check('suite: electrolyzer', async t => {
+  const { step, tech, bring, form, run, value, cells, shot } = t; const p = t.p, sys = { type: 'water', catP: 'H2', anP: 'O2', T: '80', feC: '100', feA: '100' };
+  await step('import', async () => { await tech('ely'); await bring(files(demoEly), facts(t, demoEly)); });
+  await step('losses and energy', async () => { await p.click('#tab-ely-cell'); await form({ ...sys, jT: '1 2' }); await run(); near(await value('Reversible voltage E_rev'), 1.1825, 1e-4); near(+(await cells('At the chosen currents', 'Ohmic loss'))[0], 0.1, 1e-6); await shot('ely-cell'); });
+  await step('durability uses the same cell', async () => { await p.click('#tab-ely-dur'); await run(); near(+(await cells('Durability', 'Rise'))[0], 20, 1e-2); });
+  await step('save and reopen', () => reopen(t, 'ely.kpa.json'));
 });

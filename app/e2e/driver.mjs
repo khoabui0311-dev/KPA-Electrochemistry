@@ -27,6 +27,7 @@ export async function startApp() {
 export async function stopApp({ server, url }) { await fetch(`${url}quit`, { method: 'POST', headers: { 'X-KPA-Quit': '1' } }).catch(() => {}); server.kill(); }
 /* run named steps against the app; steps get an object with the page and helpers */
 export async function check(title, body) {
+  if (process.env.E2E_ONLY && !new RegExp(process.env.E2E_ONLY).test(title)) return;      // one part of a suite, to run the parts side by side
   const { server, stopped, url } = await startApp();
   const browser = await pw.chromium.launch(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {});
   const problems = [], outside = [];

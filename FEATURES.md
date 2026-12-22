@@ -12,3 +12,23 @@
 | `kinetics` (`Kin.analyze`, all 7 models) | Kinetics: Randles–Ševčík, Nicholson, irreversible, Laviron, thin film, semi-infinite, finite diffusion | integrated |
 | `storagePerformance` | Capacitance, capacity, Ragone | integrated for current, per area, per mass; per volume not offered |
 | `Dunn.parseText`, `analyzeSheet`, `harmonizeUnits` | the app's own importer does this | not used, to avoid a second parser |
+
+## KPA-GCD-01 (`app/lib/kpa_gcd.mjs`): techniques Charge–discharge and Flow battery
+| Library function | In the app | State |
+|---|---|---|
+| `gcdSeries` | Capacity, capacitance, ESR, energy, power, efficiencies, Ragone; mass or area once | integrated |
+| `rfbCycling` | Cycling, retention, fade (both techniques); CE, VE, EE, utilization, energy per volume, flow factor | integrated |
+| `polarizationSet` | ASR, peak power, losses, voltage efficiency, ASR against SOC | integrated |
+| `ocvFit`, `pseudoOCV` | OCV/Nernst; pseudo-OCV from slow cycling | integrated |
+| `selfDischargeSet` | Self-discharge; crossover current for a flow cell | integrated |
+| `rfbTheoretical`, `RFB` generators | theoretical capacity; example data | integrated |
+
+## KPA-ECHEM-BASIC-01 (`app/lib/kpa_echem_basic.mjs`): techniques Electrocatalysis and Electrolyzer
+| Library function | In the app | State |
+|---|---|---|
+| `rheOffset`, `rheEquation`, `iRCorrect`, `polarization`, `tafel`, `activity`, `reaction` | LSV; each correction applied once and listed in the table "Corrections" | integrated (25 °C constants; other temperatures give a warning) |
+| `cdl`, `ecsa` | C_dl, roughness factor, ECSA | integrated |
+| `stability` | Stability, drift (as measured, no RHE or ohmic correction) | integrated |
+| `faradaicEfficiency` | Faradaic efficiency from typed amounts | integrated |
+| `Electrolyzer.analyze` (all 9 types, own products) | Full cell: losses, efficiency, kWh/kg, rate, conversion, saving | integrated |
+| `Electrolyzer.durability` | Durability | integrated |

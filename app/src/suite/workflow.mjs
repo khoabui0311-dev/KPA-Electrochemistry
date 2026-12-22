@@ -11,9 +11,10 @@ export const META = {
   rate: { label: 'Scan rate', unit: 'mV/s', type: 'num', pos: true }, current: { label: 'Applied current', type: 'num', pos: true }, currentUnit: { label: 'Unit of that current', type: 'select', options: [['mA', 'mA'], ['A', 'A'], ['uA', 'µA'], ['A/g', 'A/g'], ['mA/g', 'mA/g'], ['mA/cm2', 'mA/cm²']] },
   area: { label: 'Electrode area', unit: 'cm²', type: 'num', pos: true }, load: { label: 'Catalyst loading', unit: 'mg/cm²', type: 'num', pos: true }, ref: { label: 'Reference electrode', type: 'select', options: REFS },
   pH: { label: 'pH', type: 'num' }, Ru: { label: 'Solution resistance R_u', unit: 'Ω', type: 'num', min: 0 }, comp: { label: 'Already compensated by the instrument', unit: '%', type: 'num', min: 0, max: 100 },
+  rf: { label: 'Roughness factor', type: 'num', pos: true }, sites: { label: 'Active sites', unit: 'nmol/cm²', type: 'num', pos: true },
   soc: { label: 'State of charge', unit: '%', type: 'num', min: 0, max: 100 }, hfr: { label: 'High-frequency resistance', unit: 'Ω·cm²', type: 'num', min: 0 }, fe: { label: 'Faradaic efficiency of this curve', unit: '%', type: 'num', min: 0, max: 100 },
 };
-const META_OF = { cv: { any: ['rate'] }, gcd: { any: ['current', 'currentUnit'] }, iv: { cat: ['ref', 'pH', 'area', 'Ru', 'comp', 'load'], ely: ['area', 'hfr', 'fe'], rfb: ['area', 'soc', 'hfr'], any: [] } };
+const META_OF = { cv: { cat: ['rate', 'area'], any: ['rate'] }, gcd: { any: ['current', 'currentUnit'] }, iv: { cat: ['ref', 'pH', 'area', 'Ru', 'comp', 'load', 'rf', 'sites'], ely: ['hfr', 'fe'], rfb: ['area', 'soc', 'hfr'], any: [] } };
 export const metaFor = (tech, kind) => META_OF[kind]?.[tech] || META_OF[kind]?.any || [];
 
 /* ---------- numbers typed by the user ---------- */
