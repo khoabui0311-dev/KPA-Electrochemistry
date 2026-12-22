@@ -80,3 +80,17 @@ svg.plot .dim { opacity: .25; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
 #legend .active { font-weight: 600; }
 @media (max-width: 1150px) { #plots { grid-template-columns: 1fr; } }
+/* picking and data table */
+svg.plot { cursor: crosshair; touch-action: none; }
+svg.plot.over { cursor: pointer; }
+svg.plot .band { fill: rgb(35 112 205 / .12); stroke: var(--accent); stroke-dasharray: 4 3; }
+svg.plot .picked { fill: none; stroke: var(--ink); stroke-width: 2; }
+.mini { padding: 0 7px; font-size: 12px; font-weight: 400; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 2px 8px rgb(0 0 0 / .15); padding: 5px 8px; font-size: 12px; z-index: 2; max-width: 240px; }
+#center { display: flex; flex-direction: column; }
+#table { flex: 1; min-height: 200px; display: flex; }
+.table-wrap { overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; flex: 1; position: relative; }
+#data-table tr { cursor: pointer; }
+#data-table .raw { color: var(--ink-2); }
+#data-table tr.dim td.out { opacity: .45; }
+tr.selected td { background: var(--sel) !important; font-weight: 600; }

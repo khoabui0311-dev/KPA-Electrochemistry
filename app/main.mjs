@@ -2,13 +2,16 @@
 import { h, fill, ask, setStatus } from './src/dom.mjs';
 import { decodeBytes, review, suggest } from './src/importer.mjs';
 import { importDialog, pasteDialog } from './src/import_dialog.mjs';
-import { newProject, addImport, planRemap, applyRemap, removeSpectra } from './src/project.mjs';
+import { newProject, addImport, planRemap, applyRemap, removeSpectra, originalCells } from './src/project.mjs';
 import { renderSidebar, swatch } from './src/sidebar.mjs';
 import { Plot, points } from './src/plots.mjs';
+import { interact } from './src/interact.mjs';
+import { renderTable } from './src/datatable.mjs';
+import { show } from './src/scale.mjs';
 
 const $ = id => document.getElementById(id);
 const project = newProject();
-const view = { activeId: null };
+const view = { activeId: null, selected: null };          // selected: {id, rowId} of a measured row
 let busy = false;
 
 const active = () => project.spectra.find(x => x.id === view.activeId) || null;
@@ -37,7 +40,7 @@ async function importFiles(items) {
       } catch (e) { errors.push(e.message); }
     }
   } finally { busy = false; }
-  if (added.length) { view.activeId = added[0].id; render(); }
+  if (added.length) { view.activeId = added[0].id; showAllPoints(); render(); }
   const text = [added.length && `Imported ${added.length} spectr${added.length > 1 ? 'a' : 'um'}.`, cancelled && `${cancelled} file${cancelled > 1 ? 's' : ''} cancelled, nothing changed.`, ...errors].filter(Boolean).join(' ');
   setStatus(text, errors.length ? 'error' : added.some(s => s.warnings.length) ? 'warn' : 'info');
 }
@@ -65,6 +68,7 @@ async function loadDemo() {
       await addImport(project, { name, bytes, source: 'demo', settings: suggest(decodeBytes(name, bytes)) });
     }
     view.activeId = project.spectra.at(-3).id;
+    showAllPoints();
     render();
     setStatus('Demo loaded: calculated (synthetic) spectra, not measurements.');
   } catch (e) { setStatus(`Demo: ${e.message}`, 'error'); }
@@ -96,18 +100,41 @@ const samples = {
 
 /* ---------- screen ---------- */
 const el = { side: h('nav', { id: 'side', 'aria-label': 'Samples' }), center: h('section', { id: 'center' }), panel: h('aside', { id: 'panel' }) };
-const plots = { nyquist: new Plot('nyquist', { height: 400 }), mod: new Plot('mod', { height: 200 }), phase: new Plot('phase', { height: 200 }) };
+const plots = { nyquist: new Plot('nyquist', { height: 442 }), mod: new Plot('mod', { height: 200 }), phase: new Plot('phase', { height: 200 }) };
 const legend = h('div', { id: 'legend' });
 const equalBox = h('input', { type: 'checkbox', id: 'equal', checked: true, onchange: e => { plots.nyquist.equal = e.target.checked; plots.nyquist.draw(); } });
 plots.nyquist.el.querySelector('figcaption').append(h('label', { class: 'tick' }, equalBox, 'equal axes'));
-el.center.append(legend, h('div', { id: 'plots' }, plots.nyquist.el, h('div', {}, plots.mod.el, plots.phase.el)));
+const table = h('div', { id: 'table' });
+el.center.append(legend, h('div', { id: 'plots' }, plots.nyquist.el, h('div', {}, plots.mod.el, plots.phase.el)), table);
+
+function pick(id, rowId) {
+  view.selected = { id, rowId };
+  view.activeId = id;
+  render();
+}
+function describe(id, rowId) {
+  const x = project.spectra.find(o => o.id === id), r = x.rows.find(o => o.rowId === rowId);
+  return [x.name, r.f ? `f = ${show(r.f)} Hz` : 'no frequency', `Z′ = ${show(r.re)} Ω`, `−Z″ = ${show(-r.im)} Ω`, `line ${r.line} in the file`];
+}
+for (const p of Object.values(plots)) interact(p, { pick, describe });
+// the two Bode plots share their frequency range
+for (const [a, b] of [[plots.mod, plots.phase], [plots.phase, plots.mod]]) a.changed = v => { b.view = v && { x: v.x, y: b.view?.y || [b.Y.min, b.Y.max] }; b.draw(); };
+
+let cellCache = {};
+function renderData(x) {
+  if (cellCache.settings !== importOf(x).settings) cellCache = { settings: importOf(x).settings, ...originalCells(project, x.importId) };
+  renderTable(table, { spectrum: x, header: cellCache.header, cells: cellCache.cells, selected: view.selected?.id === x.id ? view.selected.rowId : null }, rowId => pick(x.id, rowId));
+}
 
 function renderPlots() {
   const shown = project.spectra.filter(x => x.visible);
   fill(legend, shown.map(x => h('span', { class: x.id === view.activeId ? 'active' : '' }, swatch(x.slot), x.name)));
-  for (const [kind, p] of Object.entries(plots)) p.update(shown.map(x => ({ id: x.id, slot: x.slot, active: x.id === view.activeId, points: points(x.rows, kind) })));
+  for (const [kind, p] of Object.entries(plots)) p.update(shown.map(x => ({ id: x.id, slot: x.slot, active: x.id === view.activeId, points: points(x.rows, kind) })), { selected: view.selected });
 }
+const showAllPoints = () => Object.values(plots).forEach(p => { p.view = null; });
 function render() {
+  const sel = view.selected && project.spectra.find(x => x.id === view.selected.id);
+  if (view.selected && !sel?.rows.some(r => r.rowId === view.selected.rowId)) view.selected = null;
   if (!project.spectra.length) {
     view.activeId = null;
     return fill($('workspace'), h('p', { class: 'empty' }, 'Import EC-Lab .mpt or CSV/TXT files (or drop them here), paste cells, or load the demo.'));
@@ -116,6 +143,7 @@ function render() {
   if (!el.side.isConnected) fill($('workspace'), el.side, el.center, el.panel);
   renderSidebar(el.side, { project, activeId: view.activeId }, samples);
   renderPlots();
+  renderData(active());
   renderPanel(active());
 }
 function renderPanel(x) {

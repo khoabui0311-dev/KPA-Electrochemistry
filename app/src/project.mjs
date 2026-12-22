@@ -1,6 +1,6 @@
 // The project: imported files (original bytes), how each was read, and the spectra. Raw values are never changed here;
 // a new mapping reads the original bytes again.
-import { decodeBytes, review, spectrumLabel } from './importer.mjs';
+import { decodeBytes, readTable, review, spectrumLabel } from './importer.mjs';
 
 export const newProject = () => ({ nextId: 1, files: [], imports: [], spectra: [] });
 
@@ -15,6 +15,13 @@ const readImport = (file, settings) => {
 };
 const stem = name => name.replace(/\.(mpt|csv|txt|tsv|dat)$/i, '');
 const autoName = (file, sp, many) => (many ? `${stem(file.name)} (${spectrumLabel(sp)})` : stem(file.name));
+
+/* the original cells of an import, read again from the original bytes: {header, cells: Map line -> cells} */
+export function originalCells(p, importId) {
+  const imp = p.imports.find(i => i.id === importId), file = p.files.find(f => f.id === imp.fileId);
+  const t = readTable(decodeBytes(file.name, file.bytes), imp.settings);
+  return { header: t.header, cells: new Map(t.records.map(r => [r.line, r.cells])) };
+}
 
 /* Add a file read with `settings`. source: 'file' | 'paste' | 'demo'. Returns the new spectra. */
 export async function addImport(p, { name, bytes, source, settings }) {

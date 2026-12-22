@@ -72,6 +72,8 @@ export class Plot {
         pts.map(p => svg('path', { d: markerPath(st.marker, p.x, p.y, q.active ? 4.5 : 3.8), fill: st.open ? '#fff' : st.color, stroke: st.open ? st.color : '#fff', 'stroke-width': st.open ? 1.5 : 0.8, class: q.dim?.has(p.rowId) ? 'dim' : null, 'data-row': p.rowId }))));
       return { id: q.id, points: pts.map(p => ({ ...p, visible: p.x >= box[0] && p.x <= box[2] && p.y >= box[1] && p.y <= box[3] })) };
     });
+    const sel = this.selected && this.screen.find(q => q.id === this.selected.id)?.points.find(p => p.rowId === this.selected.rowId);
+    if (sel) data.append(svg('circle', { class: 'picked', cx: sel.x, cy: sel.y, r: 8 }));
     g.push(data);
     if (!this.series.some(q => q.points.length)) g.push(svg('text', { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, 'text-anchor': 'middle' }, this.kind === 'nyquist' ? 'No sample is ticked' : 'No sample with frequencies is ticked'));
     fill(this.svg, g);
