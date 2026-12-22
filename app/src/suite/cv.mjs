@@ -14,7 +14,9 @@ const settings = p => { if (p.eMin !== null && p.eMin !== undefined && p.eMax !=
   return { smooth: p.smooth ?? 1, trim: p.trim ?? 0, eMin: p.eMin ?? null, eMax: p.eMax ?? null, step: p.step ?? null, cycle: p.cycle === 'n' ? p.cycleN : p.cycle }; };
 /* the ticked CVs on one potential grid; the tool's own preparation, also for one or two curves (`any`) where it asks for three */
 export function prepare(data, p, R, any = false) {
-  const curves = data.map(d => { const c = complete(d, ['E', 'I']); if (c.E.length < 10) refuse(`${d.name}: fewer than 10 usable points.`); return { v: d.m.rate, E: c.E, I: c.I, label: d.name, d, c }; });
+  /* files of the same name are told apart by a number: their results and line numbers are found by this label */
+  const seen = new Set(), own = n => { let k = 1, s = n; while (seen.has(s)) s = `${n} (${++k})`; seen.add(s); return s; };
+  const curves = data.map(d => { const c = complete(d, ['E', 'I']); if (c.E.length < 10) refuse(`${d.name}: fewer than 10 usable points.`); return { v: d.m.rate, E: c.E, I: c.I, label: own(d.name), d, c }; });
   const set = settings(p);
   let prep;
   if (curves.length >= 3 || !any) prep = prepareCurves(curves, set);
@@ -26,7 +28,7 @@ export function prepare(data, p, R, any = false) {
   }
   R.warn(prep.notes || []);
   if (prep.error) refuse(prep.error);
-  prep.items.forEach(it => { const c = curves.find(x => x.label === it.label && x.v === it.v); it.d = c.d; it.c = c.c; if (it.pb.pick.note) R.warn(`${it.label}: ${it.pb.pick.note}`); if (it.pb.pick.joined) R.warn(`${it.label}: no complete cycle was found; the sweeps are joined.`); });
+  prep.items.forEach(it => { const c = curves.find(x => x.label === it.label); it.d = c.d; it.c = c.c; if (it.pb.pick.note) R.warn(`${it.label}: ${it.pb.pick.note}`); if (it.pb.pick.joined) R.warn(`${it.label}: no complete cycle was found; the sweeps are joined.`); });
   const n = new Set(prep.items.map(it => it.v)).size;
   if (n < prep.items.length) R.warn('Two or more curves have the same scan rate.');
   const lo = prep.grid.E[0], hi = prep.grid.E.at(-1);
@@ -86,18 +88,21 @@ const cycles = {
 
 /* ---------- Dunn ---------- */
 const dunnWf = {
-  id: 'cv-dunn', title: 'Dunn: k₁, k₂, b-value', tool: TOOL, kinds: ['cv'], min: 3, ...rateMeta,
+  id: 'cv-dunn', version: 2, title: 'Dunn: k₁, k₂, b-value', tool: TOOL, kinds: ['cv'], min: 3, ...rateMeta,
   about: 'Splits the current at each potential into a part ∝ v (surface, capacitive) and a part ∝ √v (diffusion).',
   fields: [...CYCLE, ...WINDOW, ...GRID, { k: 'rates', label: 'Scan rates in the fit', type: 'select', req: true, def: 'all', options: [['all', 'all ticked'], ['auto', 'the linear range found by the tool']] },
     { k: 'r2', label: 'Smallest R² for "linear"', type: 'num', min: 0, max: 1, def: '0.98' }, { k: 'show', label: 'Show the split at', unit: 'mV/s', type: 'num', pos: true, ph: 'fastest' }, { k: 'at', label: 'Show the fit at E =', unit: 'V', type: 'num', ph: 'middle' }],
   run({ data }, p, R) {
-    const D = curDisp(basisOf(data)), prep = prepare(data, p, R), { items, grid } = prep, E = Array.from(grid.E), r = dunn(prep, { r2thr: p.r2 ?? 0.98, ...(p.rates === 'all' ? { selection: items.map((_, i) => i) } : {}) });
+    const D = curDisp(basisOf(data)), prep = prepare(data, p, R), { items, grid } = prep, E = Array.from(grid.E), lim = p.r2 ?? 0.98, r = dunn(prep, { r2thr: lim, ...(p.rates === 'all' ? { selection: items.map((_, i) => i) } : {}) });
     if (r.error) refuse(r.error);
     R.warn(r.warnings.map(w => `${w[0].toUpperCase()}${w.slice(1)}.`));
     const v = i => `${items[i].v}`;
+    /* the tool applies the limit of R² only to rates it chose itself; here it holds for every choice */
+    const linear = r.score >= lim, confirmed = r.confirmed && linear;
+    if (!linear) R.warn(`The currents do not follow k₁·v + k₂·v^½ at these scan rates: the median R² is ${fix(r.score)}, below ${lim}. A peak that moves with the scan rate, ohmic drop or slow kinetics give wrong shares.`);
     R.value('Scan rates in the fit', r.sel.map(v).join(', '), 'mV/s', { note: p.rates === 'all' ? 'all ticked' : 'chosen by the tool' }).value('Linear range found by the tool', r.auto.selection?.map(v).join(', ') || 'none', 'mV/s', { note: `status: ${r.auto.status}` })
-      .value('Median R² of the fit', median(r.score), '', { note: 'over potentials, both sweeps' }).value('Confirmed by the tool', r.confirmed ? 'yes' : 'no', '', { note: 'at least 5 different scan rates and shares between 0 and 100 %' });
-    if (!r.confirmed) R.warn('Exploratory only: the tool does not confirm this split (see above).');
+      .value('Median R² of the fit', median(r.score), '', { note: 'over potentials, both sweeps' }).value('Confirmed', confirmed ? 'yes' : 'no', '', { note: `at least 5 different scan rates, shares between 0 and 100 % and a median R² of at least ${lim}` });
+    if (!confirmed) R.warn('Exploratory only: this split is not confirmed (see above).');
     R.table('Contributions', ['Scan rate (mV/s)', `Measured area (V·${D.u})`, `Surface part (V·${D.u})`, `Diffusion part (V·${D.u})`, 'Surface (% of the measured area)', 'Diffusion (100 − surface, %)', 'Diffusion from k₂ (%)', 'In the fit', 'Remark'], r.contrib.map((c, i) => [c.v, c.aExp * D.f, c.aSurf * D.f, c.aDiff * D.f, c.surf, c.diff, c.diffFit, r.sel.includes(i) ? 'yes' : 'no', c.outside ? 'not a fraction' : '']));
     cycleTable(R, prep);
     const cols = b => [r.fit[b].k1, r.fit[b].k2, r.fit[b].r2, r.fit[b].b];
@@ -150,7 +155,7 @@ const fix = v => (Number.isFinite(v) ? v.toFixed(4) : 'none');
 /* ---------- kinetics ---------- */
 const NAMES = { D: ['D', 'cm²/s'], Dox: ['D, oxidation', 'cm²/s'], Dred: ['D, reduction', 'cm²/s'], k0: ['k⁰', 'cm/s'], kMin: ['k⁰, lower limit', 'cm/s'], ks: ['k_s', '1/s'], ksMin: ['k_s, lower limit', '1/s'], alpha: ['α', ''], E0: ['E⁰′', 'V'], GammaQ: ['Γ from the charge', 'mol/cm²'], GammaI: ['Γ from the peak current', 'mol/cm²'], GammaTot: ['Γ of all sites', 'mol/cm²'], fwhm: ['Peak width at half height', 'V'], fwhmIdeal: ['Ideal width 3.53RT/nF', 'V'], vStar: ['Crossover scan rate', 'mV/s'], Dcross: ['D from the crossover', 'cm²/s'], Dmin: ['D, lower limit', 'cm²/s'], C: ['Site concentration', 'mol/cm³'], nNic: ['Rates used by Nicholson', ''], anA: ['(1−α)n, oxidation', ''], anC: ['αn, reduction', ''] };
 const kineticsWf = {
-  id: 'cv-kinetics', title: 'Kinetics: Randles–Ševčík, Nicholson, Laviron…', tool: TOOL, kinds: ['cv'], min: 3, ...rateMeta,
+  id: 'cv-kinetics', version: 2, title: 'Kinetics: Randles–Ševčík, Nicholson, Laviron…', tool: TOOL, kinds: ['cv'], min: 3, ...rateMeta,
   about: 'Peak positions and heights of a scan-rate series, and the diffusion coefficient or rate constant of the model you choose.',
   fields: [...CYCLE, { k: 'lo', label: 'Search peaks from', unit: 'V', type: 'num', ph: 'common range' }, { k: 'hi', label: 'Search peaks to', unit: 'V', type: 'num', ph: 'common range' }, { k: 'smooth', label: 'Smoothing (points)', type: 'num', int: true, min: 1, def: '1' },
     { k: 'base', label: 'Baseline', type: 'select', req: true, def: 'auto', options: [['auto', 'line; zero where the line moves the peak (reported)'], ['linear', 'line through the start of the sweep'], ['none', 'zero current']] },
@@ -171,9 +176,13 @@ const kineticsWf = {
     R.warn((r.warnings || []).map(w => (Array.isArray(w) ? w[1] : w)));
     if (!A) R.warn('No electrode area: diffusion coefficients and coverages are not given.');
     const res = r.res?.[p.model];
+    /* D of the quasi-reversible model comes from the reversible equation, whose peaks are higher */
+    const low = p.model === 'quasi' && !p.D && Number.isFinite(res?.D), bound = { D: `lower bound: reversible equation, ${res?.rs?.subset}`, k0: 'calculated with that D, k⁰ ∝ √D' };
+    if (low) R.warn(`D is a lower bound, and k⁰ ∝ √D carries its error: the reversible equation was applied to ${res.rs.subset}, and slow kinetics lower the peaks.${res.rs.lowerBound ? ' Fewer than 3 scan rates have n·ΔE_p up to 90 mV: record slower scans, or give a known D.' : ''}`);
+    if (p.model === 'quasi' && r.perPoint?.slope < 0 && (r.warnings || []).some(w => /uncompensated resistance/.test(w))) R.warn('A k⁰ that falls with the scan rate does not prove an uncompensated resistance: the interpolation used here gives k⁰ up to about 30 % too low as n·ΔE_p comes near 212 mV, so it falls without any resistance too. Measure R_u before you correct for it.');
     R.value('Model', Kin.MODELS[p.model], '', { note: 'chosen by you' }).value('Diagnosis of the tool', Kin.MODELS[r.auto] || String(r.auto ?? 'none'), '', { note: [].concat(r.why || []).map(w => (Array.isArray(w) ? w[1] ?? w[0] : w)).join(' ') });
     if (r.auto && r.auto !== p.model) R.warn(`The tool's diagnosis is another model: ${Kin.MODELS[r.auto]}. Values of "${Kin.MODELS[p.model]}" are exploratory.`);
-    if (!res) R.warn('The chosen model gives no result for these data.'); else for (const [k, [name, unit]] of Object.entries(NAMES)) if (Number.isFinite(res[k])) R.value(name, res[k], unit, { note: p.D && k === 'D' ? 'given by you' : p.alpha && k === 'alpha' ? 'fixed by you' : '' });
+    if (!res) R.warn('The chosen model gives no result for these data.'); else for (const [k, [name, unit]] of Object.entries(NAMES)) if (Number.isFinite(res[k])) R.value(name, res[k], unit, { note: p.D && k === 'D' ? 'given by you' : p.alpha && k === 'alpha' ? 'fixed by you' : low ? bound[k] || '' : '' });
     if (res?.hy) R.value('Peak hysteresis ΔE at v → 0', res.hy.dE0, 'V').value('Apparent resistance from ΔE against i', res.hy.Rapp, 'Ω');
     R.value('b-value of the peak currents', r.diag.b, '', { note: '1: surface, 0.5: diffusion' }).value('Median reverse/forward peak ratio', r.diag.ratio).value('Sign convention', r.sign > 0 ? 'oxidation positive' : 'oxidation negative', '', { note: 'detected' }).value('Baseline used', r.base === 'none' ? 'zero' : 'line');
     if (r.RuMax > 1e-6) R.value('Resistance at which ΔE_p would vanish', r.RuMax, 'Ω', { note: 'R_u must be below this' });
@@ -191,14 +200,16 @@ const kineticsWf = {
 
 /* ---------- storage ---------- */
 const storage = {
-  id: 'cv-storage', title: 'Capacitance, capacity, Ragone', tool: TOOL, kinds: ['cv'], ...rateMeta,
+  id: 'cv-storage', version: 2, title: 'Capacitance, capacity, Ragone', tool: TOOL, kinds: ['cv'], ...rateMeta,
   about: 'Capacitance and capacity from the CV area at each scan rate; for a two-electrode cell also energy and power.',
   fields: [...CYCLE, ...WINDOW, ...GRID, { k: 'setup', label: 'Cell', type: 'select', req: true, def: '', options: [['3E', 'three electrodes'], ['2E', 'two electrodes (full cell)']] },
     { k: 'per', label: 'Give results per', type: 'select', req: true, def: '', options: [['none', 'as the current in the file'], ['mass', 'mass'], ['area', 'area']] }, { k: 'mass', label: 'Active mass', unit: 'mg', type: 'num', pos: true, show: f => f.per === 'mass' }, { k: 'area', label: 'Electrode area', unit: 'cm²', type: 'num', pos: true, show: f => f.per === 'area' },
     { k: 'scope', label: 'That mass or area is of', type: 'select', req: true, def: '', options: [['both', 'both electrodes together'], ['one', 'one electrode']], show: f => f.setup === '2E' && f.per !== 'none' },
+    { k: 'scope', label: 'A mass or area in the file is of', type: 'select', def: '', options: [['both', 'both electrodes together'], ['one', 'one electrode']], show: f => f.setup === '2E' && f.per === 'none', help: 'Needed when the file gives the current per mass or per area.' },
     { k: 'mode', label: 'Charge from', type: 'select', req: true, def: 'avg', options: [['avg', 'mean of both sweeps'], ['pos', 'sweep up'], ['neg', 'sweep down']] }, { k: 'energy', label: 'Energy', type: 'select', req: true, def: 'half', options: [['half', '½·C·ΔU²'], ['int', '∫U·i dt of the discharge']], show: f => f.setup === '2E' }],
   run({ data }, p, R) {
     const S = perSample(basisOf(data), p.per, p.per === 'mass' ? (p.mass === null ? null : p.mass / 1000) : p.per === 'area' ? p.area : null, p.per === 'mass' ? 'active mass' : 'electrode area');
+    if (p.setup === '2E' && S.basis !== 'A' && !p.scope) refuse(`The file gives the current per ${S.basis === 'A/g' ? 'mass' : 'area'}. Choose whether that is of both electrodes together or of one: the capacitance of one electrode differs by a factor of 2.`);
     const prep = prepare(data, p, R, true), r = storagePerformance({ ...prep, items: prep.items.map(it => ({ ...it, pos: it.pos.map(v => v * S.f), neg: it.neg.map(v => v * S.f) })) }, { unit: { A: 'A', 'A/cm²': 'A cm⁻²', 'A/g': 'A g⁻¹' }[S.basis], setup: p.setup, mode: p.mode, scope: p.scope ?? 'both', energy: p.energy ?? 'half' });
     if (!r || r.error) refuse(r?.error || 'No result.');
     const U = r.U, two = r.two, col = (n, k) => `${n} (${U[k][0]})`;

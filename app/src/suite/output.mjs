@@ -1,13 +1,18 @@
 // Results as files: one CSV or JSON record with everything a result was made from, and its figures in the shared renderer.
 import { toCsv } from '../../lib/kpa_instrument_io.mjs';
 import { finishFigure, checkOptions } from '../export_figure.mjs';
+import { parseNum } from './workflow.mjs';
 
-const text = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+/* a list of numbers starts with a sign without being a formula */
+const numbers = s => s.trim().split(/[;\s]+/).every(q => Number.isFinite(parseNum(q).v));
+const text = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !numbers(v) ? `'${v}` : v);
+/* settings are stored as typed; a typed number is written as a number */
+const setting = v => { const n = typeof v === 'string' ? parseNum(v).v : v; return Number.isFinite(n) ? n : say(v); };
 const say = v => (v === null || v === undefined || v === '' ? 'not given' : typeof v === 'object' ? JSON.stringify(v) : String(v));
 export function resultRowsOf(r, stale) {
   const files = r.inputs.datasets.map(d => [r.names[d.id] || d.id, d.sha256, Object.entries(d.meta).map(([k, v]) => `${k} = ${v}`).join('; '), d.exclude.length ? `left-out lines: ${d.exclude.join(' ')}` : '']);
   const L = [['Result', r.title], ['Status', stale ? 'OUT OF DATE' : r.warnings.length ? 'check the warnings' : 'current'], ['Kind of data', r.simulated ? 'SIMULATED (model prediction, not a measurement)' : 'calculated from the listed datasets'], ['Qualification', 'exploratory: this software version is not qualified against real instrument data'],
-    ['Tool', r.tool], ['KPA Library commit', r.inputs.library], ['App', r.app], ['Calculated (UTC)', r.computedAt], [], ['Dataset', 'File SHA-256', 'Stated by the user', 'Left out'], ...files, [], ['Setting', 'Value'], ...Object.entries(r.inputs.params).map(([k, v]) => [k, say(v)])];
+    ['Tool', r.tool], ['KPA Library commit', r.inputs.library], ['App', r.app], ['Calculated (UTC)', r.computedAt], [], ['Dataset', 'File SHA-256', 'Stated by the user', 'Left out'], ...files, [], ['Setting', 'Value'], ...Object.entries(r.inputs.params).map(([k, v]) => [k, setting(v)])];
   if (r.warnings.length) L.push([], ...r.warnings.map(w => ['Warning', w]));
   if (r.methods.length) L.push([], ...r.methods.map(w => ['Method', w]));
   if (r.values.length) L.push([], ['Quantity', 'Value', 'Standard error', 'Unit', 'Remark', 'Of'], ...r.values.map(v => [v.name, v.value, v.se, v.unit, v.note, v.of]));

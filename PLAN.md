@@ -65,6 +65,11 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 **Found in the Library tools** (app guards against each; fix upstream, `app/lib/` is unchanged):
 - MEMBRANE-01 `membraneResistance(…, {method: 'arc'})` on a full arc without a low-frequency line returns R_s with `flagged: false` (test "an answer to another question", 5 Ω instead of 105 Ω).
 - MEMBRANE-01 `Memb.fromTable` reads the columns `Zreal_kohm` (as in import fixture B) and `Re(Z)/Ohm.cm2` as plain ohm.
+- CV `dunn` with a `selection` confirms a split whose R² is below `r2thr`; the quasi-reversible model does not report `rs.lowerBound`, and blames a falling k⁰ on resistance although its ψ(ΔE_p) is up to 30 % too low near 212 mV (Nicholson: ψ = 0.10 at 212 mV).
+- GCD `cycleMetrics` and `pseudoOCV` lose the charge of the interval in which the current switches (test D3); `selfDischargeSet` uses n = 1 when none is given.
+- GCD `cycleMetrics` reads an IR drop smaller than half the voltage step between two samples as zero, without a word (ESR 0, C a few percent low). Not guarded yet.
+- ECHEM-BASIC `ErevT` has no upper temperature limit and returns the 25 °C value without a word when E_tn is unknown; `cell` drops the sign of the current.
+- PIEZO-01 `shape` averages up to 21 points at the peak, set by the window length (test D4: −27 %).
 
 ### F — Circuit fit
 | ID | Task | Size | Needs | Done when | Status |
@@ -108,6 +113,12 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | R4 | AICc of both models, weak T₀, mixed units, missing σ said (CP3-A, CP4-B) | S | G2 | Text in result and CSV | **built** |
 
 All four need an independent review of the change.
+
+### T — Findings of the technique review (comment on #29)
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| T1 | D1–D10: Dunn limit, electrode basis, charge at a switch, sharp peaks, temperature range, CSV numbers, CE, quasi-reversible bias, n for the flux, mixed signs | L | S1–S6 | Reported inputs give the expected value, a warning or a refusal | **built**, needs an independent review |
+| T2 | Convergence study of the 2D and 3D voltage at the edge of the press | M | S6 | Absolute voltages stop changing with the mesh | **open**; until then the app calls them exploratory |
 
 **For the owner to decide** (the app only says what it does now):
 - a second arc at lower frequency: warned; refuse instead?
