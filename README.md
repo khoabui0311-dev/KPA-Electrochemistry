@@ -39,8 +39,8 @@ Your browser opens the app. Stop it with **Quit** in the app, or close its conso
 Limits:
 - All results of the techniques next to EIS are exploratory: tested with calculated data only.
 - A simulation is a prediction of a model. That it converged does not say that it describes your gel; tick the finer mesh to see whether the numbers depend on it. The change it shows is not a bound of the error, and absolute voltages of 2D and 3D cells are exploratory.
-- Where the current switches between two samples, that interval counts for the step that starts in it.
-- Electrolyzer voltages hold up to 100 °C (liquid water). For steam, choose the custom product and type the reversible voltage.
+- Charge–discharge: a switch of the current is known only when the file has a line on both sides of it at the same time. Otherwise charge, energy, efficiencies, power and ESR are given as lowest and highest value, not as one number. The limits cover the switch time, not the noise.
+- Electrolyzer voltages hold from 0 to 100 °C (liquid water, gases at 1 bar); E_tn is the 25 °C value. For steam or below 0 °C, choose the custom product and type the reversible voltage.
 - Not yet compared with real instrument files or with EC-Lab Z Fit.
 - No Excel files. Binary `.mpr` import is switched off until real `.mpr`/`.mpt` pairs agree; compare yours at `/mpr_check.html` in the running app.
 - The stated uncertainty of σ covers the geometry only. The standard error of a fitted R is listed separately and not included; the choice of method or circuit is covered by neither.

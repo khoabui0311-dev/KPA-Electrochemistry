@@ -6,6 +6,8 @@ import { newProject } from '../src/project.mjs';
 import { addDatasets } from '../src/suite/datasets.mjs';
 import { suggestMapping } from '../src/suite/columns.mjs';
 import { prepareRun, execute, formKey, storeResult, isStale } from '../src/suite/workflow.mjs';
+import { readFileSync } from 'node:fs';
+import { openProject } from '../src/project_file.mjs';
 import { workflow } from '../src/suite/registry.mjs';
 import { resultCsv, resultRowsOf } from '../src/suite/output.mjs';
 
@@ -39,53 +41,81 @@ function capacitor({ N, both = false, rest = 0, up = 20, sign = 1, noise = 0 }) 
   for (let c = 0; c < 3; c++) { step(up, 960 / up, Math.round(N * 20 / up)); if (rest) step(0, rest, 8); step(-20, 48, N); if (rest) step(0, rest, 8); }
   return csv('time (s),V (V),I (mA)', t, V, I);
 }
-test('D3 no charge is lost where the current switches between two samples', async () => {
-  const go = async (o, form = {}, id = 'gcd-rate', tech = 'gcd') => { const p = newProject(); await add(p, tech, 'gcd', 'c.csv', capacitor(o)); return run(p, id, { type: 'cap', setup: '2E', per: 'none', ...form }); };
-  for (const o of [{ N: 20 }, { N: 50 }, { N: 400 }, { N: 20, both: true }, { N: 20, up: 40 }, { N: 50, rest: 5 }, { N: 20, sign: -1 }]) {
-    const r = await go(o, { sign: o.sign === -1 ? 'neg' : 'pos', rest: !!o.rest }), s = JSON.stringify(o);
+/* lowest and highest value of a quantity in every row, and the check that the main table leaves it empty and the limits hold the true value */
+const limits = (r, c) => { const t = r.tables.find(x => /^Limits/.test(x.title)), at = e => t.columns.findIndex(x => x.startsWith(c) && x.endsWith(e)); return t.rows.map(x => [x[at(', lowest')], x[at(', highest')]]); };
+const holds = (r, c, want, s) => { assert.ok(col(r, c).every(x => x === null), `${c} is not given as one number ${s}`); for (const [lo, hi] of limits(r, c)) assert.ok(lo <= want + 1e-7 && hi >= want - 1e-7 && hi > lo, `${c} ${s}: ${lo} to ${hi}, true ${want}`); };
+const gcd = async (text, form = {}, id = 'gcd-rate', tech = 'gcd', meta = {}) => { const p = newProject(); await add(p, tech, 'gcd', 'c.csv', text, meta); return run(p, id, { type: 'cap', setup: '2E', per: 'none', ...form }); };
+
+test('D3 known switches (a line on both sides) give exact values without a remark', async () => {
+  for (const o of [{ N: 20 }, { N: 20, up: 40 }, { N: 50, rest: 5 }, { N: 20, sign: -1 }]) {
+    const text = capacitor({ ...o, both: true }), r = await gcd(text, { sign: o.sign === -1 ? 'neg' : 'pos', rest: !!o.rest }), s = JSON.stringify(o); assert.deepEqual(r.warnings, [], s); assert.ok(!r.tables.some(t => /^Limits/.test(t.title)));
     near(col(r, 'Discharge capacity')[0], 0.96 / 3.6, 1e-6, `Q ${s}`); near(col(r, 'Charge capacity')[0], 0.96 / 3.6, 1e-6, `Q charge ${s}`); near(col(r, 'Cell capacitance')[0], 1, 1e-5, `C ${s}`); near(col(r, 'ESR')[0], 1, 1e-5, `ESR ${s}`);
-    // ∫U·I dt with U = q ± I·R from 0 to 0.96 V
-    near(col(r, 'Energy efficiency')[0], 100 * (0.48 - 0.02) / (0.48 + (o.up || 20) / 1e3), 5e-3, `EE ${s}`);
-    // measured points only: no figure shows an added point
-    if (o.N > 100) continue;   // longer curves are thinned
-    const f = r.figures.find(x => x.title === 'Voltage against time').panels[0].series[0]; assert.equal(f.x.length, capacitor(o).trim().split('\n').length - 1);
+    near(col(r, 'Energy efficiency')[0], 100 * (0.48 - 0.02) / (0.48 + (o.up || 20) / 1e3), 1e-6, `EE ${s}`);   // ∫U·I dt with U = q ± I·R
+    assert.equal(r.figures.find(x => x.title === 'Voltage against time').panels[0].series[0].x.length, text.trim().split('\n').length - 1, 'measured points only');
   }
-  near(col(await go({ N: 20, noise: 1e-4 }), 'Discharge capacity')[0], 0.96 / 3.6, 1e-6, 'with noise');
-  const cyc = await go({ N: 40 }, {}, 'gcd-cycling'); for (const x of col(cyc, 'Discharge capacity')) near(x, 0.96 / 3.6, 1e-6, 'cycling');
-  const flow = await go({ N: 40 }, { area: '5', Qth: '1' }, 'rfb-cycling', 'rfb'); for (const x of col(flow, 'Discharge capacity')) near(x, 0.96 / 3.6, 1e-6, 'flow battery');
+  for (const [id, tech] of [['gcd-cycling', 'gcd'], ['rfb-cycling', 'rfb']]) for (const x of col(await gcd(capacitor({ N: 40, both: true }), { area: '5', Qth: '1' }, id, tech), 'Discharge capacity')) near(x, 0.96 / 3.6, 1e-6, id);
 });
-test('a small IR drop is given, or said to be unknown, never read as zero', async () => {
-  const go = async (files, stated) => { const p = newProject(); for (const [i, o] of files.entries()) await add(p, 'gcd', 'gcd', `c${i}.csv`, o, stated ? { current: '20', currentUnit: 'mA' } : {}); return run(p, 'gcd-rate', { type: 'cap', setup: '2E', per: 'none', rest: false }); };
-  /* q from 0 to 0.96 V, voltage q + b·q² ± I·R */
-  const make = ({ N, R = 1, b = 0, noise = 0, I = 20, col3 = true }) => { const t = [], V = [], A = []; let T = 0, q = 0, k = 0; for (let c = 0; c < 3; c++) for (const s of [I, -I]) for (let j = 0; j < N; j++) { T += 960 / I / N; q += Math.sign(s) * 0.96 / N; t.push(T.toFixed(6)); V.push((q + b * q * q + s / 1e3 * R + noise * Math.sin(12.9898 * ++k * k)).toFixed(8)); A.push(s); } return col3 ? csv('time (s),V (V),I (mA)', t, V, A) : csv('time (s),V (V)', t, V); };
-  for (const N of [10, 20]) for (const R of [0.05, 0.2, 0.5]) for (const col3 of [true, false]) { const r = await go([make({ N, R, col3 })], !col3), s = `${N} points, ${R} Ω`; near(col(r, 'ESR')[0], R, 1e-3, s); near(col(r, 'IR drop')[0], 0.04 * R, 1e-3, s); near(col(r, 'Cell capacitance')[0], 1, 1e-4, s); assert.ok(warned(r, /smaller than half the voltage step/), s); }
-  for (const o of [{ N: 20, R: 0 }, { N: 20, R: 0.05, noise: 0.004 }, { N: 20, R: 0, b: 0.1 }]) { const r = await go([make(o)]); assert.equal(col(r, 'ESR')[0], null, JSON.stringify(o)); assert.equal(col(r, 'IR drop')[0], null); assert.ok(warned(r, /no ESR is given.*too low/)); }
-  // a drop above the limit of the tool is read as before, without a remark
-  const big = await go([make({ N: 50, R: 1 })]); near(col(big, 'ESR')[0], 1, 1e-6, 'large drop'); assert.deepEqual(big.warnings, []);
-  // the common ESR leaves out a current whose drop is unknown
-  const three = await go([make({ N: 20, R: 1, I: 5, noise: 0.004 }), make({ N: 50, R: 1, I: 20 }), make({ N: 50, R: 1, I: 40 })]); assert.equal(col(three, 'ESR')[0], null); near(val(three, 'ESR from the IR drop at all currents').value, 1, 1e-6, 'common ESR');
+
+/* 1 F, R, ±20 mA for 48 s, `rest` s at zero after each, clock shifted by `off`, a line every 2.4 s (odd lines `jit` later) up to `end` s;
+   a line exactly at a switch shows the step that ends */
+function series({ R = 2, rest = 8, off = 0, jit = 0, end = 336, cur = true }) {
+  const per = 96 + 2 * rest, t = [], V = [], A = [];
+  for (let i = 0; ; i++) { const x = +(2.4 * i + (i % 2 ? jit : 0)).toFixed(6); if (x > end + 1e-9) break; const y = x + off; let n = Math.floor(y / per), u = y - n * per; if (u < 1e-9 && y > 0) u = per; const [s, q] = u <= 48 + 1e-9 ? [1, u] : u <= 48 + rest + 1e-9 ? [0, 48] : u <= 96 + rest + 1e-9 ? [-1, 96 + rest - u] : [0, 0]; t.push(x); V.push((0.02 * q + 0.02 * s * R).toFixed(9)); A.push(20 * s); }
+  return cur ? csv('time (s),V (V),I (mA)', t, V, A) : csv('time (s),V (V)', t, V);
+}
+test('D3 unknown switch times give limits that hold the true values, never one number', async () => {
+  const E = (0.48 * 0.96 - 0.04 * 0.96), Ec = 0.48 * 0.96 + 0.04 * 0.96;   // W·s for 2 Ω
+  for (const o of [{}, { jit: 0.3 }, { off: 1.8, rest: 0, end: 400 }]) {
+    const s = JSON.stringify(o), form = { rest: o.rest !== 0 }, r = await gcd(series(o), form); assert.ok(warned(r, /does not say when the current switched/), s);
+    holds(r, 'Discharge capacity', 0.96 / 3.6, s); holds(r, 'Coulombic efficiency', 100, s); holds(r, 'ESR', 2, s); holds(r, 'IR drop', o.rest === 0 ? 0.08 : 0.04, s); holds(r, 'Discharge time', 48, s); holds(r, 'Energy (', E / 3.6, s); holds(r, 'Mean power', 1e3 * E / 48, s); holds(r, 'Energy efficiency', 100 * E / Ec, s);
+    near(col(r, 'Cell capacitance')[0], 1, 1e-6, `C needs no switch time ${s}`);
+    for (const [id, tech] of [['rfb-cycling', 'rfb'], ['gcd-cycling', 'gcd']]) { const z = await gcd(series(o), { ...form, area: '5', Qth: '1', type: 'bat' }, id, tech); holds(z, 'Discharge capacity', 0.96 / 3.6, `${id} ${s}`); holds(z, 'Energy efficiency', 100 * E / Ec, id); assert.match(val(z, 'Mean coulombic efficiency').note, /between .* and .*not known/); }
+  }
+  { const p = newProject(); for (const x of ['a', 'b']) await add(p, 'gcd', 'gcd', `${x}.csv`, series({})); const r = await run(p, 'gcd-rate', { type: 'cap', setup: '2E', per: 'none' }), [lo, hi] = r.figures.find(f => f.title === 'Ragone plot').panels[0].series; assert.match(lo.name, /lowest/); assert.ok(lo.x[0] * 3.6 < E && hi.x[0] * 3.6 > E && lo.y[0] < 1e3 * E / 48 && hi.y[0] > 1e3 * E / 48, 'Ragone limits'); const v = val(r, 'ESR from the IR drop at all currents'); assert.equal(v.value, null); assert.match(v.note, /between/); }
+  // a charge of 0 to 0.048 C hides in one interval of 2.4 s at 20 mA
+  const [[lo, hi]] = limits(await gcd(series({ rest: 0, off: 1.8, end: 400 }), { rest: false }), 'Discharge capacity'); near(hi - lo, 2 * 0.048 / 3.6, 1e-6, 'two unknown switches');
+  // without a current column: limits without rests, and a refusal where a rest was stated but cannot be found
+  holds(await gcd(series({ rest: 0, off: 1.8, end: 400, cur: false }), { rest: false }, 'gcd-rate', 'gcd', { current: '20', currentUnit: 'mA' }), 'Discharge capacity', 0.96 / 3.6, 'stated current');
+  const none = await gcd(series({ rest: 0, off: 1.8, end: 400, cur: false }), { rest: true }, 'gcd-rate', 'gcd', { current: '20', currentUnit: 'mA' }); assert.ok(warned(none, /not even limits are given/)); assert.deepEqual(limits(none, 'Discharge capacity')[0], [null, null]);
+  // the usual coarse files, whose switches happen to lie on a line: that is not known either
+  for (const N of [20, 50, 400]) { const r = await gcd(capacitor({ N }), { rest: false }); holds(r, 'Discharge capacity', 0.96 / 3.6, N); holds(r, 'ESR', 1, N); near(col(r, 'Cell capacitance')[0], 1, 1e-6, 'C'); }
+});
+test('D3 a curved voltage line and a small IR drop stay inside the limits', async () => {
+  const make = ({ N, R, b = 0, col3 = true }) => { const t = [], V = [], A = []; let T = 0, q = 0; for (let c = 0; c < 3; c++) for (const s of [20, -20]) for (let j = 0; j < N; j++) { T += 48 / N; q += Math.sign(s) * 0.96 / N; t.push(T.toFixed(6)); V.push((q + b * q * q + s / 1e3 * R).toFixed(8)); A.push(s); } return col3 ? csv('time (s),V (V),I (mA)', t, V, A) : csv('time (s),V (V)', t, V); };
+  for (const N of [10, 20]) for (const R of [0, 0.05, 0.5]) for (const b of [0, 0.1]) for (const col3 of [true, false]) holds(await gcd(make({ N, R, b, col3 }), { rest: false }, 'gcd-rate', 'gcd', col3 ? {} : { current: '20', currentUnit: 'mA' }), 'ESR', R, `${N} points, ${R} Ω, b ${b}, column ${col3}`);
 });
 test('D3 a constant-voltage tail keeps its charge', async () => {
   // 0.02 A for 40 s, then the current falls exponentially to 5 % (τ 10 s), then discharge
-  const t = [0], V = [0.02], I = [20]; let T = 0; const tail = 10 * Math.log(20), Q = 0.8 + 0.2 * 0.95; for (let c = 0; c < 2; c++) { for (let k = 1; k <= 40; k++) { t.push(T + k); V.push(0.02 + 0.02 * k); I.push(20); } T += 40; for (let k = 1; k <= 200; k++) { t.push(+(T + tail * k / 200).toFixed(6)); V.push(0.82 + 1e-6 * k); I.push(20 * Math.exp(-tail * k / 200 / 10)); } T += tail; for (let k = 1; k <= 50; k++) { t.push(+(T + Q / 0.02 * k / 50).toFixed(6)); V.push(0.8 - 0.8 * k / 50); I.push(-20); } T += Q / 0.02; }
-  const p = newProject(); await add(p, 'gcd', 'gcd', 'cccv.csv', csv('time (s),V (V),I (mA)', t, V, I)); const r = await run(p, 'gcd-rate', { type: 'bat', setup: '2E', per: 'none' });
-  near(col(r, 'Discharge capacity')[0], Q / 3.6, 1e-6, 'discharge'); near(col(r, 'Charge capacity')[0], Q / 3.6, 1e-3, 'charge'); near(col(r, 'Coulombic efficiency')[0], 100, 1e-3, 'CE');
+  const Q = 0.8 + 0.2 * 0.95, tail = 10 * Math.log(20), make = both => { const t = [], V = [], I = []; let T = 0; const put = (x, v, i) => { t.push(+x.toFixed(6)); V.push(v); I.push(i); }; put(0, 0.02, 20); for (let c = 0; c < 2; c++) { if (both && c) put(T, 0.02, 20); for (let k = 1; k <= 40; k++) put(T + k, 0.02 + 0.02 * k, 20); T += 40; for (let k = 1; k <= 200; k++) put(T + tail * k / 200, 0.82 + 1e-6 * k, 20 * Math.exp(-tail * k / 200 / 10)); T += tail; if (both) put(T, 0.8, -20); for (let k = 1; k <= 50; k++) put(T + Q / 0.02 * k / 50, 0.8 - 0.8 * k / 50, -20); T += Q / 0.02; } return csv('time (s),V (V),I (mA)', t, V, I); };
+  const r = await gcd(make(true), { type: 'bat' }); near(col(r, 'Discharge capacity')[0], Q / 3.6, 1e-6, 'discharge'); near(col(r, 'Charge capacity')[0], Q / 3.6, 1e-3, 'charge'); near(col(r, 'Coulombic efficiency')[0], 100, 1e-3, 'CE');
+  const u = await gcd(make(false), { type: 'bat' }); holds(u, 'Discharge capacity', Q / 3.6, 'tail'); holds(u, 'Coulombic efficiency', 100, 'tail');
 });
 
 test('D4 a sharp piezoionic peak is not averaged away; a broad one is read as before', async () => {
-  const make = async (tr, td, dt, hold, noise = 0) => { const G = t => (t <= 0 ? 0 : 5e-3 * (td * (1 - Math.exp(-t / td)) - tr * (1 - Math.exp(-t / tr)))), st = [[20, 10], [20 + hold, -10]], t = seq(Math.round((20 + 2 * hold) / dt) + 1, (_, i) => +(i * dt).toFixed(4)), f = (x, g) => st.reduce((a, [q, l]) => a + l * g(x - q), 0), V = t.map((x, i) => 1e3 * f(x, y => (G(y) - G(y - 0.05)) / 0.05) + noise * Math.sin(12.9898 * i * i)); const p = newProject(); await add(p, 'piezo', 'piezo', 'v.csv', csv('time (s),voltage (mV),stress (kPa)', t, V, t.map(x => f(x, y => Math.min(1, Math.max(0, y / 0.05)))))); return { r: await run(p, 'pz-events', { model: 'rd' }), top: Math.max(...V) }; };
+  const make = async (tr, td, dt, hold, noise = 0, peak = 'data') => { const G = t => (t <= 0 ? 0 : 5e-3 * (td * (1 - Math.exp(-t / td)) - tr * (1 - Math.exp(-t / tr)))), st = [[20, 10], [20 + hold, -10]], t = seq(Math.round((20 + 2 * hold) / dt) + 1, (_, i) => +(i * dt).toFixed(4)), f = (x, g) => st.reduce((a, [q, l]) => a + l * g(x - q), 0), V = t.map((x, i) => 1e3 * f(x, y => (G(y) - G(y - 0.05)) / 0.05) + noise * Math.sin(12.9898 * i * i)); const p = newProject(); await add(p, 'piezo', 'piezo', 'v.csv', csv('time (s),voltage (mV),stress (kPa)', t, V, t.map(x => f(x, y => Math.min(1, Math.max(0, y / 0.05)))))); return { r: await run(p, 'pz-events', { model: 'rd', peak }), top: Math.max(...V) }; };
   for (const [dt, hold] of [[0.01, 60], [0.02, 60]]) { const { r, top } = await make(0.05, 0.3, dt, hold); near(col(r, 'Peak (mV)')[0], top, 0.01, `peak at ${dt} s`); near(Math.abs(val(r, 'Sensitivity, presses and releases').value), top / 10, 0.015, 'sensitivity'); if (dt === 0.01) assert.ok(warned(r, /sharp peaks.*21 points/)); }
   const { r } = await make(0.5, 6, 0.01, 60, 0.05); assert.ok(!warned(r, /sharp/)); assert.deepEqual(col(r, 'Points averaged'), [21, 21]);
+  /* closed form of the response to a 50 ms ramp: maximum on a fine grid */
+  const G = (t, tr, td) => (t <= 0 ? 0 : 5 * (td * (1 - Math.exp(-t / td)) - tr * (1 - Math.exp(-t / tr)))), ramp = (tr, td) => { let m = [0, 0]; for (let t = 0; t < 5 * td; t += 1e-4) { const v = 10 * (G(t, tr, td) - G(t - 0.05, tr, td)) / 0.05; if (v > m[1]) m = [t, v]; } return m; }, step = (tr, td) => { const t = Math.log(td / tr) / (1 / tr - 1 / td); return [t, 50 * (Math.exp(-t / td) - Math.exp(-t / tr))]; };
+  for (const [tr, td, dt, hold] of [[0.05, 0.3, 0.01, 60], [0.05, 0.3, 0.02, 300], [0.08, 0.41, 0.01, 40], [0.08, 0.41, 0.04, 90], [0.7, 4, 0.02, 35]]) for (const [peak, want] of [['curve', ramp(tr, td)], ['fit', step(tr, td)]]) {
+    const z = (await make(tr, td, dt, hold, 0, peak)).r, s = `${peak} ${tr}/${td} s, every ${dt} s`; const tol = peak === 'curve' ? 0.006 : 0.05;   // the tool finds 0.12 to 0.15 s for the 0.05 s change, which raises the peak calculated for a sudden one
+    near(col(z, 'Peak (mV)')[0], want[1], tol, s); const at = col(z, 'Time to peak')[0] + (peak === 'curve' ? col(z, 'Start (s)')[0] - 20 : 0); assert.ok(Math.abs(at - want[0]) < Math.max(dt, 0.05 * want[0]), `time ${s}: ${at}, expected ${want[0]}`); assert.deepEqual(col(z, 'Points averaged'), [null, null], 'no width of an average with a calculated peak'); near(Math.abs(val(z, 'Sensitivity, presses and releases').value), want[1] / 10, tol + 0.002, `S ${s}`); assert.equal(warned(z, /is an extrapolation. It depends/), peak === 'fit' && tr < 0.1, `extrapolation ${s}`); assert.match(val(z, 'Sensitivity, presses and releases').note, peak === 'fit' ? /sudden load change, without/ : /of the fitted curve/);
+    if (peak === 'curve') { const c = z.figures.find(f => f.title === 'Response of each event').panels[0].series.find(q => q.name === 'fits'), m = Math.max(...c.y); assert.ok(m <= col(z, 'Peak (mV)')[0] * (1 + 1e-9), 'nothing drawn above the peak'); near(m, col(z, 'Peak (mV)')[0], 0.01, 'drawn curve'); }
+  }
 });
 
 const J = [0.02, 0.05, 0.1, 0.2, 0.5, 1];
 async function cell(form, j = J, meta = { hfr: '.1' }) { const p = newProject(); await add(p, 'ely', 'iv', 'u.csv', csv('j (A/cm2),U (V)', j, j.map(x => 1.4 + 0.3 * Math.abs(x))), meta); return run(p, 'ely-cell', { type: 'water', catP: 'H2', anP: 'O2', T: '25', jT: '1', feC: '100', feA: '100', refK: 'none', ...form }); }
 test('D5 electrolyzer voltages only where they are known', async () => {
   await assert.rejects(cell({ T: '800' }), /up to 100 °C/); await assert.rejects(cell({ T: '101' }), /up to 100 °C/);
-  const w = await cell({ T: '80' }); near(val(w, 'Reversible voltage E_rev').value, 1.229 - 0.252 * 55 / 298.15, 1e-3, 'water, 80 °C'); assert.equal(val(w, 'Reversible voltage E_rev').note, 'at 80 °C');
+  const w = await cell({ T: '80' }); near(val(w, 'Reversible voltage E_rev').value, 1.229 - 0.252 * 55 / 298.15, 1e-3, 'water, 80 °C'); assert.match(val(w, 'Reversible voltage E_rev').note, /at 80 °C.*constant ΔH and ΔS; liquid water, gases at 1 bar.*0 to 100 °C/);
+  assert.match(val(w, 'Thermoneutral voltage E_tn').note, /value at 25 °C, used at 80 °C as if ΔH were constant; liquid water/); assert.ok(warned(w, /E_tn and its efficiency use the 25 °C value/)); assert.match(w.tables[0].note, /Efficiency on E_rev: at 80 °C.*Efficiency on E_tn: value at 25 °C/);
+  const c25 = await cell({ T: '25' }); assert.match(val(c25, 'Thermoneutral voltage E_tn').note, /^at 25 °C; liquid water/); assert.ok(!warned(c25, /E_tn and its/)); near(col(c25, 'Energy efficiency, E_rev')[0], 100 * 1.229 / 1.7, 1e-6, 'E_rev, 25 °C'); near(col(c25, 'Energy efficiency, E_tn')[0], 100 * 1.481 / 1.7, 1e-6, 'E_tn, 25 °C');
+  await assert.rejects(cell({ T: '-20' }), /below 0 °C no phase/); await assert.rejects(cell({ type: 'urea', anP: 'N2', T: '-20' }), /below 0 °C/); await cell({ T: '0' }); await cell({ T: '100' });
+  const cold = await cell({ type: 'custom', catR: 'HER', catP: 'custom', anR: 'OER', anP: 'O2', T: '-20', Erev: '1.2', n: '2', M: '2.016' }); assert.equal(val(cold, 'Reversible voltage E_rev').value, 1.2, 'a typed voltage is respected'); assert.match(val(cold, 'Reversible voltage E_rev').note, /given by you/);
   const u = await cell({ type: 'urea', anP: 'N2', T: '80' }); assert.match(val(u, 'Reversible voltage E_rev').note, /25 °C, not corrected to 80/); assert.ok(warned(u, /known at 25 °C only/));
   assert.ok(!warned(await cell({ type: 'urea', anP: 'N2', T: '25' }), /known at 25 °C only/));
-  const own = await cell({ type: 'custom', catR: 'HER', catP: 'custom', anR: 'OER', anP: 'O2', T: '800', Erev: '0.977', n: '2', M: '2.016' }); assert.equal(val(own, 'Reversible voltage E_rev').value, 0.977); assert.equal(val(own, 'Thermoneutral voltage E_tn').value, null);
+  const own = await cell({ type: 'custom', catR: 'HER', catP: 'custom', anR: 'OER', anP: 'O2', T: '800', Erev: '0.977', n: '2', M: '2.016' }); assert.equal(val(own, 'Reversible voltage E_rev').value, 0.977); near(col(own, 'Energy efficiency, E_rev')[0], 100 * 0.977 / 1.7, 1e-6, 'typed E_rev'); assert.equal(col(own, 'Energy efficiency, E_tn')[0], null); assert.equal(val(own, 'Thermoneutral voltage E_tn').value, null);
 });
 test('D10 one electrolyzer curve has one sign', async () => {
   await assert.rejects(cell({}, [-0.05, 0.1, -0.2, 0.4, 0.8, 1]), /both signs.*lines 2, 4/);
@@ -98,7 +128,7 @@ test('D6 typed numbers stay numbers in the CSV', () => {
 });
 
 test('D7 a coulombic efficiency above 100 % is flagged everywhere', async () => {
-  for (const [T, bad] of [[95, true], [100, false]]) { const t = [], V = [], I = []; let a = 0; for (let c = 0; c < 3; c++) for (const [s, d] of [[1, T], [-1, 100]]) { for (let k = 0; k <= 100; k++) { t.push(+(a + d * k / 100).toFixed(6)); V.push(s > 0 ? k / 100 : 1 - k / 100); I.push(10 * s); } a += d; }
+  for (const [T, bad] of [[95, true], [99.6, true], [100, false], [101, false]]) { const t = [], V = [], I = []; let a = 0; for (let c = 0; c < 3; c++) for (const [s, d] of [[1, T], [-1, 100]]) { for (let k = 0; k <= 100; k++) { t.push(+(a + d * k / 100).toFixed(6)); V.push(s > 0 ? k / 100 : 1 - k / 100); I.push(10 * s); } a += d; }
     const p = newProject(); await add(p, 'gcd', 'gcd', 'c.csv', csv('time (s),V (V),I (mA)', t, V, I)); for (const id of ['gcd-rate', 'gcd-cycling']) { const r = await run(p, id, { type: 'cap', setup: '2E', per: 'none' }); near(col(r, 'Coulombic efficiency')[0], 1e4 / T, 1e-6, id); assert.equal(warned(r, /efficiency above 100 %/), bad, id); } }
 });
 
@@ -117,7 +147,7 @@ function simulate(v, k0, D = 1e-5) {
 test('D8 the bias of the quasi-reversible model is stated', async () => {
   const go = async (rates, k0, form) => { const p = newProject(); for (const r of rates) await add(p, 'cv', 'cv', `${r}.csv`, simulate(r / 1e3, k0), { rate: String(r) }); return run(p, 'cv-kinetics', { system: 'solution', A: '1', C: '1', ...form }); };
   const r = await go([100, 200, 300, 400, 500], 3e-3, { model: 'quasi' }); near(val(r, 'D').value, 0.75e-5, 0.03, 'D, 25 % low'); assert.match(val(r, 'D').note, /lower bound/); assert.ok(warned(r, /D is a lower bound.*Fewer than 3 scan rates/));
-  const wide = await go([5, 20, 100, 600], 3e-3, { model: 'quasi' }); assert.ok(warned(wide, /Most likely cause: uncompensated resistance/)); assert.ok(warned(wide, /does not prove an uncompensated resistance/));
+  const wide = await go([5, 20, 100, 600], 3e-3, { model: 'quasi' }); assert.ok(!warned(wide, /most likely/i)); assert.ok(warned(wide, /k⁰ falls by 37 %.*do not show the cause.*in no order.*interpolation.*uncompensated resistance \(no R_u was entered.*film.*bandwidth/)); assert.equal(val(wide, 'Model').note, 'chosen by you');
   assert.ok(!warned(await go([100, 200, 300, 400, 500], 3e-3, { model: 'quasi', D: '1e-5' }), /lower bound/));
   const rev = await go([10, 50, 200], 10, { model: 'rev' }); near(val(rev, 'D').value, 1e-5, 0.01, 'reversible D'); assert.ok(!warned(rev, /lower bound/));
 });
@@ -136,4 +166,9 @@ test('two CV files of the same name and rate keep their own lines', async () => 
 test('results of the corrected calculations made by an older version are out of date', async () => {
   const p = newProject(); await add(p, 'gcd', 'gcd', 'c.csv', capacitor({ N: 20 })); const w = workflow('gcd-rate'); p.forms[formKey(w)] = { type: 'cap', setup: '2E', per: 'none' };
   const q = prepareRun(p, w), r = await storeResult(p, w, q, await execute(w, structuredClone(q.job))); assert.equal(isStale(p, w, r), false); r.inputs.version = 1; assert.equal(isStale(p, w, r), true); r.kept = true; assert.equal(isStale(p, w, r), true);
+});
+
+test('results saved by rc.4 stay as they were and are out of date', async () => {
+  const text = readFileSync(new URL('../../fixtures/synthetic/project/saved_by_rc4.kpa.json', import.meta.url), 'utf8'), { project: p } = await openProject(text), old = JSON.parse(text).results; assert.equal(p.results.length, 3);
+  p.results.forEach((r, i) => { assert.equal(isStale(p, workflow(r.workflow), r), true, r.workflow); assert.deepEqual(r.tables, old[i].tables); assert.equal(r.digest, old[i].digest); }); near(col(p.results[0], 'ESR')[0], 1.4, 1e-6, 'the old value is still shown');
 });

@@ -65,11 +65,11 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 **Found in the Library tools** (app guards against each; fix upstream, `app/lib/` is unchanged):
 - MEMBRANE-01 `membraneResistance(…, {method: 'arc'})` on a full arc without a low-frequency line returns R_s with `flagged: false` (test "an answer to another question", 5 Ω instead of 105 Ω).
 - MEMBRANE-01 `Memb.fromTable` reads the columns `Zreal_kohm` (as in import fixture B) and `Re(Z)/Ohm.cm2` as plain ohm.
-- CV `dunn` with a `selection` confirms a split whose R² is below `r2thr`; the quasi-reversible model does not report `rs.lowerBound`, and blames a falling k⁰ on resistance although its ψ(ΔE_p) is up to 30 % too low near 212 mV (Nicholson: ψ = 0.10 at 212 mV).
-- GCD `cycleMetrics` and `pseudoOCV` lose the charge of the interval in which the current switches (test D3); `selfDischargeSet` uses n = 1 when none is given.
+- CV `dunn` with a `selection` confirms a split whose R² is below `r2thr`; the quasi-reversible model does not report `rs.lowerBound`, and names resistance as the "most likely cause" of a falling k⁰ although its ψ(ΔE_p) is up to 30 % too low near 212 mV (Nicholson: ψ = 0.10 at 212 mV).
+- GCD `cycleMetrics` and `pseudoOCV` lose the charge of the interval in which the current switches and report one number although the switch time is not in the file (tests D3; the app gives limits); `selfDischargeSet` uses n = 1 when none is given.
 - GCD `cycleMetrics` reads an IR drop smaller than half the voltage step between two samples as zero, without a word (ESR 0, C a few percent low).
-- ECHEM-BASIC `ErevT` has no upper temperature limit and returns the 25 °C value without a word when E_tn is unknown; `cell` drops the sign of the current.
-- PIEZO-01 `shape` averages up to 21 points at the peak, set by the window length (test D4: −27 %).
+- ECHEM-BASIC `ErevT` has no temperature limits (it answers at 800 °C and −20 °C), E_tn is not corrected and not said to be the 25 °C value, no phase is stated, and it returns the 25 °C value without a word when E_tn is unknown; `cell` drops the sign of the current.
+- PIEZO-01 `shape` averages up to 21 points at the peak, set by the window length (test D4: −27 %). `modelPeak` is the peak for a sudden load change, without the duration and delay that the fitted curve has, and is not labelled so. `detectEvents` finds 0.12 to 0.15 s for a load change of 0.05 s (10 and 20 ms sampling), which raises that peak by 3 to 5 %.
 
 ### F — Circuit fit
 | ID | Task | Size | Needs | Done when | Status |
@@ -118,6 +118,7 @@ All four need an independent review of the change.
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
 | T1 | D1–D10: Dunn limit, electrode basis, charge at a switch, sharp peaks, temperature range, CSV numbers, CE, quasi-reversible bias, n for the flux, mixed signs | L | S1–S6 | Reported inputs give the expected value, a warning or a refusal | **built**, needs an independent review |
+| T3 | Second review of T1: limits for unknown switch times, one definition per peak, phase and range of E_rev and E_tn, every CE above 100 %, no ranked cause of a falling k⁰ | L | T1 | Each reported input gives limits that hold the true value, a stated definition or a refusal | **built**, needs an independent review |
 | T2 | Convergence study of the 2D and 3D voltage at the edge of the press | M | S6 | Absolute voltages stop changing with the mesh | **open**; until then the app calls them exploratory |
 
 **For the owner to decide** (the app only says what it does now):
