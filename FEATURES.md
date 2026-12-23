@@ -69,7 +69,7 @@ Every curve and record of a simulation is marked "simulated, not measured".
 | voltage split by mechanism, scoring of simulation against measurement (in Thuan's original page) | Parts of the voltage; Measurement against model | integrated through KPA-PZSIM-02 below |
 
 ## KPA-PZSIM-02 (`app/lib/kpa_pzsim_analysis.mjs`): studies of a simulation
-New and **not independently reviewed**. It only reads the engine's results; the engine is unchanged. Evidence: [qualification in the Library](https://github.com/khoabui0311-dev/Library/blob/fcad8eab3256678be53954329910444ef457023b/research/pzsim-qualification/README.md). This one file has its own Library commit (`pins` in `library.lock.json`), so results of the other techniques stay valid.
+New and **not independently reviewed**. It only reads the engine's results; the engine is unchanged. Evidence: [qualification in the Library](https://github.com/khoabui0311-dev/Library/blob/6b7188a4bdc7107299156e25a2b9d6ea0acf854d/research/pzsim-qualification/README.md). This one file has its own Library commit (`pins` in `library.lock.json`), so results of the other techniques stay valid.
 
 | Library function | In the app | State |
 |---|---|---|
@@ -77,7 +77,7 @@ New and **not independently reviewed**. It only reads the engine's results; the 
 | `MECHANISMS`, `mechanismsOf`, `without`, `splitResult` | Parts of the voltage: the same cell without the ticked mechanisms, always with the remainder | integrated; a difference is not a share |
 | `TERMS`, `electrodePath`, `pathTerms`, `meanTerms` | Parts of the voltage: terms along a path that the user chooses | integrated with thin double layers; with resolved ones **blocked**: the electrode terms are not defined there |
 | `WEIGHTS`, `GAPS`, `ALIGN`, `score`, `interpolate`, `compareOriginal` | Measurement against model: the user chooses window, weights, zero, factor and, for weights by time, what a stretch without points counts; none has a default. The weights are shown | integrated |
-| `unresolvedVoltage` | Every calculation with a voltage: warning, mark on the result, in CSV, record and figure, no scores, no reading of a mesh study and no fit, where the capacitance of an electrode follows the pressure and liquid leaves through it | integrated; the solver itself is unchanged, so this voltage stays **not resolved** |
+| `unresolvedVoltage` | Every calculation with a voltage: warning, mark on the result, in CSV, record and figure, no scores, no reading of a mesh study and no fit, where liquid leaves through an electrode whose capacitance, or potential behind a leak, follows the pressure | integrated; the solver itself is unchanged, so this voltage stays **not resolved** |
 | `feedback` | Size of the push of the electric field on the liquid, which the model leaves out | integrated; no limit and no correction |
 | `conservation`, `drainageLayer` | Balances and warnings with each study | integrated |
 | `CONVERGENCE`, `refinement`, `cost`, `mechanicsSteps`, `mechanicsResponse` | Mesh and time steps: at least three levels; "steady" needs four; never "converged" | integrated |

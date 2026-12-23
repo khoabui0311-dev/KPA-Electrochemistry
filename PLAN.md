@@ -114,9 +114,10 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | Q4 | Resolved double layers in 3D | L | Q3 | Physics and boundary conditions established | **blocked**, reasons in FEATURES.md |
 | Q5 | Absolute 2D/3D voltages | L | Q3 | Independent convergence and real recordings | open |
 | Q6 | Findings F1 to F4 of the independent review of #35 | M | Q1–Q3 | Unresolved voltages marked everywhere; one-way coupling said; gaps chosen by the user | **built** |
+| Q8 | The same mark for a potential that follows the pressure (`s_p`) at an open electrode | S | Q6 | Confirmed against the reference; closed electrodes stay unmarked | **built** |
 | Q7 | Correct the solver at an open electrode that follows the pressure (`k_C`, `s_p`); decide on the electric push on the liquid | L | Q6 | Owner of the model decides | open |
 
-Q1 to Q3 and Q6 need an independent review.
+Q1 to Q3, Q6 and Q8 need an independent review.
 
 ### R — Findings of the independent EIS review (comments on #24)
 | ID | Task | Size | Needs | Done when | Status |
