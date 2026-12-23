@@ -6,8 +6,9 @@ const UNIT_TEXT = { ohm: 'Ω', mohm: 'mΩ', kohm: 'kΩ', Mohm: 'MΩ' };
 const fmt = v => (v === null ? '' : String(+v.toPrecision(7)));
 const PREVIEW = 200;
 
-export function importDialog({ name, text, settings = null, batch = 0, editing = false }) {
-  let s = structuredClone(settings || suggest(text)), same = false, r;
+/* sheet, notes: the worksheet the text comes from, and what to know about it. -> {settings, same}, {stop: true} or null */
+export function importDialog({ name, text, settings = null, batch = 0, editing = false, sheet, notes = [] }) {
+  let s = structuredClone(settings || suggest(text, sheet)), same = false, r;
   return new Promise(resolve => {
     const body = h('div'), dlg = h('dialog', { class: 'import', 'aria-label': `Import ${name}` }, body);
     const close = v => { dlg.remove(); resolve(v); };
@@ -24,7 +25,7 @@ export function importDialog({ name, text, settings = null, batch = 0, editing =
       const t = r.table, bad = f => r.problems.some(p => p.field === f);
       const cols = (t ? t.header : []).map((c, i) => [i, `${i + 1}: ${c || '(no name)'}`]);
       const col = role => v => { s[role].col = v === '' ? null : +v; if (role !== 'cycle' && s[role].col !== null) Object.assign(s[role], fresh(role, s[role].col)); };
-      const relayout = () => { const keep = s.headerLine; s = suggestColumns(text, { delimiter: s.delimiter, headerLine: keep }); };
+      const relayout = () => { const keep = s.headerLine; s = suggestColumns(text, { delimiter: s.delimiter, headerLine: keep, sheet: s.sheet }); };
       const zUnits = Object.keys(Z_UNITS).map(u => [u, UNIT_TEXT[u]]);
       const scroll = body.querySelector('.preview')?.scrollTop || 0;
       fill(body,
@@ -32,8 +33,8 @@ export function importDialog({ name, text, settings = null, batch = 0, editing =
         t && h('p', { class: 'meta' }, [t.meta.format, t.meta.technique, t.meta.started && `started ${t.meta.started}`, `${t.lines} lines`].filter(Boolean).join(' · ')),
         t && t.preamble.length > 0 && h('details', {}, h('summary', {}, `File header (${t.preamble.length} lines)`), h('pre', {}, t.preamble.join('\n'))),
         h('div', { class: 'fields' },
-          select('im-delim', 'Separator', s.delimiter, Object.entries(DELIMITERS), v => { if (v) { s.delimiter = v; if (s.headerLine === null) s.headerLine = 1; relayout(); } }),
-          h('label', { class: bad('headerLine') ? 'bad' : '' }, 'Column names on line', h('input', { id: 'im-header', type: 'number', min: 0, value: s.headerLine ?? '', onchange: e => set(() => { s.headerLine = e.target.value === '' ? null : Math.trunc(+e.target.value); try { relayout(); } catch { /* review() reports it */ } }) })),
+          s.sheet === undefined && select('im-delim', 'Separator', s.delimiter, Object.entries(DELIMITERS), v => { if (v) { s.delimiter = v; if (s.headerLine === null) s.headerLine = 1; relayout(); } }),
+          h('label', { class: bad('headerLine') ? 'bad' : '' }, s.sheet === undefined ? 'Column names on line' : 'Column names in row', h('input', { id: 'im-header', type: 'number', min: 0, value: s.headerLine ?? '', onchange: e => set(() => { s.headerLine = e.target.value === '' ? null : Math.trunc(+e.target.value); try { relayout(); } catch { /* review() reports it */ } }) })),
           select('im-decimal', 'Decimal separator', s.decimal, [['.', 'point (1.5)'], [',', 'comma (1,5)']], v => { s.decimal = v || null; }, bad('decimal'))),
         h('div', { class: 'fields' },
           select('im-f', 'Frequency', s.f.col, cols, col('f'), bad('f') && s.f.col === null),
@@ -49,18 +50,19 @@ export function importDialog({ name, text, settings = null, batch = 0, editing =
         h('div', { class: 'messages', id: 'im-messages' },
           r.problems.map(p => h('p', { class: 'msg error' }, p.text)),
           r.confirms.map(c => h('div', { class: 'msg warn' }, c.text, ' ', tick(`im-ack-${c.id}`, 'Yes, use my choice', c.done, v => { s.acknowledged = v ? [...s.acknowledged, c.id] : s.acknowledged.filter(x => x !== c.id); }))),
-          r.warnings.map(w => h('p', { class: 'msg warn' }, w))),
+          [...notes, ...r.warnings].map(w => h('p', { class: 'msg warn' }, w))),
         t && preview(t),
         h('div', { class: 'buttons' },
           h('span', { id: 'im-count', class: 'grow' }, r.problems.length ? '' : `${r.spectra.length} spectr${r.spectra.length === 1 ? 'um' : 'a'}: ${r.nOk} rows used, ${r.nBad} not usable${r.nBlank ? `, ${r.nBlank} blank` : ''}`),
           batch > 0 && !editing && tick('im-same', `Use these settings for the next ${batch} file${batch > 1 ? 's' : ''} with the same columns`, same, v => { same = v; }),
+          batch > 0 && !editing && h('button', { type: 'button', id: 'im-stop', onclick: () => close({ stop: true }) }, 'Cancel all remaining'),
           h('button', { type: 'button', id: 'im-cancel', onclick: () => close(null) }, 'Cancel'),
           h('button', { type: 'button', id: 'im-ok', class: 'primary', disabled: !r.ready, onclick: () => { r = review(text, s); if (r.ready) close({ settings: s, same }); else redraw(); } }, editing ? 'Apply' : 'Import')));
       const p = body.querySelector('.preview'); if (p) p.scrollTop = scroll;
     }
     // the unit and sign written in the file for a newly chosen column
     function fresh(role, c) {
-      const probe = suggestColumns(text, { delimiter: s.delimiter, headerLine: s.headerLine, only: { [role]: c } });
+      const probe = suggestColumns(text, { delimiter: s.delimiter, headerLine: s.headerLine, sheet: s.sheet, only: { [role]: c } });
       return role === 'im' ? { unit: probe.im.unit, sign: probe.im.sign } : { unit: probe[role].unit };
     }
     function preview(t) {

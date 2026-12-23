@@ -4,6 +4,7 @@ import { decodeBytes, readTable, review, spectrumLabel } from './importer.mjs';
 import { newAnalysis } from './analysis.mjs';
 import { newFit } from './fit.mjs';
 import { newTemp, pruneSeries } from './series.mjs';
+import { openSource } from './io/sources.mjs';
 
 export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [], series: [], doubts: {}, datasets: [], forms: {}, results: [] });
 
@@ -12,22 +13,23 @@ export async function sha256(bytes) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 const readImport = (file, settings) => {
-  const r = review(decodeBytes(file.name, file.bytes), settings);
+  const r = review(decodeBytes(file.name, file.bytes, settings.sheet), settings);
   if (!r.ready) throw new Error([...r.problems, ...r.confirms.filter(c => !c.done)].map(x => x.text).join(' '));
   return r;
 };
-export const stem = name => name.replace(/\.(mpt|csv|txt|tsv|dat)$/i, '');
-const autoName = (file, sp, many) => (many ? `${stem(file.name)} (${spectrumLabel(sp)})` : stem(file.name));
+export const stem = name => name.replace(/\.(mpt|csv|txt|tsv|dat|xlsx|xlsm)$/i, '');
+const autoName = (file, sp, many, sheet) => { const base = sheet === undefined ? stem(file.name) : `${stem(file.name)} › ${sheet}`; return many ? `${base} (${spectrumLabel(sp)})` : base; };
 
 /* the original cells of an import, read again from the original bytes: {header, cells: Map line -> cells} */
 export function originalCells(p, importId) {
   const imp = p.imports.find(i => i.id === importId), file = p.files.find(f => f.id === imp.fileId);
-  const t = readTable(decodeBytes(file.name, file.bytes), imp.settings);
+  const t = readTable(decodeBytes(file.name, file.bytes, imp.settings.sheet), imp.settings);
   return { header: t.header, cells: new Map(t.records.map(r => [r.line, r.cells])) };
 }
 
 /* Add a file read with `settings`. source: 'file' | 'paste' | 'demo'. Returns the new spectra. */
 export async function addImport(p, { name, bytes, source, settings }) {
+  await openSource(name, bytes);
   const hash = await sha256(bytes);
   let file = p.files.find(f => f.sha256 === hash && f.name === name);
   const r = readImport(file || { name, bytes }, settings);
@@ -41,7 +43,7 @@ function makeSpectrum(p, file, imp, sp, many) {
   const used = p.spectra.map(x => x.slot);
   let slot = 0;
   while (used.includes(slot)) slot++;                        // a colour stays with its spectrum
-  const out = { id: id(p, 'S'), importId: imp.id, name: autoName(file, sp, many), renamed: false, cycle: sp.cycle, sweep: sp.sweep, rows: sp.rows, warnings: sp.warnings, visible: true, slot, analysis: newAnalysis(), result: null, fit: newFit(), fitResult: null, fitSigma: null, group: '', temp: newTemp() };
+  const out = { id: id(p, 'S'), importId: imp.id, name: autoName(file, sp, many, imp.settings.sheet), renamed: false, cycle: sp.cycle, sweep: sp.sweep, rows: sp.rows, warnings: sp.warnings, visible: true, slot, analysis: newAnalysis(), result: null, fit: newFit(), fitResult: null, fitSigma: null, group: '', temp: newTemp() };
   p.spectra.push(out);
   return out;
 }
@@ -61,7 +63,7 @@ export function applyRemap(p, { imp, file, r, pairs, removed }, settings) {
   p.spectra = p.spectra.filter(s => s.importId !== imp.id || pairs.some(x => x.old === s));
   const list = [];
   for (const { old, next } of pairs) {
-    if (old) list.push(Object.assign(old, { cycle: next.cycle, sweep: next.sweep, rows: next.rows, warnings: next.warnings }, old.renamed ? {} : { name: autoName(file, next, many) }));
+    if (old) list.push(Object.assign(old, { cycle: next.cycle, sweep: next.sweep, rows: next.rows, warnings: next.warnings }, old.renamed ? {} : { name: autoName(file, next, many, imp.settings.sheet) }));
     else list.push(makeSpectrum(p, file, imp, next, many));
   }
   const rest = p.spectra.filter(s => s.importId !== imp.id);

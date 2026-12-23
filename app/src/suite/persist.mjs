@@ -13,7 +13,7 @@ export async function openSuite(d, files, notes, check) {
   const datasets = (d.datasets || []).map(x => {
     const file = files.find(f => f.id === x.fileId), K = KINDS[x.kind];
     check(file && K && isText(x.name) && Number.isInteger(x.slot) && x.slot >= 0 && obj(x.mapping) && x.mapping.kind === x.kind && obj(x.mapping.cols) && Array.isArray(x.mapping.ack) && obj(x.meta) && obj(x.techs) && Array.isArray(x.exclude) && x.exclude.every(Number.isInteger), 'a dataset is incomplete');
-    let r = null; try { r = readColumns(textOf(file), x.mapping); } catch { /* reported below */ }
+    let r = null; try { r = readColumns(textOf(file, x.mapping.sheet), x.mapping); } catch { /* reported below */ }
     check(r?.ready, `the mapping of "${x.name}" cannot be applied to its file`);
     return x;
   });

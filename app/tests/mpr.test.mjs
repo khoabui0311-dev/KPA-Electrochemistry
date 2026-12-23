@@ -4,9 +4,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUALIFIED, checkParsed, mprText, comparePair, tableText, pairReport } from '../src/mpr.mjs';
 import { suggest, review } from '../src/importer.mjs';
+import { LIBRARY_COMMIT } from '../src/version.mjs';
 
 const H = ['mode', 'freq/Hz', 'Re(Z)/Ohm', '-Im(Z)/Ohm', 'cycle number'], f4 = Math.fround;
 const table = () => ({ header: [...H], rows: [[1, f4(1e5), f4(10.123456), f4(2.5), 1], [1, f4(1e4), f4(20.2), f4(-1.25), 1], [1, f4(1e5), f4(11.1), f4(3.3), 2]], meta: { note: '' } });
+// a complete entry; the checksums are made up
+const ENTRY = { data: 3, kind: 'eis', library: LIBRARY_COMMIT, columns: H, pairs: ['a', 'b', 'c'].map(c => ({ mpr: c.repeat(64), mpt: c.repeat(64) })), owner: 'A', checkedBy: 'B', date: '2026-01-01' };
 const mods = [{ name: 'VMP Set', ver: 10 }, { name: 'VMP data', ver: 3, date: '01/02/24' }];
 const reader = (p, m = mods) => ({ parse: () => p, modules: () => m });
 const mpt = (rows, head = 'freq/Hz\tRe(Z)/Ohm\t-Im(Z)/Ohm\tcycle number\t') => `EC-Lab ASCII FILE\nNb header lines : 4\n\n${head}\n${rows.map(r => r.map(v => v.toExponential(7)).join('\t')).join('\n')}\n`;
@@ -22,7 +25,7 @@ test('unknown columns, several data modules, incomplete and non-impedance files 
   assert.throws(bad(() => {}, [{ ...mods[1], ver: 11 }]), /data version 11/); assert.throws(() => mprText('a.mpr', new TextEncoder().encode('BIO-LOGIC MODULAR FILE')), /no data module/);
 });
 test('a qualified version would go through the normal import with every digit, the sign and the cycles', () => {
-  const t = mprText('a.mpr', null, { reader: reader(table()), qualified: [{ data: 3 }] }), r = review(t, suggest(t)); assert.equal(t, tableText(table()));
+  const t = mprText('a.mpr', null, { reader: reader(table()), qualified: [ENTRY] }), r = review(t, suggest(t)); assert.equal(t, tableText(table()));
   assert.ok(r.ready); assert.deepEqual(r.rows.map(x => [x.f, x.re, x.im, x.cycle]), table().rows.map(x => [x[1], x[2], -x[3], x[4]])); assert.equal(r.spectra.length, 2);
 });
 test('comparison: equal files agree; every kind of difference is found', () => {

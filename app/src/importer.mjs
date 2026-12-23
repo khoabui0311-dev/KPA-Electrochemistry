@@ -9,6 +9,8 @@
 import { decodeText, Instr, Mpr } from '../lib/kpa_instrument_io.mjs';
 import { Memb } from '../lib/kpa_membrane.mjs';
 import { mprText } from './mpr.mjs';
+import { sheetNumber, sheetChecks, bare, bareText, textNumbers, SHEET_REASONS } from './io/cells.mjs';
+import { isWorkbook, sheetText } from './io/sources.mjs';
 
 export const IMPORTER_VERSION = 1;
 export const MAX_BYTES = 50e6;
@@ -21,14 +23,15 @@ export const REASONS = {
   nonfinite_frequency: 'frequency is not finite', nonfinite_real: 'Re(Z) is not finite', nonfinite_imaginary: 'Im(Z) is not finite',
   nonpositive_frequency: 'frequency ≤ 0', invalid_numeric_token: 'not a number', invalid_cycle: 'no valid cycle number',
   missing_value: 'an empty cell', nonfinite_value: 'not a finite number',
-  ambiguous_numeric_locale: 'decimal separator not chosen', area_normalized_not_ohm: 'area-normalised, not ohm',
+  ambiguous_numeric_locale: 'decimal separator not chosen', area_normalized_not_ohm: 'area-normalised, not ohm', ...SHEET_REASONS,
 };
 
 /* ---------- bytes to text ---------- */
-export function decodeBytes(name, bytes) {
+/* sheet: the name of the worksheet, for a workbook that openSource() (io/sources.mjs) has unpacked */
+export function decodeBytes(name, bytes, sheet) {
   if (bytes.length > MAX_BYTES) throw new Error(`${name} is larger than ${MAX_BYTES / 1e6} MB`);
   if (/\.mpr$/i.test(name) || Mpr.isMpr(bytes)) return mprText(name, bytes);                      // refuses until a version is qualified
-  if ((bytes[0] === 0x50 && bytes[1] === 0x4b) || (bytes[0] === 0xd0 && bytes[1] === 0xcf)) throw new Error(`${name}: Excel workbooks are not supported yet. Save the sheet as CSV, or copy the cells and use Paste.`);
+  if (isWorkbook(bytes)) return sheetText(name, bytes, sheet);
   const bom16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null;
   const text = (bom16 ? new TextDecoder(bom16, { fatal: true }).decode(bytes) : decodeText(bytes)).replace(/^\uFEFF/, '');
   if (text.includes('\0')) throw new Error(`${name} is not a text file`);
@@ -109,6 +112,9 @@ export function toNumber(cell, decimal) {
   if (Number.isFinite(v)) return { v };
   return { bad: /^[+-]?(\d+[.,]?\d*|[.,]\d+)e[+-]?\d+$/i.test(t) ? 'nonfinite' : 'token' };
 }
+/* a cell with the settings of its table: the cells of a worksheet carry marks (io/cells.mjs), those of a text file do not */
+export const numberOf = (cell, s) => (s.sheet === undefined ? toNumber(cell, s.decimal) : sheetNumber(cell, t => toNumber(t, s.decimal)));
+export const badReason = (bad, nonfinite) => (bad === 'nonfinite' ? nonfinite : Object.hasOwn(SHEET_REASONS, bad) ? bad : 'invalid_numeric_token');
 export const looksNumeric = c => Number.isFinite(Instr.num(c)) && !/\d\s+\d/.test(String(c).trim());
 const THOUSANDS = /^[+-]?[1-9]\d{0,2}(\.\d{3})+$/;                          // 1.234 with ";" between cells may be 1234
 export function detectDecimal(cells, delimiter) {
@@ -129,8 +135,8 @@ export function detectDecimal(cells, delimiter) {
 }
 
 /* ---------- first guess of the settings ---------- */
-export function suggest(text) {
-  const lines = linesOf(text), mpt = isMpt(lines);
+export function suggest(text, sheet) {
+  const lines = linesOf(sheet === undefined ? text : bareText(text)), mpt = isMpt(lines), delimiters = sheet === undefined ? Object.keys(DELIMITERS) : ['\t'];
   let delimiter = '\t', headerLine = null;
   if (mpt) {
     const n = declaredHeader(lines);
@@ -138,7 +144,7 @@ export function suggest(text) {
     if (n > 0 && n < lines.length && new Set(readRecord(lines, n - 1, '\t').cells.map(roleOf)).size > 1) headerLine = n;
   } else {
     let best = null;
-    for (let i = 0; i < Math.min(lines.length, 300); i++) for (const d of Object.keys(DELIMITERS)) {
+    for (let i = 0; i < Math.min(lines.length, 300); i++) for (const d of delimiters) {
       const { cells } = readRecord(lines, i, d);
       if (cells.length < 2 || cells.filter(looksNumeric).length > cells.length / 3) continue;
       const roles = cells.map(roleOf), score = ['f', 're', 'im', 'cycle'].filter(r => roles.includes(r)).length;
@@ -146,7 +152,7 @@ export function suggest(text) {
     }
     if (!best) {
       // no known column names: the separator that gives the most numeric rows; the header is the text line above them
-      for (const d of Object.keys(DELIMITERS)) {
+      for (const d of delimiters) {
         const num = lines.slice(0, 300).map((_, i) => readRecord(lines, i, d).cells).map(c => (c.length >= 2 && c.filter(looksNumeric).length >= 2 ? c.length : 0));
         const score = num.filter(Boolean).length, first = num.findIndex(Boolean);
         if (score && (!best || score > best.score)) best = { score, i: first - 1, d };
@@ -155,13 +161,13 @@ export function suggest(text) {
     }
     if (best) { delimiter = best.d; headerLine = best.i + 1; }
   }
-  return suggestColumns(text, { delimiter, headerLine });
+  return suggestColumns(text, { delimiter, headerLine, sheet });
 }
 /* guess columns, units, sign and decimal separator for a given separator and header line (0 = no header line);
    `only` {role: column} names the column of a role instead of guessing it */
-export function suggestColumns(text, { delimiter, headerLine, only = {} }) {
+export function suggestColumns(text, { delimiter, headerLine, sheet, only = {} }) {
   const s = { version: IMPORTER_VERSION, delimiter, headerLine, decimal: null, f: { col: null, unit: null }, re: { col: null, unit: null },
-    im: { col: null, unit: null, sign: null }, cycle: { col: null }, nyquistOnly: false, splitRestarts: false, acknowledged: [] };
+    im: { col: null, unit: null, sign: null }, cycle: { col: null }, nyquistOnly: false, splitRestarts: false, acknowledged: [], ...(sheet === undefined ? {} : { sheet }) };
   if (headerLine === null) return s;
   const t = readTable(text, s);
   for (const role of ['f', 're', 'im', 'cycle']) {
@@ -171,9 +177,11 @@ export function suggestColumns(text, { delimiter, headerLine, only = {} }) {
   }
   for (const role of ['f', 're', 'im']) s[role].unit = fileUnit(t, role, s[role].col).unit;
   s.im.sign = fileSign(t, s.im.col);
-  s.decimal = detectDecimal(numericCells(t, s), delimiter).decimal;
+  s.decimal = decimalOf(numericCells(t, s), s).decimal;
   return s;
 }
+/* in a worksheet only numbers typed as text have a decimal separator */
+export const decimalOf = (cells, s) => detectDecimal(s.sheet === undefined ? cells : textNumbers(cells), s.delimiter);
 const numericCells = (t, s) => {
   const cols = ['f', 're', 'im'].map(r => s[r].col).filter(c => c !== null);
   return t.records.flatMap(r => (cols.length ? cols.map(c => r.cells[c] ?? '') : r.cells));
@@ -190,13 +198,13 @@ function fileSign(t, col) {
 }
 
 /* ---------- the table: header, preamble and every following record ---------- */
-export function readTable(text, { delimiter, headerLine }) {
+export function readTable(text, { delimiter, headerLine, sheet }) {
   const lines = linesOf(text), records = [], notes = [];
   if (!(headerLine >= 0 && headerLine <= lines.length)) throw new Error(`header line ${headerLine} is outside the file (${lines.length} lines)`);
   let i = headerLine, header = null, units = null;
   if (headerLine > 0) {
     const h = readRecord(lines, headerLine - 1, delimiter);
-    header = h.cells; i = h.next;
+    header = sheet === undefined ? h.cells : h.cells.map(bare); i = h.next;
     while (header.length > 1 && header[header.length - 1] === '') header.pop();   // EC-Lab ends its header with a tab
   }
   while (i < lines.length) {
@@ -211,14 +219,16 @@ export function readTable(text, { delimiter, headerLine }) {
     const n = +(Object.entries(count).sort((a, b) => b[1] - a[1])[0] || [0])[0];
     header = Array.from({ length: n }, (_, k) => `Column ${k + 1}`);
   }
-  const r0 = records[0];
-  if (r0 && r0.cells.some(Boolean) && !r0.cells.some(looksNumeric) && r0.cells.some(c => unitOf('f', c) || unitOf('re', c))) { units = r0.cells; r0.units = true; }
+  // a worksheet has no short or long rows: cells are found by their column, also beside the table
+  if (sheet !== undefined) { const n = records.reduce((m, r) => Math.max(m, r.cells.length), header.length); for (const l of [header, ...records.map(r => r.cells)]) while (l.length < n) l.push(''); }
+  const r0 = records[0], look = sheet === undefined ? looksNumeric : c => looksNumeric(bare(c));
+  if (r0 && r0.cells.some(Boolean) && !r0.cells.some(look) && r0.cells.some(c => unitOf('f', c) || unitOf('re', c))) { units = r0.cells; r0.units = true; }
   for (const r of records) while (r.cells.length > header.length && r.cells[r.cells.length - 1] === '') r.cells.pop();
   const preamble = lines.slice(0, Math.max(0, headerLine - 1)), mpt = isMpt(lines);
   const started = (preamble.join('\n').match(/Acquisition started on\s*:\s*(.+)/i) || [])[1];
   const technique = mpt ? (Instr.parse(text) || { meta: {} }).meta.technique : '';
   return { header, units, records, preamble, notes, lines: lines.length, roles: headerLine > 0 ? header.map(roleOf) : header.map(() => null),
-    meta: { format: mpt ? 'BioLogic EC-Lab text (.mpt)' : 'delimited text', technique: technique || null, started: started ? started.trim() : null } };
+    meta: { format: sheet !== undefined ? `Excel sheet "${sheet}"` : mpt ? 'BioLogic EC-Lab text (.mpt)' : 'delimited text', technique: technique || null, started: started ? started.trim() : null } };
 }
 
 /* ---------- apply the settings: a status for every record, and what still needs an answer ---------- */
@@ -258,9 +268,11 @@ export function review(text, s) {
   }
   const used = ['f', 're', 'im', 'cycle'].filter(r => !(r === 'f' && s.nyquistOnly)).map(r => s[r].col).filter(c => c !== null);
   if (new Set(used).size < used.length) need('columns', 'The same column is used twice.');
-  if (s.decimal !== '.' && s.decimal !== ',') need('decimal', `${detectDecimal(numericCells(t, s), s.delimiter).why || ''} Choose the decimal separator.`.trim());
+  if (s.decimal !== '.' && s.decimal !== ',') need('decimal', `${decimalOf(numericCells(t, s), s).why || ''} Choose the decimal separator.`.trim());
   const nCyc = t.roles.filter(r => r === 'cycle').length;
   if (nCyc > 1 && s.cycle.col === null) out.warnings.push(`${nCyc} columns look like a cycle number; none is used until you choose one.`);
+
+  if (s.sheet !== undefined) { const c = sheetChecks(t, used.filter(k => k < n)); out.confirms.push(...c.confirms); out.warnings.push(...c.warnings); }
 
   // rows
   const ready = !out.problems.length, pending = area ? 'area_normalized_not_ohm' : s.decimal ? null : 'ambiguous_numeric_locale';
@@ -268,7 +280,7 @@ export function review(text, s) {
     const row = { rowId: `L${r.line}`, line: r.line, endLine: r.endLine, status: 'ok', reason: null, f: null, re: null, im: null, cycle: null };
     out.rows.push(row);
     const set = (status, reason) => { row.status = status; row.reason = reason; };
-    if (!r.cells.some(Boolean)) { set('nondata', 'blank_record'); out.nBlank++; continue; }
+    if (!r.cells.some(Boolean) || (s.sheet !== undefined && used.length && used.every(k => !r.cells[k]))) { set('nondata', 'blank_record'); out.nBlank++; continue; }
     if (r.units) { set('nondata', 'units_row'); continue; }
     if (!ready) { set('pending', pending); continue; }
     const why = readRow(r.cells, n, s, row);
@@ -293,13 +305,13 @@ function readRow(cells, n, s, row) {
   if (cells.length < n) return 'missing_field';
   if (cells.length > n) return 'extra_field';
   // the cycle first: a row that cannot be used still belongs to its cycle
-  if (s.cycle.col !== null) { const c = toNumber(cells[s.cycle.col], s.decimal); if (c.bad) return 'invalid_cycle'; row.cycle = c.v; }
+  if (s.cycle.col !== null) { const c = numberOf(cells[s.cycle.col], s); if (c.bad) return 'invalid_cycle'; row.cycle = c.v; }
   for (const [role, name] of [['f', 'frequency'], ['re', 'real'], ['im', 'imaginary']]) {
     if (role === 'f' && s.nyquistOnly) continue;
     const cell = cells[s[role].col];
     if (cell === '') return `missing_${name}`;
-    const x = toNumber(cell, s.decimal);
-    if (x.bad) return x.bad === 'nonfinite' ? `nonfinite_${name}` : 'invalid_numeric_token';
+    const x = numberOf(cell, s);
+    if (x.bad) return badReason(x.bad, `nonfinite_${name}`);
     row[role] = x.v * (role === 'f' ? F_UNITS : Z_UNITS)[s[role].unit];
   }
   if (!s.nyquistOnly && !(row.f > 0)) return 'nonpositive_frequency';
