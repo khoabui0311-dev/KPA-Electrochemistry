@@ -41,6 +41,6 @@ test('every calculation of every technique runs on its example data in one proje
 });
 test('the feature table names every function that the five tools export', async () => {
   const doc = readFileSync(new URL('../../FEATURES.md', import.meta.url), 'utf8'), missing = [];
-  for (const lib of ['kpa_cv', 'kpa_gcd', 'kpa_echem_basic', 'kpa_piezo', 'kpa_pzsim']) { const part = doc.split(/^## /m).find(s => s.includes(`${lib}.mjs`)); assert.ok(part, lib); for (const k of Object.keys(await import(`../lib/${lib}.mjs`))) if (!new RegExp(`\\b${k}\\b`).test(part)) missing.push(`${lib}: ${k}`); }
+  for (const lib of ['kpa_cv', 'kpa_gcd', 'kpa_echem_basic', 'kpa_piezo', 'kpa_pzsim', 'kpa_pzsim_analysis']) { const part = doc.split(/^## /m).find(s => s.includes(`${lib}.mjs`)); assert.ok(part, lib); for (const k of Object.keys(await import(`../lib/${lib}.mjs`))) if (!new RegExp(`\\b${k}\\b`).test(part)) missing.push(`${lib}: ${k}`); }
   assert.deepEqual(missing, []);
 });

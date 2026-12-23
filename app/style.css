@@ -171,3 +171,4 @@ body.page { display: block; overflow: auto; } .page main { max-width: 760px; mar
 .scroll-x { overflow-x: auto; } .run { position: sticky; bottom: -8px; background: var(--surface); padding: 8px 0; align-items: center; }
 .meta-fields { max-width: 460px; } #datasets small.off { opacity: .6; } #data-table tr.dim td { opacity: .5; }
 #result-values th { text-align: left; } #result-values th:nth-last-child(4), #result-values th:nth-last-child(3) { text-align: right; } .field input::placeholder { font-size: 12px; }
+.map-card svg { display: block; width: 100%; height: auto; cursor: crosshair; } .map-card .readout { min-height: 2.6em; margin: 2px 0 0; }

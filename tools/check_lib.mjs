@@ -1,5 +1,6 @@
 // Check app/lib/ against library.lock.json: the git blob hash of every copy, then byte for byte against the Library commit
 // on GitHub (needs internet; used by CI). --offline: hashes only. --write: record the hashes of the present copies.
+// `pins`: files taken from a commit of their own.
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url), at = new URL('library.lock.json', root);
@@ -14,7 +15,7 @@ for (const f of lock.files) {
   if (process.argv.includes('--write')) { lock.blobs[f] = id; continue; }
   let same = id === lock.blobs[f];
   if (!process.argv.includes('--offline')) {
-    const r = await fetch(`https://raw.githubusercontent.com/${lock.repository}/${lock.commit}/${f}`);
+    const r = await fetch(`https://raw.githubusercontent.com/${lock.repository}/${lock.pins?.[f] || lock.commit}/${f}`);
     if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`);
     same &&= Buffer.from(await r.arrayBuffer()).equals(copy);
   }

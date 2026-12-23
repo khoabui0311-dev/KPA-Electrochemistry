@@ -60,12 +60,14 @@ export const shownFields = (wf, form) => wf.fields.filter(f => !f.show || f.show
 
 /* ---------- a run: inputs checked, data collected ---------- */
 export function selection(p, wf) { return wf.kinds ? datasetsFor(p, wf.tech).filter(d => d.techs[wf.tech] && wf.kinds.includes(d.kind)) : []; }
+/* the commit of the tools a workflow uses */
+export const libraryOf = wf => wf?.library || LIBRARY_COMMIT;
 /* the inputs a result depends on; also the staleness key */
 function inputsOf(p, wf, list, form) {
   const params = {}, linked = [];
   for (const f of shownFields(wf, form)) if (f.k) { params[f.k] = form[f.k]; if (f.type === 'dataset' && form[f.k]) { const d = p.datasets.find(x => x.id === form[f.k]); if (d) linked.push(d); } }
   const seen = [...list, ...linked.filter(d => !list.includes(d))];
-  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: LIBRARY_COMMIT, params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])) }));
+  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: libraryOf(wf), params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])) }));
 }
 export function prepareRun(p, wf) {
   const form = formOf(p, wf), errors = [], params = {}, list = selection(p, wf), extra = {};
@@ -99,7 +101,7 @@ export const sameInputs = (p, wf, inputs) => JSON.stringify(inputsOf(p, wf, sele
 export const digestOf = ({ digest, kept, label, ...r }) => sha256(new TextEncoder().encode(JSON.stringify(r)));
 /* the current result of a workflow follows the form; a kept one is a record of its own settings and only follows its data */
 export function isStale(p, wf, r) {
-  if (!wf || r.inputs.library !== LIBRARY_COMMIT || r.inputs.version !== (wf.version || 1)) return true;
+  if (!wf || r.inputs.library !== libraryOf(wf) || r.inputs.version !== (wf.version || 1)) return true;
   if (!r.kept) return !sameInputs(p, wf, r.inputs);
   return r.inputs.datasets.some(s => { const d = p.datasets.find(x => x.id === s.id); return !d || JSON.stringify(JSON.parse(JSON.stringify(signature(p, d, wf.meta || [])))) !== JSON.stringify(s); });
 }
@@ -124,7 +126,7 @@ export function thin(x, y, max = MAX) {
   return [...keep].sort((a, b) => a - b);
 }
 export class Result {
-  constructor() { this.values = []; this.tables = []; this.figures = []; this.warnings = []; this.methods = []; this.thinned = false; }
+  constructor() { this.values = []; this.tables = []; this.figures = []; this.warnings = []; this.methods = []; this.maps = []; this.thinned = false; }
   /* a value that cannot be given keeps its reason in `note` */
   value(name, value, unit = '', { se = null, note = '', of = '' } = {}) { this.values.push({ of, name, value: clean(value), unit, se: clean(se), note }); return this; }
   table(title, columns, rows, note = '') { this.tables.push({ title, columns, rows: clean(rows), note }); return this; }
@@ -137,9 +139,11 @@ export class Result {
     }) })) });
     return this;
   }
+  /* a field map (fieldmap.mjs): every cell is kept, nothing is thinned */
+  map(m) { this.maps.push(m); return this; }
   warn(...t) { for (const x of t.flat()) if (x && !this.warnings.includes(x)) this.warnings.push(x); return this; }
   method(...t) { for (const x of t.flat()) if (x) this.methods.push(x); return this; }
-  done() { const { values, tables, figures, warnings, methods, thinned } = this; return { values, tables, figures, warnings, methods, thinned }; }
+  done() { const { values, tables, figures, warnings, methods, maps, thinned } = this; return { values, tables, figures, warnings, methods, thinned, ...(maps.length ? { maps } : {}) }; }
 }
 export const refuse = text => { throw new Error(text); };
 /* rows where all named columns are numbers: {role: array…, line, at (index in the dataset)} */

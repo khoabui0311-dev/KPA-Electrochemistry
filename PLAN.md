@@ -105,6 +105,17 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | S6 | Piezoionic simulation (PZSIM-01) | L | S0 | Limits agree; can be stopped | **done** |
 | S7 | Mixed projects, feature matrix, Windows package | M | S1–S6 | CI green on Linux and Windows | **built**; real recordings and an independent review still open |
 
+### Q — Simulation studies (candidate for 1.2; needs Library PZSIM-02)
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| Q1 | Field maps in 1D, 2D, 3D from the solver's cells | L | S6 | Every drawn cell equals the raw array | **built** |
+| Q2 | Parts of the voltage; measurement against model | L | S6 | Parts add up; residuals recomputed; no hidden choice | **built** |
+| Q3 | Mesh and time-step study, balances | M | S6 | No verdict from one refinement | **built** |
+| Q4 | Resolved double layers in 3D | L | Q3 | Physics and boundary conditions established | **blocked**, reasons in FEATURES.md |
+| Q5 | Absolute 2D/3D voltages | L | Q3 | Independent convergence and real recordings | open |
+
+Q1 to Q3 need an independent review.
+
 ### R — Findings of the independent EIS review (comments on #24)
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
