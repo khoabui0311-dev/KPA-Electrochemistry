@@ -155,7 +155,7 @@ const fix = v => (Number.isFinite(v) ? v.toFixed(4) : 'none');
 /* ---------- kinetics ---------- */
 const NAMES = { D: ['D', 'cm²/s'], Dox: ['D, oxidation', 'cm²/s'], Dred: ['D, reduction', 'cm²/s'], k0: ['k⁰', 'cm/s'], kMin: ['k⁰, lower limit', 'cm/s'], ks: ['k_s', '1/s'], ksMin: ['k_s, lower limit', '1/s'], alpha: ['α', ''], E0: ['E⁰′', 'V'], GammaQ: ['Γ from the charge', 'mol/cm²'], GammaI: ['Γ from the peak current', 'mol/cm²'], GammaTot: ['Γ of all sites', 'mol/cm²'], fwhm: ['Peak width at half height', 'V'], fwhmIdeal: ['Ideal width 3.53RT/nF', 'V'], vStar: ['Crossover scan rate', 'mV/s'], Dcross: ['D from the crossover', 'cm²/s'], Dmin: ['D, lower limit', 'cm²/s'], C: ['Site concentration', 'mol/cm³'], nNic: ['Rates used by Nicholson', ''], anA: ['(1−α)n, oxidation', ''], anC: ['αn, reduction', ''] };
 const kineticsWf = {
-  id: 'cv-kinetics', version: 2, title: 'Kinetics: Randles–Ševčík, Nicholson, Laviron…', tool: TOOL, kinds: ['cv'], min: 3, ...rateMeta,
+  id: 'cv-kinetics', version: 3, title: 'Kinetics: Randles–Ševčík, Nicholson, Laviron…', tool: TOOL, kinds: ['cv'], min: 3, ...rateMeta,
   about: 'Peak positions and heights of a scan-rate series, and the diffusion coefficient or rate constant of the model you choose.',
   fields: [...CYCLE, { k: 'lo', label: 'Search peaks from', unit: 'V', type: 'num', ph: 'common range' }, { k: 'hi', label: 'Search peaks to', unit: 'V', type: 'num', ph: 'common range' }, { k: 'smooth', label: 'Smoothing (points)', type: 'num', int: true, min: 1, def: '1' },
     { k: 'base', label: 'Baseline', type: 'select', req: true, def: 'auto', options: [['auto', 'line; zero where the line moves the peak (reported)'], ['linear', 'line through the start of the sweep'], ['none', 'zero current']] },
@@ -173,13 +173,15 @@ const kineticsWf = {
     const r = kinetics(prep, { ...(p.base === 'auto' ? {} : { base: p.base }), lo: p.lo ?? undefined, hi: p.hi ?? undefined, n: p.n, A, C: p.C ?? null, T: p.T, Ru: p.Ru ?? 0, alpha: p.alpha ?? undefined, D: p.D ?? undefined, E0: p.E0 ?? undefined, system: p.system, model: p.model, minPts: 3, mat: { L: p.L, rho: p.rho, M: p.M, x: p.x } });
     r.peaks?.forEach((q, i) => { if (!q.ok) R.warn(`${items[i].label}: no peak pair (${[!q.pa.valid && `oxidation: ${q.pa.why}`, !q.pc.valid && `reduction: ${q.pc.why}`].filter(Boolean).join('; ')}).`); });
     if (r.error) refuse(r.error);
-    R.warn((r.warnings || []).map(w => (Array.isArray(w) ? w[1] : w)));
+    /* the tool names one cause of a falling k⁰ as the most likely; the data do not tell, so the causes are listed without a rank */
+    const fall = /^(.+?) falls by (\d+)% from the lowest to the highest scan rate.*Most likely cause/;
+    R.warn((r.warnings || []).map(w => (Array.isArray(w) ? w[1] : w)).map(w => { const m = fall.exec(w); if (!m) return w; const at = /R_u would be about ([^;]+?) Ω/.exec(w)?.[1];
+      return `${m[1]} falls by ${m[2]} % from the lowest to the highest scan rate. These data do not show the cause. Possible causes, in no order: ${p.model === 'quasi' ? 'the interpolation of this method, which gives k⁰ up to about 30 % too low as n·ΔE_p comes near 212 mV, without any resistance; ' : ''}uncompensated resistance (${p.Ru ? `R_u of ${p.Ru} Ω was entered and corrected` : `no R_u was entered${at ? `; if the whole increase of ΔE_p were ohmic it would be about ${at} Ω, an upper limit and not a measurement` : ''}`}); charge transport through a film; a capacitive baseline at fast scans; the bandwidth of the potentiostat. Measure R_u before you correct for it.`; }));
     if (!A) R.warn('No electrode area: diffusion coefficients and coverages are not given.');
     const res = r.res?.[p.model];
     /* D of the quasi-reversible model comes from the reversible equation, whose peaks are higher */
     const low = p.model === 'quasi' && !p.D && Number.isFinite(res?.D), bound = { D: `lower bound: reversible equation, ${res?.rs?.subset}`, k0: 'calculated with that D, k⁰ ∝ √D' };
     if (low) R.warn(`D is a lower bound, and k⁰ ∝ √D carries its error: the reversible equation was applied to ${res.rs.subset}, and slow kinetics lower the peaks.${res.rs.lowerBound ? ' Fewer than 3 scan rates have n·ΔE_p up to 90 mV: record slower scans, or give a known D.' : ''}`);
-    if (p.model === 'quasi' && r.perPoint?.slope < 0 && (r.warnings || []).some(w => /uncompensated resistance/.test(w))) R.warn('A k⁰ that falls with the scan rate does not prove an uncompensated resistance: the interpolation used here gives k⁰ up to about 30 % too low as n·ΔE_p comes near 212 mV, so it falls without any resistance too. Measure R_u before you correct for it.');
     R.value('Model', Kin.MODELS[p.model], '', { note: 'chosen by you' }).value('Diagnosis of the tool', Kin.MODELS[r.auto] || String(r.auto ?? 'none'), '', { note: [].concat(r.why || []).map(w => (Array.isArray(w) ? w[1] ?? w[0] : w)).join(' ') });
     if (r.auto && r.auto !== p.model) R.warn(`The tool's diagnosis is another model: ${Kin.MODELS[r.auto]}. Values of "${Kin.MODELS[p.model]}" are exploratory.`);
     if (!res) R.warn('The chosen model gives no result for these data.'); else for (const [k, [name, unit]] of Object.entries(NAMES)) if (Number.isFinite(res[k])) R.value(name, res[k], unit, { note: p.D && k === 'D' ? 'given by you' : p.alpha && k === 'alpha' ? 'fixed by you' : low ? bound[k] || '' : '' });
