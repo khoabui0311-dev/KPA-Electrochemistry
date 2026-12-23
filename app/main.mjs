@@ -20,6 +20,8 @@ import { seriesSheet } from './src/series_view.mjs';
 import { Memb } from './lib/kpa_membrane.mjs';
 import { FitRunner } from './src/fit_runner.mjs';
 import { createStudio } from './src/suite/studio.mjs';
+import { expandItems, settingsFor, notesOf, labelOf } from './src/io/sources.mjs';
+import { chooseSheets, offerReport, dataExportDialog } from './src/io/dialogs.mjs';
 import { saveProject, openProject, stateText, EXTENSION } from './src/project_file.mjs';
 
 const $ = id => document.getElementById(id);
@@ -36,34 +38,43 @@ const fileOf = x => project.files.find(f => f.id === importOf(x).fileId);
 
 /* ---------- import ---------- */
 /* items: [{name, bytes, source}]; each file gets the dialog, unless it matches settings the user applied to all */
-async function importFiles(items) {
+async function importFiles(files) {
   if (busy) return;
-  if (technique !== 'eis') { busy = true; try { await studio.importFiles(items); } finally { busy = false; } return; }
   busy = true;
-  const added = [], errors = [];
-  let shared = null, cancelled = 0;
   try {
-    for (const [i, it] of items.entries()) {
-      try {
-        const text = decodeBytes(it.name, it.bytes);
-        let settings = shared && shared.columns === columnsOf(text, shared.settings) && review(text, shared.settings).ready ? shared.settings : null;
-        if (!settings) {
-          const ans = await importDialog({ name: it.name, text, batch: items.length - i - 1 });
-          if (!ans) { cancelled++; continue; }
-          settings = ans.settings;
-          shared = ans.same ? { settings, columns: columnsOf(text, settings) } : null;
-        }
-        added.push(...await addImport(project, { ...it, settings }));
-      } catch (e) { errors.push(e.message); }
-    }
+    const { items, report } = await expandItems(files, chooseSheets), refused = report.filter(r => r.state === 'refused').map(r => r.text);
+    if (items.length) report.push(...await (technique === 'eis' ? importSpectra(items, refused) : studio.importFiles(items, refused)) || []);
+    else setStatus(refused.join(' ') || 'Cancelled, nothing changed.', refused.length ? 'error' : 'info');
+    offerReport(report);
   } finally { busy = false; }
+}
+async function importSpectra(items, errors) {
+  const added = [], report = [];
+  let shared = null, cancelled = 0;
+  for (const [i, it] of items.entries()) {
+    try {
+      const text = decodeBytes(it.name, it.bytes, it.sheet), notes = notesOf(it.bytes, it.sheet), like = shared && settingsFor(shared.settings, it);
+      let settings = like && shared.columns === columnsOf(text, like) && review(text, like).ready ? like : null;
+      if (!settings) {
+        const ans = await importDialog({ name: labelOf(it), text, batch: items.length - i - 1, sheet: it.sheet, notes });
+        if (ans?.stop) { for (const q of items.slice(i)) report.push({ label: labelOf(q), state: 'cancelled', text: '' }); cancelled += items.length - i; break; }
+        if (!ans) { cancelled++; report.push({ label: labelOf(it), state: 'cancelled', text: '' }); continue; }
+        settings = ans.settings;
+        shared = ans.same ? { settings, columns: columnsOf(text, settings) } : null;
+      }
+      const got = await addImport(project, { ...it, settings }), ok = got.flatMap(x => x.rows).filter(r => r.status === 'ok').length;
+      added.push(...got);
+      report.push({ label: labelOf(it), state: `imported: ${got.length} spectr${got.length === 1 ? 'um' : 'a'}`, text: [`${ok} rows used, ${got.flatMap(x => x.rows).length - ok} not usable.`, ...new Set([...notes, ...got.flatMap(x => x.warnings)])].join(' ') });
+    } catch (e) { errors.push(e.message); report.push({ label: labelOf(it), state: 'refused', text: e.message }); }
+  }
   if (added.length) { view.activeId = added[0].id; tab = 'data'; showAllPoints(); render(); }
   const text = [added.length && `Imported ${added.length} spectr${added.length > 1 ? 'a' : 'um'}.`, cancelled && `${cancelled} file${cancelled > 1 ? 's' : ''} cancelled, nothing changed.`, ...errors].filter(Boolean).join(' ');
   setStatus(text, errors.length ? 'error' : added.some(s => s.warnings.length) ? 'warn' : 'info');
+  return report;
 }
 /* files count as "the same columns" when the header line, units line and separator agree */
-function columnsOf(text, { delimiter, headerLine }) {
-  const s = suggest(text);
+function columnsOf(text, { delimiter, headerLine, sheet }) {
+  const s = suggest(text, sheet);
   if (s.delimiter !== delimiter || s.headerLine !== headerLine) return null;
   const t = review(text, s).table;
   return JSON.stringify([t.header, t.units, s.decimal]);
@@ -155,7 +166,7 @@ async function startNew() { if (await mayLeave('Start a new project')) { useProj
 /* ---------- samples ---------- */
 async function editMapping(x) {
   const imp = importOf(x), file = fileOf(x);
-  const ans = await importDialog({ name: file.name, text: decodeBytes(file.name, file.bytes), settings: imp.settings, editing: true });
+  const ans = await importDialog({ name: file.name, text: decodeBytes(file.name, file.bytes, imp.settings.sheet), settings: imp.settings, editing: true, notes: notesOf(file.bytes, imp.settings.sheet) });
   if (!ans) return setStatus('Mapping unchanged.');
   if (JSON.stringify(ans.settings) === JSON.stringify(imp.settings)) return setStatus('Mapping unchanged.');
   const plan = planRemap(project, imp.id, ans.settings);
@@ -237,7 +248,7 @@ function render() {
   if (view.selected && !sel?.rows.some(r => r.rowId === view.selected.rowId)) view.selected = null;
   if (!project.spectra.length) {
     view.activeId = null;
-    return fill($('workspace'), h('p', { class: 'empty' }, 'Import EC-Lab .mpt or CSV/TXT files (or drop them here), paste cells, or load the demo.'));
+    return fill($('workspace'), h('p', { class: 'empty' }, 'Import EC-Lab .mpt, CSV/TXT or Excel .xlsx files (or drop them here), paste cells, or load the demo.'));
   }
   if (!active()) view.activeId = project.spectra[0].id;
   if (!el.side.isConnected) fill($('workspace'), el.side, el.center, el.panel);
@@ -368,6 +379,11 @@ function exportFigure() {
   exportDialog({ project, equal: plots.nyquist.equal, tab, custom }, { download, setStatus });
 }
 
+function exportData() {
+  if (!project.spectra.length && !project.datasets.length && !project.results.length) return setStatus('Import a file first.', 'error');
+  dataExportDialog(project, technique === 'eis' ? { id: 'eis', name: 'EIS' } : studio.techs.find(t => t.id === technique), { download, setStatus });
+}
+
 async function quit() {
   if (!await mayLeave('Quit')) return;
   try {
@@ -378,11 +394,11 @@ async function quit() {
   } catch (e) { setStatus(`Could not stop the app: ${e.message}. Close its console window instead.`, 'error'); }
 }
 
-const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, hidden: true, accept: '.mpt,.csv,.txt,.tsv,.dat', onchange: async e => { const f = [...e.target.files]; e.target.value = ''; await pickFiles(f); } });
+const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, hidden: true, accept: '.mpt,.csv,.txt,.tsv,.dat,.dta,.xlsx,.xlsm', onchange: async e => { const f = [...e.target.files]; e.target.value = ''; await pickFiles(f); } });
 const button = (id, label, onclick, cls) => h('button', { type: 'button', id, onclick, class: cls }, label);
 const projectInput = h('input', { type: 'file', id: 'project-input', hidden: true, accept: '.json', onchange: e => { const f = e.target.files[0]; if (f) openFile(f).finally(() => { e.target.value = ''; }); } });
 $('toolbar').append(fileInput, projectInput, nameInput, button('new', 'New', startNew), button('open', 'Open…', () => projectInput.click()), button('save', 'Save', save), mark, h('span', { class: 'gap' }),
-  button('import', 'Import files…', () => fileInput.click(), 'primary'), button('paste', 'Paste data…', paste), button('demo', 'Load demo', loadDemo), button('figure', 'Export figure…', () => { commitTyping(); setTimeout(() => exportFigure()); }), h('span', { class: 'gap' }), button('quit', 'Quit', quit));
+  button('import', 'Import files…', () => fileInput.click(), 'primary'), button('paste', 'Paste data…', paste), button('demo', 'Load demo', loadDemo), button('export-data', 'Export data…', () => { commitTyping(); setTimeout(exportData); }), button('figure', 'Export figure…', () => { commitTyping(); setTimeout(() => exportFigure()); }), h('span', { class: 'gap' }), button('quit', 'Quit', quit));
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
 window.addEventListener('beforeunload', e => { commitTyping(); if (dirty()) e.preventDefault(); });
 document.addEventListener('dragover', e => e.preventDefault());

@@ -112,7 +112,7 @@ dd { margin: 0; overflow-wrap: anywhere; }
 #tabs { display: flex; gap: 4px; padding: 0 4px 6px; }
 #tabs [role=tab][aria-selected=true] { border-color: var(--accent); background: var(--sel); font-weight: 600; }
 .empty.small { margin: 24px auto; }
-td.left { text-align: left; }
+td.left, thead th.left { text-align: left; }
 #results-table tr { cursor: pointer; }
 #results-table tr.old td { color: var(--ink-2); }
 .chip.old { color: var(--warn); background: var(--warn-bg); }

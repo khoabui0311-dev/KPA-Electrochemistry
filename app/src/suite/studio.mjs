@@ -12,7 +12,9 @@ import { KINDS, readColumns } from './columns.mjs';
 import { datasetDialog, metaFields, workingUnit } from './dataset_dialog.mjs';
 import { addDatasets, removeDataset, remap, datasetsFor, dataOf, fileOf, textOf } from './datasets.mjs';
 import { META, metaFor, formOf, formKey, shownFields, selection, prepareRun, sameInputs, isStale, storeResult, checkField } from './workflow.mjs';
-import { panelsOf, resultCsv, resultRecord, figureSource } from './output.mjs';
+import { panelsOf, resultCsv, resultRecord, resultRowsOf, figureSource } from './output.mjs';
+import { settingsFor, notesOf, labelOf } from '../io/sources.mjs';
+import { bookOf } from '../io/export_data.mjs';
 
 const PAGE = 200, TABLE_MAX = 200;
 /* what a raw plot shows, per kind: [title, x role, y role, x label, y label] */
@@ -70,7 +72,7 @@ export function createStudio({ project, render, setStatus, download }) {
       h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), r.simulated && h('span', { class: 'chip sim' }, 'simulated, not measured'), h('span', { class: 'chip' }, 'exploratory'),
         all.length > 1 && h('label', {}, 'Show ', h('select', { id: 'result-pick', value: r.id, onchange: e => { v.shown[wf.id] = e.target.value; render(); } }, all.map(q => h('option', { value: q.id }, `${q.kept ? q.label || 'kept' : 'latest'} · ${q.computedAt.slice(0, 19).replace('T', ' ')}`)))),
         h('span', { class: 'gap' }), !r.kept ? b('result-keep', 'Keep', () => { r.kept = true; r.label = `kept ${all.filter(q => q.kept).length + 0}`; render(); setStatus('Kept. The next calculation is stored next to it.'); }, 'Keep this result next to the next calculation') : b('result-drop', 'Delete', () => { P().results = P().results.filter(q => q !== r); delete v.shown[wf.id]; render(); }),
-        b('result-csv', 'CSV', () => save('csv', resultCsv(r, stale), 'text/csv'), 'Commas between cells, decimal points'), b('result-csv-semi', 'CSV (1,5 ;)', () => save('csv', resultCsv(r, stale, ';'), 'text/csv'), 'Semicolons and decimal commas'), b('result-json', 'Record', () => save('result.json', resultRecord(r, stale), 'application/json'), 'The complete record: inputs, settings, values, tables, figures')),
+        b('result-csv', 'CSV', () => save('csv', resultCsv(r, stale), 'text/csv'), 'Commas between cells, decimal points'), b('result-csv-semi', 'CSV (1,5 ;)', () => save('csv', resultCsv(r, stale, ';'), 'text/csv'), 'Semicolons and decimal commas'), b('result-xlsx', 'Excel', async () => { const f = await bookOf([{ name: r.title, rows: resultRowsOf(r, stale, x => x) }], name); save('xlsx', f.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }, 'One Excel sheet; numbers are not rounded'), b('result-json', 'Record', () => save('result.json', resultRecord(r, stale), 'application/json'), 'The complete record: inputs, settings, values, tables, figures')),
       h('p', { class: 'meta' }, `${r.tool} · ${r.computedAt.slice(0, 19).replace('T', ' ')} UTC${r.inputs.datasets.length ? ` · ${r.inputs.datasets.map(d => r.names[d.id] || d.id).join(', ')}` : ''}`),
       stale && h('p', { class: 'msg warn' }, 'Data or settings have changed since this was calculated. The values below are the old ones; press Calculate for new ones.'),
       r.warnings.map(w => h('p', { class: 'msg warn' }, w)),
@@ -153,7 +155,7 @@ export function createStudio({ project, render, setStatus, download }) {
     } }]);
   }
   async function editMapping(d) {
-    const ans = await datasetDialog({ name: fileOf(P(), d).name, text: textOf(fileOf(P(), d)), kinds: tech(now).kinds.includes(d.kind) ? tech(now).kinds : [d.kind], tech: now, mapping: d.mapping });
+    const ans = await datasetDialog({ name: fileOf(P(), d).name, text: textOf(fileOf(P(), d), d.mapping.sheet), notes: notesOf(fileOf(P(), d).bytes, d.mapping.sheet), kinds: tech(now).kinds.includes(d.kind) ? tech(now).kinds : [d.kind], tech: now, mapping: d.mapping });
     if (!ans || JSON.stringify(ans.mapping) === JSON.stringify(d.mapping)) return setStatus('Mapping unchanged.');
     remap(P(), d, ans.mapping); render(); setStatus('Mapping changed; the original file was read again.');
   }
@@ -161,22 +163,26 @@ export function createStudio({ project, render, setStatus, download }) {
     if (!await ask('Remove dataset?', `Remove "${d.name}" from this project? The file on your disk is not touched. Results made from it stay and are marked out of date.`, [{ label: 'Cancel', value: false }, { label: 'Remove', value: true, primary: true }])) return;
     removeDataset(P(), d.id); render();
   }
-  async function importFiles(items) {
-    const T = tech(now), added = [], bad = []; let shared = null, cancelled = 0;
-    if (!T.kinds.length) return setStatus(`${T.name} needs no files. Choose the technique of your data above.`, 'error');
+  async function importFiles(items, bad = []) {
+    const T = tech(now), added = [], report = []; let shared = null, cancelled = 0;
+    if (!T.kinds.length) return void setStatus(`${T.name} needs no files. Choose the technique of your data above.`, 'error');
     for (const [i, it] of items.entries()) {
       try {
-        const text = decodeBytes(it.name, it.bytes); let ans = null;
-        if (shared) { const r = readColumns(text, shared.mapping); if (r.ready && JSON.stringify([r.table.header, r.table.units]) === shared.columns) ans = shared; }
-        ans ||= await datasetDialog({ name: it.name, text, kinds: T.kinds, tech: now, batch: items.length - i - 1 });
-        if (!ans) { cancelled++; continue; }
+        const text = decodeBytes(it.name, it.bytes, it.sheet), notes = notesOf(it.bytes, it.sheet); let ans = null;
+        const like = shared && settingsFor(shared.mapping, it);
+        if (like) { const r = readColumns(text, like); if (r.ready && JSON.stringify([r.table.header, r.table.units]) === shared.columns) ans = { ...shared, mapping: like }; }
+        ans ||= await datasetDialog({ name: labelOf(it), text, sheet: it.sheet, notes, kinds: T.kinds, tech: now, batch: items.length - i - 1 });
+        if (ans?.stop) { for (const q of items.slice(i)) report.push({ label: labelOf(q), state: 'cancelled', text: '' }); cancelled += items.length - i; break; }
+        if (!ans) { cancelled++; report.push({ label: labelOf(it), state: 'cancelled', text: '' }); continue; }
         if (ans.same) { const r = readColumns(text, ans.mapping); shared = { mapping: ans.mapping, meta: Object.fromEntries(Object.entries(ans.meta).filter(([k]) => !['rate', 'soc', 'current'].includes(k))), columns: JSON.stringify([r.table.header, r.table.units]) }; }
-        added.push(...await addDatasets(P(), { ...it, mapping: ans.mapping, tech: now, meta: ans.meta }));
-      } catch (e) { bad.push(e.message); }
+        const got = await addDatasets(P(), { ...it, mapping: ans.mapping, tech: now, meta: ans.meta }), n = got.map(d => dataOf(P(), d).n); added.push(...got);
+        report.push({ label: labelOf(it), state: `imported: ${got.length} dataset${got.length > 1 ? 's' : ''}`, text: [`${n.reduce((k, x) => k + x.ok, 0)} rows used, ${n.reduce((k, x) => k + x.bad, 0)} not usable.`, ...new Set([...notes, ...got.flatMap(d => dataOf(P(), d).warnings)])].join(' ') });
+      } catch (e) { bad.push(e.message); report.push({ label: labelOf(it), state: 'refused', text: e.message }); }
     }
     if (added.length) { v.active[now] = added[0].id; v.selected = null; v.page = 0; if (!wfNow() || !resultsOf(wfNow()).length) v.tab[now] = 'data'; plots.forEach(p => { p.view = null; }); }
     render();
     setStatus([added.length && `Imported ${added.length} dataset${added.length > 1 ? 's' : ''}.`, cancelled && `${cancelled} cancelled, nothing changed.`, ...bad].filter(Boolean).join(' '), bad.length ? 'error' : 'info');
+    return report;
   }
   async function demo() {
     const T = tech(now), { suggestMapping } = await import('./columns.mjs');
