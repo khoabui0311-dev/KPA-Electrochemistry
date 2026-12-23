@@ -39,19 +39,31 @@ function agree(d, c, p) {
   for (let k = 1; k < c.t.length; k++) { const w = (c.V[k] - c.V[k - 1]) * c.I[k] * s; if (c.t[k] > c.t[k - 1]) { if (w > 0) yes += w; else no -= w; } }
   if (no > yes) refuse(`${d.name}: the voltage moves the charging way while the current is a discharging one. Check "During charge the voltage" and "Charging current in the file".`);
 }
+/* why no quantity of a cycle can be given */
+const WHY = {
+  rest: 'the file has no current column and rests are stated. A rest cannot be told from slow charge or discharge by the voltage, so the start and length of the steps are not known. Import the current, or untick the rests if there are none',
+  mark: 'the file has no current column, and two lines at the same time show a switch of the current that is not an end of the steps found (a rest or another step). Import the current',
+  noise: 'the file has no current column, and the voltage also moves back inside a step, so it does not show where the steps end. Import the current',
+  current: 'the recorded current does not agree with the steps the tool found by the voltage: a step continues beyond the end that was found, or contains the other direction',
+  pause: 'the current pauses inside a step, and the file does not have a line on both sides of these switches',
+  few: 'a step has fewer than two lines that certainly belong to it',
+};
+const some = (list, n = 5) => `${list.slice(0, n).join(', ')}${list.length > n ? ` and ${list.length - n} more` : ''}`;
 /* the tool finds the cycles; what the file proves about the switch times decides whether its numbers can stand */
 function calculate(tool, pairs, o, p, R, method = true) {
   const r = tool(pairs, o); if (r.error) return r; const loose = [];
   for (const q of r.pairs) {
-    q.d.rests = q.all.some(m => m.restDis > 0 || m.restCh > 0); q.lim = q.all.map(m => limitsOf(q.d, m, o)); q.used = q.pk.idx.map(i => q.lim[i]);
-    const open = (tool === gcdSeries ? q.used : q.lim).filter(l => !l.exact.cd || !l.exact.s); if (!open.length) continue; loose.push(q);
+    q.lim = q.all.map((m, i) => limitsOf(q.d, m, o, q.all[i - 1], q.all[i + 1])); q.used = q.pk.idx.map(i => q.lim[i]);
+    const seen = tool === gcdSeries ? q.used : q.lim, open = seen.filter(l => !l.why && (!l.exact.cd || !l.exact.s)), held = seen.filter(l => l.why); if (!open.length && !held.length) continue; loose.push(q);
+    for (const w of new Set(held.map(l => l.why))) { const at = held.filter(l => l.why === w).map(l => q.lim.indexOf(l) + 1); R.warn(`${q.d.label}, cycle${at.length > 1 ? 's' : ''} ${some(at)}: ${WHY[w]}. Charge, energy, efficiency, capacitance and ESR are left out; not even limits are given.`); }
     const wide = open.flatMap(l => (l.S ? ['cs', 'ce', 'ds', 'de'] : []).map(k => l.S[k]).filter(z => !z.begin && !z.end)).map(z => ({ ...z, gap: q.d.t[z.b] - q.d.t[z.a] })).reduce((m, z) => (z.gap > m.gap ? z : m), { gap: 0 }), gap = wide.gap, line = q.d.c.line, cut = open.some(z => z.S.cs.begin && !z.known(z.S.cs));
     if (gap > 0) R.warn(`${q.d.label}: the file does not say when the current switched, only between which lines (up to ${+gap.toPrecision(3)} s apart, e.g. lines ${line[wide.a]} and ${line[wide.b]}). Charge, energy, efficiencies and ESR are given as limits. Record a line on both sides of each switch for exact values.`);
     if (cut) R.warn(`${q.d.label}: the file starts while current flows and not at time 0, so the first charge has a lowest value only.`);
-    if (!q.d.Iarr && o.rest && !q.d.rests) R.warn(`${q.d.label}: no rest was found between the steps, and the file has no current column. The time of a rest cannot be told from charge or discharge, so not even limits are given. Import the current, or untick the rests if there are none.`);
   }
   r.loose = loose.length > 0;
-  if (r.loose && method) R.method('Where a switch lies between two lines, its time is not assumed: limits are the lowest and highest value over all possible switch times. In the unseen part of a step the current is that of the nearest line and the voltage changes no faster than in the neighbouring half of the step, or than its rate grows there. Noise of the voltage is not part of the limits.', o.battery ? null : 'Capacitance at such switches: from the first to the last line of the discharge, which needs no switch time.');
+  if (r.loose && method) R.method('Where a switch lies between two lines, its time is not assumed: limits are the lowest and highest value over all possible switch times. In the unseen part of a step the current is that of the nearest line and the voltage changes no faster than in the neighbouring half of the step, or than its rate grows there. The limits hold only under these conditions; noise of the voltage is not part of them.', o.battery ? null : 'Capacitance at such switches: from the first to the last line of the discharge, which needs no switch time.');
+  if (method) for (const own of new Set(r.pairs.map(q => !!q.d.Iarr))) R.method(own ? 'Steps are taken from the recorded current; below 2 % of its largest value it counts as rest. Between two lines of the same step the current is taken as a straight line; a pause, or a part of a step, that lies wholly between two lines cannot be seen.' : `Without a current column the steps are taken from the voltage, with the one stated current for charge and discharge. ${o.rest ? 'Rests are stated: results are given only for cycles whose switches, those of the rests included, all have two lines at the same time.' : 'You state that there are no rests; a rest in the file would count as charge or discharge.'}`);
+  if (method) R.method('A discharge that is still running at the end of the file counts up to its last line.');
   return r;
 }
 /* CE above 100 % is always said; the only tolerance is the rounding of the calculation (1e-9), not one of the measurement */
@@ -60,9 +72,9 @@ function above(R, list) {
   if (over.length) R.warn(`Coulombic efficiency above 100 % (up to ${top(over)} %) in ${over.length} of ${list.length} result${list.length > 1 ? 's' : ''}: more charge was taken out than put in. The charge steps may be incomplete or the current sign or zero is off.`);
   if (may.length) R.warn(`A coulombic efficiency above 100 % cannot be excluded in ${may.length} of ${list.length} result${list.length > 1 ? 's' : ''} (limits up to ${top(may)} %), because the switch times are not known.`);
 }
-const text = q => (fin(q.lo) && fin(q.hi) ? `between ${+q.lo.toPrecision(6)} and ${+q.hi.toPrecision(6)}: the switch times are not known` : 'cannot be given: the switch times are not known');
+const text = q => (fin(q.lo) && fin(q.hi) ? `between ${+q.lo.toPrecision(6)} and ${+q.hi.toPrecision(6)}: the switch times are not known` : 'cannot be given: the steps or their switch times are not known, see the warnings');
 /* a single result: its value where proven, else its limits as the remark */
-const single = (R, name, q, unit, note = '') => R.value(name, q.v, unit, { note: q.v === null && (q.lo !== null) ? text(q) : note });
+const single = (R, name, q, unit, note = '') => R.value(name, q.v, unit, { note: q.v === null && (q.lo !== null) ? text(q) + (q.n && q.of ? `; ${q.of}` : '') : note });
 /* the same quantities as the main table, each with its lowest and highest value */
 function limitTable(R, id, cols, rows, use) { R.table('Limits from the unknown switch times', [...id, ...cols.flatMap(([n]) => [`${n}, lowest`, `${n}, highest`])], rows.map((x, i) => [...x, ...use[i].flatMap(q => [q.lo, q.hi])]), 'A quantity with two equal limits is proven by the file. The main table leaves a quantity empty when its switch times are not known.'); }
 /* one curve when every point is proven, else the lowest and the highest */
@@ -88,10 +100,10 @@ function profiles(R, r, U, S, every) {
   for (const q of list) for (const k of every ? pickSome(q.all.length) : q.pk.idx) {
     const m = q.all[k], acc = (a, b) => { const x = [], y = [], row = []; let s = 0; for (let i = a; i <= b; i++) { if (i > a) s += (q.d.Iarr ? Math.abs(q.d.Iarr[i] + q.d.Iarr[i - 1]) / 2 : q.I) * (q.d.t[i] - q.d.t[i - 1]); x.push(s * S.f * U.Q[0]); y.push(q.d.V[i]); row.push(q.d.c.line[i]); } return { x, y, row, ds: q.d.d.id }; };
     const slot = every ? series.length : q.d.d.slot, name = every ? `cycle ${k + 1}` : `${q.d.label}, cycle ${k + 1}`;
-    const l = q.lim[k], ok = l.exact.cd; if (fin(m.Qch)) series.push({ name, slot, markers: false, dash: null, ...(ok ? acc(m.ic0, m.ic1) : acc(l.cs, l.ce)) }); series.push({ name, slot, markers: false, dash: null, ...(ok ? acc(m.i0, m.i1) : acc(l.ds, l.de)) });
+    const l = q.lim[k], ok = l.exact.cd; if (l.why) continue; if (fin(m.Qch)) series.push({ name, slot, markers: false, dash: null, ...(ok ? acc(m.ic0, m.ic1) : acc(l.cs, l.ce)) }); series.push({ name, slot, markers: false, dash: null, ...(ok ? acc(m.i0, m.i1) : acc(l.ds, l.de)) });
     if (series.length > 24) break;
   }
-  R.figure('Voltage against capacity', { x: { label: `Capacity${open ? ' since the first line of the step' : ''} (${U.Q[1]})` }, y: { label: 'Voltage (V)' }, series });
+  if (series.length) R.figure('Voltage against capacity', { x: { label: `Capacity${open ? ' since the first line of the step' : ''} (${U.Q[1]})` }, y: { label: 'Voltage (V)' }, series });
 }
 const pickSome = n => [...new Set([0, 1, Math.floor(n / 4), Math.floor(n / 2), Math.floor(3 * n / 4), n - 1])].filter(k => k >= 0 && k < n).sort((a, b) => a - b);
 
@@ -99,7 +111,7 @@ const pickSome = n => [...new Set([0, 1, Math.floor(n / 4), Math.floor(n / 2), M
 const TYPE = { k: 'type', label: 'Type of cell', type: 'select', req: true, def: '', options: [['cap', 'capacitor (linear discharge)'], ['bat', 'battery (plateaus)']], help: 'A battery is described by its capacity; no capacitance is given.' };
 const TWO = { k: 'setup', label: 'Electrodes', type: 'select', req: true, def: '', options: [['2E', 'full cell (two electrodes)'], ['3E', 'three electrodes']], help: 'Energy, power and energy efficiency belong to a full cell.' };
 const rate = {
-  id: 'gcd-rate', version: 4, title: 'Capacity, capacitance, ESR, Ragone', tool: TOOL, kinds: ['gcd'], meta: ['current', 'currentUnit'],
+  id: 'gcd-rate', version: 5, title: 'Capacity, capacitance, ESR, Ragone', tool: TOOL, kinds: ['gcd'], meta: ['current', 'currentUnit'],
   about: 'One cycle (or the average) of each ticked file: charge and discharge capacity, capacitance, IR drop, ESR, energy, power and efficiencies against the current.',
   fields: [TYPE, TWO, ...CONV, ...CHOICE, ...PER, { k: 'cmode', label: 'Capacitance from', type: 'select', req: true, def: 'slope', options: [['slope', 'I·Δt/ΔV after the IR drop'], ['int', 'the energy integral']], show: f => f.type === 'cap' }, { k: 'emode', label: 'Energy', type: 'select', req: true, def: 'int', options: [['int', '∫U·I dt of the discharge'], ['half', '½·C·ΔV²']], show: f => f.type === 'cap' && f.setup === '2E' }],
   run({ data }, p, R) {
@@ -107,7 +119,7 @@ const rate = {
     const r = calculate(gcdSeries, pairs, { ...engine(p), battery: bat, two, twoElectrode: two, int: p.cmode === 'int', half: !bat && two && p.emode === 'half', capacitance: p.cmode ?? 'slope', energy: p.emode ?? 'int' }, p, R);
     if (r.error) refuse(`${r.error} Check "During charge the voltage".`);
     report(r, R); const z = r.rows.map((x, i) => { const u = r.pairs[i].used, g = (k, v) => quantity(k, v, u); return { Q: g('Q', x.Q), Qch: g('Qch', x.Qch), CE: g('CE', x.CE), C: u.every(l => l.exact.d) ? x.C : u.reduce((a, l) => a + l.C, 0) / u.length, dVir: g('dVir', x.dVir), ESR: g('ESR', x.ESR), dV: g('dV', x.dV), tdis: g('tdis', x.tdis), E: g('E', x.E), P: g('P', x.P), EE: g('EE', x.EE), Vc: g('Vc', x.VavgCh), Vd: g('Vd', x.VavgDis) }; });
-    above(R, z.map(x => x.CE)); z.forEach((x, i) => { if (!fin(x.dVir.hi)) R.warn(`${r.rows[i].label}: no IR drop can be read: the voltage does not fall where the discharge starts, or the lines do not show it. No ESR is given.`); });
+    above(R, z.map(x => x.CE)); z.forEach((x, i) => { if (!fin(x.dVir.hi) && !r.pairs[i].used.some(l => l.why)) R.warn(`${r.rows[i].label}: no IR drop can be read: the voltage does not fall where the discharge starts, or the lines do not show it. No ESR is given.`); });
     if (!bat && r.r2 < 0.99) R.warn(`The discharge at the lowest current is not a straight line (R² ${r.r2.toFixed(4)}): a single capacitance does not describe this cell. Consider "battery".`);
     if (r.rows.length > 1) {
       /* line through zero of the drops against the current steps: with positive steps its limits are those of the drops */
@@ -130,14 +142,17 @@ const rate = {
 };
 
 /* ---------- cycling ---------- */
+const NONE = { v: null, lo: NaN, hi: NaN };
 /* every cycle with its quantities; the retention follows the discharge capacity (battery) or the capacitance */
 function perCycle(r, p, main) {
   const y = r.cyc.map((x, k) => { const l = [r.cp.lim[k]], g = (key, v) => quantity(key, v, l); return { Q: g('Q', x.Q), Qch: g('Qch', x.Qch), CE: g('CE', x.CE), VE: g('VE', x.VE), EE: g('EE', x.EE), E: g('E', x.E), P: g('P', x.P), C: l[0].exact.d ? x.C : l[0].C }; });
-  const one = x => (main === 'Q' ? x.Q : { v: x.C, lo: x.C, hi: x.C }), ok = y.map(one).filter(q => fin(q.lo)), best = p.ref === 'max', ref = best ? { v: ok.every(q => q.v !== null) ? 1 : null, lo: Math.max(...ok.map(q => q.lo)), hi: Math.max(...ok.map(q => q.hi)) } : ok[0] ?? { v: null, lo: NaN, hi: NaN }, asTool = y.every((x, k) => r.cp.lim[k].exact.d);
+  const one = x => (main === 'Q' ? x.Q : { v: x.C, lo: x.C, hi: x.C }), ok = y.map(one).filter(q => fin(q.lo)), best = p.ref === 'max', ref = best ? { v: ok.every(q => q.v !== null) ? 1 : null, lo: Math.max(...ok.map(q => q.lo)), hi: Math.max(...ok.map(q => q.hi)) } : ok[0] ?? NONE, asTool = y.every((x, k) => r.cp.lim[k].exact.d);
+  /* the reference must be known: the first cycle, or for the best one all of them */
+  if (best ? r.cp.lim.some(l => l.why) : r.cp.lim[r.cyc.findIndex(x => fin(x.Q))]?.why) { y.forEach(x => { x.ret = NONE; }); return y; }
   y.forEach((x, k) => { const q = one(x), self = !best && q.lo === ref.lo && q.hi === ref.hi && y.findIndex(z => fin(one(z).lo)) === k; x.ret = asTool ? { v: r.cyc[k].ret, lo: r.cyc[k].ret, hi: r.cyc[k].ret } : self ? { v: 100, lo: 100, hi: 100 } : { v: q.v !== null && ref.v !== null ? 100 * q.v / ref.hi : null, lo: 100 * q.lo / ref.hi, hi: Math.min(best ? 100 : Infinity, 100 * q.hi / ref.lo) }; });
   return y;
 }
-const average = (list, value) => { const a = list.filter(q => q.v !== null ? fin(q.v) : fin(q.lo) && fin(q.hi)); if (!a.length) return { v: null, lo: null, hi: null, n: 0 }; const m = k => a.reduce((s, q) => s + q[k], 0) / a.length; return { v: a.every(q => q.v !== null) ? m('v') : null, lo: m('lo'), hi: m('hi'), n: a.length }; };
+const average = (list, value) => { const a = list.filter(q => q.v !== null ? fin(q.v) : fin(q.lo) && fin(q.hi)); if (!a.length) return { v: null, lo: NaN, hi: NaN, n: 0 }; const m = k => a.reduce((s, q) => s + q[k], 0) / a.length; return { v: a.every(q => q.v !== null) ? m('v') : null, lo: m('lo'), hi: m('hi'), n: a.length, of: a.length < list.length ? `mean of ${a.length} of ${list.length} cycles` : '' }; };
 function cyclingTable(R, r, y, { U, q, cell, first }) {
   const c = (n, k) => `${n} (${U[k][1]})`, n = (x, u) => (x.v === null ? null : q(x.v) * U[u][0]);
   R.table('Cycles', ['Cycle', 'Lines', 'End (h)', c('Charge capacity', 'Q'), c('Discharge capacity', 'Q'), ...(first ? [c('Capacitance', 'C')] : []), 'Retention (%)', 'Coulombic efficiency (%)', ...(cell ? ['Voltage efficiency (%)', 'Energy efficiency (%)', c('Discharge energy', 'E')] : []), 'Remark'],
@@ -149,7 +164,7 @@ function cyclingFigures(R, r, y, { U, q, cell, main = 'Q', name = 'Discharge cap
   R.figure('Capacity and efficiency', { x: { label: 'Cycle' }, y: { label: `${name} (${U[main][1]})` }, zero: true, series: main === 'Q' ? spread(name.toLowerCase(), 0, n, y.map(x => x.Q), v => q(v) * U.Q[0]) : [{ name: name.toLowerCase(), slot: 0, x: n, y: y.map(x => q(x.C) * U.C[0]) }] }, { x: { label: 'Cycle' }, y: { label: 'Efficiency (%)' }, series: eff.flatMap(([k, t], i) => spread(`${t} efficiency`, i + 1, n, y.map(x => x[k]))) });
 }
 const cycling = {
-  id: 'gcd-cycling', version: 4, title: 'Cycling: retention, fade', tool: TOOL, kinds: ['gcd'], max: 1, meta: ['current', 'currentUnit'],
+  id: 'gcd-cycling', version: 5, title: 'Cycling: retention, fade', tool: TOOL, kinds: ['gcd'], max: 1, meta: ['current', 'currentUnit'],
   about: 'Every complete cycle of one long file: capacity or capacitance, retention, efficiencies and fade.',
   fields: [TYPE, TWO, ...CONV, ...PER, { k: 'ref', label: 'Retention relative to', type: 'select', req: true, def: 'first', options: [['first', 'the first complete cycle'], ['max', 'the best cycle']] }, { k: 'fadeFrom', label: 'Fade line from cycle', type: 'num', int: true, min: 1, def: '1', help: 'Leave out formation cycles here.' }],
   run({ data }, p, R) {
@@ -157,7 +172,7 @@ const cycling = {
     const r = calculate(rfbCycling, pairs, { ...engine({ ...p, cycle: 'last' }), battery: bat, two, twoElectrode: two, retentionRef: p.ref, fadeFrom: p.fadeFrom ?? 1 }, p, R);
     if (r.error) refuse(`${r.error} Check "During charge the voltage".`);
     report(r, R); const last = r.cyc.at(-1), y = perCycle(r, p, bat ? 'Q' : 'C'), ce = average(y.map(x => x.CE)); above(R, y.map(x => x.CE));
-    R.value('Complete cycles', r.cyc.length); single(R, `Retention at cycle ${last.n}`, y.at(-1).ret, '%', `of the ${bat ? 'capacity' : 'capacitance'}, relative to ${p.ref === 'max' ? 'the best' : 'the first complete'} cycle`); single(R, 'Mean coulombic efficiency', ce, '%', `${ce.n} cycles`);
+    R.value('Complete cycles', r.cyc.length); single(R, `Retention at cycle ${last.n}`, y.at(-1).ret, '%', `of the ${bat ? 'capacity' : 'capacitance'}, relative to ${p.ref === 'max' ? 'the best' : 'the first complete'} cycle`); single(R, 'Mean coulombic efficiency', ce, '%', ce.of || `${ce.n} cycles`);
     fades(R, r, y);
     cyclingTable(R, r, y, { U, q, cell: two, first: !bat }); cyclingFigures(R, r, y, { U, q, cell: two, main: bat ? 'Q' : 'C', name: bat ? 'Discharge capacity' : 'Capacitance' }); profiles(R, r, U, S, true);
     R.method('Retention = value of the cycle / reference cycle.', 'Fade: straight line through the discharge capacity, divided by its value at the first cycle of the line.', two && 'Voltage efficiency = mean discharge voltage / mean charge voltage; energy efficiency = discharge energy / charge energy.');
@@ -197,7 +212,7 @@ function theoretical(p, R) { const chem = rfbTheoretical(p.n, p.conc, p.volCls),
   const Q = given ?? chem; if (Q) R.value('Theoretical capacity', Q / 3.6, 'mAh', { note: given ? 'given by you' : 'n·F·c·V of the limiting side' }); else if (some && some < 3) R.warn('Theoretical capacity needs n, concentration and volume together.'); return Q; }
 const total = (basis, area) => { if (basis === 'A') return 1; if (basis === 'A/cm²') { if (!(area > 0)) refuse('The current is per cm²: enter the membrane area to get the total current.'); return area; } return refuse('A flow cell needs a current or a current density per area, not per mass.'); };
 const flowCycling = {
-  id: 'rfb-cycling', version: 3, title: 'Cycling: CE, VE, EE, utilization', tool: TOOL, kinds: ['gcd'], max: 1, meta: ['current', 'currentUnit'],
+  id: 'rfb-cycling', version: 4, title: 'Cycling: CE, VE, EE, utilization', tool: TOOL, kinds: ['gcd'], max: 1, meta: ['current', 'currentUnit'],
   about: 'Every complete cycle of a flow cell: efficiencies, capacity per volume, utilization of the electrolyte, energy and power density, and fade.',
   fields: [...CONV, { k: 'area', label: 'Membrane area', unit: 'cm²', type: 'num', pos: true, req: true }, ...CHEM, QTH, { k: 'volOther', label: 'Volume, other side', unit: 'mL', type: 'num', pos: true, help: 'For the energy per volume of both sides.' }, { k: 'flow', label: 'Flow rate', unit: 'mL/min', type: 'num', pos: true }, { k: 'ref', label: 'Retention relative to', type: 'select', req: true, def: 'first', options: [['first', 'the first complete cycle'], ['max', 'the best cycle']] }, { k: 'fadeFrom', label: 'Fade line from cycle', type: 'num', int: true, min: 1, def: '1' }],
   run({ data }, p, R) {
@@ -208,7 +223,7 @@ const flowCycling = {
     report(r, R); const y = perCycle(r, p, 'Q'), mean = k => average(y.map(x => x[k])), last = r.cyc.at(-1), x0 = r.cyc[0];
     /* quantities that are the capacity, energy or power times a stated constant */
     const Vt = p.volCls ? p.volCls + (p.volOther || p.volCls) : null; y.forEach(z => { const none = { v: null, lo: null, hi: null }; z.util = Q ? scaled(z.Q, 100 / Q) : none; z.Qvol = p.volCls ? scaled(z.Q, 1 / 3.6 / p.volCls) : none; z.Evol = Vt ? scaled(z.E, 1 / 3.6 / Vt) : none; z.Pd = scaled(z.P, 1e3 / p.area); }); const y0 = y[0];
-    R.value('Complete cycles', r.cyc.length, '', { note: `${r.hours.toFixed(2)} h` }).value('Current density', x0.j, 'mA/cm²'); for (const [n, k] of [['coulombic', 'CE'], ['voltage', 'VE'], ['energy', 'EE']]) single(R, `Mean ${n} efficiency`, mean(k), '%'); if (Q) single(R, 'Utilization, first cycle', y0.util, '%'); else R.value('Utilization, first cycle', null, '%', { note: 'needs the theoretical capacity' }); single(R, `Retention at cycle ${last.n}`, y.at(-1).ret, '%');
+    R.value('Complete cycles', r.cyc.length, '', { note: `${r.hours.toFixed(2)} h` }).value('Current density', x0.j, 'mA/cm²'); for (const [n, k] of [['coulombic', 'CE'], ['voltage', 'VE'], ['energy', 'EE']]) { const q = mean(k); single(R, `Mean ${n} efficiency`, q, '%', q.of); } if (Q) single(R, 'Utilization, first cycle', y0.util, '%'); else R.value('Utilization, first cycle', null, '%', { note: 'needs the theoretical capacity' }); single(R, `Retention at cycle ${last.n}`, y.at(-1).ret, '%');
     if (fin(x0.Qvol)) single(R, 'Capacity per volume, first cycle', y0.Qvol, 'Ah/L', 'limiting side'); if (fin(x0.Evol)) single(R, 'Energy per volume, first cycle', y0.Evol, 'Wh/L', p.volOther ? 'both sides' : 'both sides, assumed equal volumes'); if (fin(x0.lambda)) R.value('Stoichiometric flow factor', x0.lambda, '', { note: 'at full reactant concentration' });
     if (fin(x0.Pd)) single(R, 'Mean discharge power density, first cycle', y0.Pd, 'mW/cm²');
     if (y.some(x => x.util.lo > 100)) R.warn('Utilization above 100 %: check concentration, volume, n and the current.');
@@ -260,12 +275,12 @@ const flowOcv = {
   run({ data }, p, R) { const d = data[0], c = complete(d, ['soc', 'V']); if (c.soc.some(s => s < 0 || s > 1)) refuse('The state of charge must lie between 0 and 100 %. Check its unit.'); const q = nernst(R, c.soc, c.V, p, d.name); R.figure('Open-circuit voltage', { x: { label: 'State of charge (%)' }, y: { label: 'OCV (V)' }, series: [{ name: d.name, slot: d.slot, ds: d.id, line: false, x: c.soc.map(s => s * 100), y: c.V, row: c.line }, q.fit] }, { x: { label: 'State of charge (%)' }, y: { label: 'Residual (mV)' }, zero: true, series: [q.res] }); R.method(...NM); },
 };
 const flowPseudo = {
-  id: 'rfb-pseudo', version: 3, title: 'Pseudo-OCV from slow cycling', tool: TOOL, kinds: ['gcd'], meta: ['current', 'currentUnit'], about: 'Mean of charge and discharge voltage at the same state of charge, from the last cycle at the lowest current, with a Nernst fit.',
+  id: 'rfb-pseudo', version: 4, title: 'Pseudo-OCV from slow cycling', tool: TOOL, kinds: ['gcd'], meta: ['current', 'currentUnit'], about: 'Mean of charge and discharge voltage at the same state of charge, from the last cycle at the lowest current, with a Nernst fit.',
   fields: [...CONV, { k: 'area', label: 'Membrane area', unit: 'cm²', type: 'num', pos: true, help: 'Only needed when the file gives mA/cm² and the capacity is known.' }, ...CHEM, QTH, ...NERNST],
   run({ data }, p, R) {
     const { pairs, basis } = pairsOf(data, { ...p, cycle: 'last' }, R), Q = theoretical(p, R); if (Q && basis !== 'A') { const f = total(basis, p.area); for (const q of pairs) { q.I *= f; if (q.Iarr) q.Iarr = q.Iarr.map(x => x * f); } }
     const r = calculate(rfbCycling, pairs, { ...engine({ ...p, cycle: 'last' }), battery: true, two: true, Qth: Q ?? undefined }, p, R, false); if (r.error) refuse(r.error); report(r, R);
-    const c0 = r.pairs[0], l = c0.lim[c0.pk.idx.at(-1)], open = !l.exact.cd; if (open && !(l.ce > l.cs)) refuse('The charge of the cycle used has fewer than two lines with charging current.');
+    const c0 = r.pairs[0], l = c0.lim[c0.pk.idx.at(-1)], open = !l.exact.cd; if (l.why) refuse(`${c0.d.label}: ${WHY[l.why]}.`); if (open && !(l.ce > l.cs)) refuse('The charge of the cycle used has fewer than two lines with charging current.');
     if (open && l.S.cs.begin && !l.known(l.S.cs)) refuse('The charge of the cycle used begins before the first line of the file, so its state of charge is not known.');
     /* unknown switch times: the curve of the recorded lines alone is shown; the numbers are limits over all possible switch times */
     const cases = open ? corners(c0.d, l).map(z => pseudoOCV(z, Q)) : [], o = open ? pseudoOCV({ pairs: [{ ...c0, all: [{ tch: 1, ic0: l.cs, ic1: l.ce, i0: l.ds, i1: l.de }], pk: { idx: [0] } }] }, Q) : pseudoOCV(r, Q); if (o.error || cases.some(z => z.error)) refuse(o.error || cases.find(z => z.error).error); if (!Q) R.warn('No theoretical capacity: the SOC axis runs from 0 to 100 % of the cycled charge, which is not the true state of charge.'); else if (o.offset && !p.offset) R.warn('The cycle does not cover the whole theoretical capacity. The SOC axis starts at 0 % where the charge starts, which is assumed, not measured; tick the offset to fit it.');

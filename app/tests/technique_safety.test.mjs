@@ -80,6 +80,50 @@ test('D3 unknown switch times give limits that hold the true values, never one n
   // the usual coarse files, whose switches happen to lie on a line: that is not known either
   for (const N of [20, 50, 400]) { const r = await gcd(capacitor({ N }), { rest: false }); holds(r, 'Discharge capacity', 0.96 / 3.6, N); holds(r, 'ESR', 1, N); near(col(r, 'Cell capacitance')[0], 1, 1e-6, 'C'); }
 });
+test('D3 without a current column a rest found somewhere is no proof for the other steps', async () => {
+  const text = series({ R: 2, rest: 8, off: 0, jit: 1.63, end: 448, cur: false }), stated = { current: '20', currentUnit: 'mA' };
+  for (const [id, tech] of [['gcd-rate', 'gcd'], ['gcd-cycling', 'gcd'], ['rfb-cycling', 'rfb']]) {
+    const r = await gcd(text, { rest: true, area: '5', Qth: '1' }, id, tech, stated); assert.ok(warned(r, /not even limits are given/), id);
+    for (const c of ['Discharge capacity', 'Charge capacity', 'Coulombic efficiency', 'Energy efficiency']) { assert.ok(col(r, c).every(x => x === null), `${id} ${c}`); assert.ok(limits(r, c).flat().every(x => x === null), `${id} ${c}, limits`); }
+  }
+});
+/* 1 F with R from a list of [seconds, mA]; a line every dt s (odd ones jit later); `mark(i)`: switch i has a line on both sides */
+function program({ seg, R = 2, dt = 2.4, jit = 0, off = 0, mark = () => false, noise = 0, cur = true, sign = 1 }) {
+  const T = [0], q = [0], L = []; let z = 0; for (const [d, i] of seg) { T.push(T.at(-1) + d); q.push(q.at(-1) + d * i / 1e3); }
+  const put = (x, k, o) => L.push([x + off, q[k] + (x - T[k]) * seg[k][1] / 1e3 + seg[k][1] / 1e3 * R + noise * Math.sin(12.9898 * ++z * z), seg[k][1] * sign, o]);
+  for (let n = 0; ; n++) { const x = n * dt + (n % 2 ? jit : 0); if (x > T.at(-1) + 1e-9) break; let k = 0; while (k < seg.length - 1 && x > T[k + 1] + 1e-9) k++; if (!T.some((y, i) => i && i < seg.length && Math.abs(x - y) < 1e-9 && mark(i))) put(x, k, 1); }
+  for (let i = 1; i < seg.length; i++) if (mark(i)) { put(T[i], i - 1, 0); put(T[i], i, 2); }
+  L.sort((a, b) => a[0] - b[0] || a[3] - b[3]); const c = k => L.map(l => (k === 2 ? l[2] : l[k].toFixed(k ? 8 : 6))); return cur ? csv('time (s),V (V),I (mA)', c(0), c(1), c(2)) : csv('time (s),V (V)', c(0), c(1));
+}
+test('D3 every switch and rest of a cycle is checked: true values inside the limits, or nothing', async () => {
+  const all = () => true, no = () => false, odd = i => i % 2 === 1, even = i => i % 2 === 0, stated = { current: '20', currentUnit: 'mA' }, count = { given: 0, held: 0 };
+  const PROGRAMS = { none: [[48, 20], [48, -20]], rests: [[48, 20], [8, 0], [48, -20], [8, 0]], one: [[48, 20], [8, 0], [48, -20]], after: [[48, 20], [48, -20], [8, 0]], long: [[48, 20], [60, 0], [48, -20], [30, 0]], pause: [[48, 20], [24, -20], [8, 0], [24, -20]], unequal: [[96, 10], [8, 0], [48, -20], [8, 0]] };
+  for (const [name, s] of Object.entries(PROGRAMS)) for (const cur of [true, false]) for (const mark of [no, all, odd, even]) for (const [jit, off, R, noise, sign] of [[0, 0, 2, 0, 1], [1.63, 0, 2, 0, -1], [0.7, 1.8, 0.5, 0.002, 1]]) {
+    if (!cur && name === 'unequal') continue;   // one stated current cannot describe it
+    const text = program({ seg: [...s, ...s, ...s, [20, 20]], jit, off, R, noise, mark, cur, sign }), what = `${name}, current ${cur}, ${mark}, ${[jit, off, R, noise, sign]}`, rest = cur || s.some(x => !x[1]);
+    for (const [id, tech] of [['gcd-rate', 'gcd'], ['rfb-cycling', 'rfb']]) {
+      let r; try { r = await gcd(text, { rest, area: '1', Qth: '1', sign: cur && sign < 0 ? 'neg' : 'pos' }, id, tech, cur ? {} : stated); } catch (e) { assert.match(e.message, /No complete charge–discharge cycle/); continue; }
+      const loose = r.tables.some(t => /^Limits/.test(t.title));
+      for (const [c, want] of [['Discharge capacity', 0.96 / 3.6], ['Charge capacity', 0.96 / 3.6], ['Coulombic efficiency', 100]]) for (const [lo, hi] of loose ? limits(r, c) : col(r, c).map(x => [x, x])) { if (lo === null || hi === null) { count.held++; assert.ok(r.warnings.length, `${what}: said why`); continue; } count.given++; assert.ok(lo <= want * (1 + 1e-6) && hi >= want * (1 - 1e-6), `${id} ${c}, ${what}: ${lo} to ${hi}, true ${want}`); }
+      if (!cur && rest) assert.ok(col(r, 'Discharge capacity').every(x => x === null), `${what}: no number without evidence`);
+    }
+  }
+  assert.ok(count.given > 500 && count.held > 100, JSON.stringify(count));
+});
+test('D3 what cannot be established is withheld everywhere, also in the CSV', async () => {
+  const two = [[48, 20], [8, 0], [48, -20], [8, 0]], r = await gcd(program({ seg: [...two, ...two, [20, 20]], cur: false }), { rest: true, area: '5', Qth: '1' }, 'rfb-cycling', 'rfb', { current: '20', currentUnit: 'mA' });
+  for (const n of ['Mean coulombic efficiency', 'Mean voltage efficiency', 'Mean energy efficiency', 'Utilization, first cycle', 'Mean discharge power density, first cycle']) { assert.equal(val(r, n).value, null, n); assert.match(val(r, n).note, /cannot be given/); }
+  assert.ok(r.values.filter(v => /Retention|fade/.test(v.name)).every(v => v.value === null)); assert.ok(!r.figures.some(f => f.title === 'Voltage against capacity'), 'no charge axis from an unknown step');
+  const text = resultCsv({ title: '', methods: [], names: {}, inputs: { datasets: [], params: {} }, ...r }); assert.match(text, /not even limits are given/); assert.match(text, /cannot be given/);
+  const rate = await gcd(program({ seg: [...two, ...two, [20, 20]], cur: false }), { rest: true }, 'gcd-rate', 'gcd', { current: '20', currentUnit: 'mA' }); for (const c of ['Cell capacitance', 'IR drop', 'ESR', 'ΔV after', 'Discharge time', 'Energy (', 'Mean power', 'Mean charge voltage']) assert.equal(col(rate, c)[0], null, c);
+  // the current shows a second part of the discharge that the tool leaves out: withheld, not half a capacity
+  const s = [[48, 20], [24, -20], [8, 0], [24, -20]], part = await gcd(program({ seg: [...s, ...s, [20, 20]], R: 0.5 }), { area: '5', Qth: '1' }, 'rfb-cycling', 'rfb'); assert.ok(col(part, 'Discharge capacity').every(x => x === null)); assert.ok(warned(part, /pauses inside a step|continues beyond the end/));
+  // a file that starts within a charge: the first charge has a lowest value only, so its efficiency has a highest one
+  const cut = await gcd(program({ seg: [[48, 20], [48, -20], [48, 20], [48, -20], [20, 20]], off: 5 }), { rest: false, area: '5', Qth: '1' }, 'rfb-cycling', 'rfb'), [ce0] = limits(cut, 'Coulombic efficiency'), [q0] = limits(cut, 'Charge capacity'); assert.equal(ce0[0], 0); assert.ok(ce0[1] >= 100); assert.ok(q0[0] <= 0.96 / 3.6 && q0[1] === null); assert.ok(warned(cut, /lowest value only/));
+  // a rest that was marked but not found by the tool is not counted as discharge
+  const m = await gcd(program({ seg: [...two, ...two, [20, 20]], R: 0.5, mark: () => true, cur: false }), { rest: true }, 'gcd-rate', 'gcd', { current: '20', currentUnit: 'mA' }); assert.equal(col(m, 'Discharge capacity')[0], null);
+  await assert.rejects(gcd(program({ seg: [...two, ...two, [20, 20]], cur: false }), { rest: true, Qth: '1', T: '25', lo: '10', hi: '90' }, 'rfb-pseudo', 'rfb', { current: '20', currentUnit: 'mA' }), /cannot be told from slow charge/);
+});
 test('D3 a curved voltage line and a small IR drop stay inside the limits', async () => {
   const make = ({ N, R, b = 0, col3 = true }) => { const t = [], V = [], A = []; let T = 0, q = 0; for (let c = 0; c < 3; c++) for (const s of [20, -20]) for (let j = 0; j < N; j++) { T += 48 / N; q += Math.sign(s) * 0.96 / N; t.push(T.toFixed(6)); V.push((q + b * q * q + s / 1e3 * R).toFixed(8)); A.push(s); } return col3 ? csv('time (s),V (V),I (mA)', t, V, A) : csv('time (s),V (V)', t, V); };
   for (const N of [10, 20]) for (const R of [0, 0.05, 0.5]) for (const b of [0, 0.1]) for (const col3 of [true, false]) holds(await gcd(make({ N, R, b, col3 }), { rest: false }, 'gcd-rate', 'gcd', col3 ? {} : { current: '20', currentUnit: 'mA' }), 'ESR', R, `${N} points, ${R} Ω, b ${b}, column ${col3}`);

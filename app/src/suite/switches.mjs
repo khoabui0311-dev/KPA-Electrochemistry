@@ -20,42 +20,77 @@ function reach(t, V, i, j, dir, end) {
   return w => (w > 0 ? Math.max(0, top, d[0][0] + g * (d[0][1] + w) / 2) * w : 0);
 }
 
+/* slowest and fastest change of V in direction dir between the lines i and j (per second) */
+function rates(t, V, i, j, dir) { let lo = Infinity, hi = -Infinity; for (let k = i + 1; k <= j; k++) if (t[k] > t[k - 1]) { const x = dir * (V[k] - V[k - 1]) / (t[k] - t[k - 1]); lo = Math.min(lo, x); hi = Math.max(hi, x); } return [lo, hi]; }
+
 /* the switch after line k of a file without a current column. The line with the extreme voltage belongs to the old step when the next
-   change is faster than the new step itself (an IR drop); otherwise it may already belong to the new one. */
-function byVoltage(t, V, k, dir, to, sure) {
+   change is faster than the new step itself by more than its rates differ (an IR drop, not noise); otherwise it may already belong to the new one. */
+function byVoltage(t, V, k, dir, to, old) {
   const n = t.length; if (k + 1 >= n) return { a: k, b: k, end: true };
-  if (t[k + 1] === t[k]) return { a: k, b: k + 1 };
-  const far = reach(t, V, k + 1, Math.min(n - 1, to), dir, false), seen = sure || far !== null && dir * (V[k + 1] - V[k]) > far(t[k + 1] - t[k]) * (1 + 1e-6);
+  if (t[k + 1] === t[k]) return { a: k, b: k + 1 }; if (k > 0 && t[k] === t[k - 1]) return { a: k - 1, b: k };
+  const last = Math.min(n - 1, to), far = reach(t, V, k + 1, last, dir, false), [lo, hi] = rates(t, V, k + 1, Math.max(k + 2, (k + 1 + last) >> 1), dir), [lo2, hi2] = rates(t, V, Math.max(0, Math.min(k - 1, (old + k) >> 1)), k, -dir), w = t[k + 1] - t[k], differ = Math.max(hi - lo, hi2 - lo2), seen = last - k > 4 && k - old > 4 && far !== null && dir * (V[k + 1] - V[k]) > (far(w) + differ * w) * (1 + 1e-6);
   return seen || k === 0 ? { a: k, b: k + 1 } : { a: k - 1, b: k + 1, either: true };
 }
 
 /* one cycle: lines that certainly belong to each step, and the two lines between which each switch lies */
 function steps(q, m, down) {
-  const { t, V, Iarr: A } = q, n = t.length; let cs, ce, ds, de, S = {};
+  const { t, V, Iarr: A } = q, n = t.length, max = A ? (q.max ??= A.reduce((x, i) => Math.max(x, Math.abs(i)), 0)) : 0; let cs, ce, ds, de, S = {};
+  /* +1 discharge, −1 charge, 0 rest: below 2 % of the largest current, as in the tool */
+  const way = A && (i => (Math.abs(A[i]) > 0.02 * max ? Math.sign(A[i]) * q.sd : 0));
   if (A) {
-    const max = A.reduce((x, i) => Math.max(x, Math.abs(i)), 0), way = i => (Math.abs(A[i]) > 0.02 * max ? Math.sign(A[i]) * q.sd : 0);   // 2 % as in the tool
     ds = way(m.i0) > 0 ? m.i0 : m.i0 + 1; de = m.i1; ce = m.ic1; cs = way(m.ic0) < 0 ? m.ic0 : m.ic0 + 1; while (cs > 0 && way(cs - 1) < 0) cs--;
     S = { cs: cs > 0 ? { a: cs - 1, b: cs } : { a: 0, b: 0, begin: true }, ce: { a: ce, b: ce + 1 }, ds: ds > 0 ? { a: ds - 1, b: ds } : { a: 0, b: 0, begin: true }, de: de + 1 < n ? { a: de, b: de + 1 } : { a: de, b: de, end: true } };
   } else {
-    S.ds = byVoltage(t, V, m.i0, down, m.i1, m.restDis > 0); S.de = byVoltage(t, V, m.i1, -down, m.i1 + (m.i1 - m.i0), false);
-    S.ce = m.i0 === m.ic1 ? S.ds : byVoltage(t, V, m.ic1, down, m.i0, false); S.cs = m.ic0 > 0 ? byVoltage(t, V, m.ic0, -down, m.ic1, m.restCh > 0) : { a: 0, b: 0, begin: true };
+    S.ds = byVoltage(t, V, m.i0, down, m.i1, m.ic0); S.de = byVoltage(t, V, m.i1, -down, m.i1 + (m.i1 - m.i0), m.i0);
+    S.ce = m.i0 === m.ic1 ? S.ds : byVoltage(t, V, m.ic1, down, m.i0, m.ic0); S.cs = m.ic0 > 0 ? byVoltage(t, V, m.ic0, -down, m.ic1, Math.max(0, 2 * m.ic0 - m.ic1)) : { a: 0, b: 0, begin: true };
     ds = S.ds.b; de = S.de.a; ce = S.ce.a; cs = S.cs.b;
   }
   /* a file that starts under current proves the start of that step only when its clock starts there */
   const known = s => (s.begin ? t[0] === 0 : t[s.a] === t[s.b]);
-  return { cs, ce, ds, de, S, shared: S.ce.a === S.ds.a && S.ce.b === S.ds.b, known };
+  return { cs, ce, ds, de, S, shared: S.ce.a === S.ds.a && S.ce.b === S.ds.b, known, way };
+}
+
+/* Is every step of this cycle what the tool takes it for? null, or the reason why no quantity can be given: 'current', 'pause',
+   'mark', 'rest' or 'noise'. Every boundary of the cycle is checked; what is found elsewhere in the file proves nothing here. */
+function unresolved(q, x, exact, o, down, prev, next) {
+  const { t, V, Iarr: A } = q, n = t.length, { cs, ce, ds, de, S, way } = x, charge = ce > cs && (!A || way(cs) < 0), from = charge ? cs : ds, parts = [[ds, de, down], ...(charge ? [[cs, ce, -down]] : [])];
+  if (A) {
+    /* the recorded current decides: only charge, then rest, then only discharge, and no further part of a step beyond its ends */
+    for (let i = ds; i <= de; i++) if (way(i) < 0) return 'current'; if (charge) for (let i = cs; i < ds; i++) if (way(i) > 0) return 'current';
+    let k = de + 1; while (k < n && way(k) === 0) k++; if (k < n && way(k) > 0) return 'current';
+    k = from - 1; while (k >= 0 && way(k) === 0) k--; if (k >= 0 && (charge ? way(k) < 0 : way(k) > 0)) return 'current';
+    /* a pause inside a step: its switches must be recorded on both sides too (the faded end of a constant-voltage charge is no pause) */
+    for (const [i, j] of parts) for (let c = i + 1; c <= j; c++) if (t[c] > t[c - 1] && (way(c) === 0) !== (way(c - 1) === 0) && !(i === cs && charge && A.slice(c, j + 1).every((_, z) => way(c + z) === 0))) return 'pause';
+    return null;
+  }
+  /* two lines at one time mark a switch: one that is not an end of these steps belongs to a rest or step the tool did not see */
+  const ends = new Set(Object.values(S).filter(s => !s.begin && !s.end).map(s => s.b)), mark = i => t[i] === t[i - 1] && (o.rest || V[i] !== V[i - 1]);
+  for (let i = from + 1; i <= de; i++) if (!ends.has(i) && mark(i)) return 'mark';
+  /* the same between this cycle and its neighbours: the step may go on after a rest */
+  if (prev) for (let i = prev.i0 + 2; i <= S.cs.a; i++) if (mark(i)) return 'mark';
+  if (next) { for (let i = S.de.b + 1; i < next.ic1; i++) if (i !== next.ic0 + 1 && mark(i)) return 'mark'; }
+  else if (o.rest) for (let i = de + 2, at = null; i <= n; i++) if (i === n || mark(i)) { if (at !== null && down * (V[i - 1] - V[at]) > 0) return 'mark'; at = i; }
+  if (o.rest) {
+    /* a rest looks like slow charge or discharge, so every end must be marked, and next to it the voltage must move as in the rest of the step */
+    if (!exact.cd) return 'rest';
+    for (const [i, j, dir] of parts) { const mid = (i + j) >> 1; if (j - i < 4) return 'rest'; const [lo, hi] = rates(t, V, i, mid, dir), [lo2, hi2] = rates(t, V, mid, j, dir), e = 1e-6 * Math.max(Math.abs(hi), Math.abs(hi2)); if (lo < lo2 - e || hi > hi2 + e || lo2 < lo - e || hi2 > hi + e) return 'rest'; }
+    return null;
+  }
+  /* a voltage that also moves back inside a step does not show where the step ends, unless the end is marked or a clear IR drop */
+  const back = parts.some(([i, j, dir]) => rates(t, V, i, j, dir)[0] < 0); return back && Object.values(S).some(s => s.either) ? 'noise' : null;
 }
 
 /* measured part of a step: charge, energy and duration between two of its lines */
 function inside(q, i, j) { const { t, V, Iarr: A, I } = q; let Q = 0, E = 0; for (let k = i + 1; k <= j; k++) { const dt = t[k] - t[k - 1], c = A ? Math.abs(A[k] + A[k - 1]) / 2 : I; Q += c * dt; E += c * (V[k] + V[k - 1]) / 2 * dt; } return { Q, E, T: t[j] - t[i] }; }
 
-/* limits of one cycle; o: {bat, two, half (energy ½CΔV²), int (capacitance from the energy integral)} */
-export function limitsOf(q, m, o) {
+/* limits of one cycle m between its neighbours prev and next; o: {bat, two, half (energy ½CΔV²), int (capacitance from the energy integral)} */
+export function limitsOf(q, m, o, prev, next) {
   const { t, V, Iarr: A, I } = q, down = m.Vend < m.Vtop ? -1 : 1, x = steps(q, m, down), { cs, ce, ds, de, S, known } = x, charge = fin(m.Qch) && ce >= cs, cur = k => (A ? Math.abs(A[k]) : I);
-  const exact = { s: known(S.ds), d: known(S.ds) && (known(S.de) || !!S.de.end), c: known(S.cs) && known(S.ce) }; exact.cd = exact.c && exact.d;
+  const exact = { s: known(S.ds), d: known(S.ds) && (known(S.de) || !!S.de.end), c: known(S.cs) && known(S.ce) }; if (A && charge && t[m.ic0] > t[cs]) exact.c = false;   // the tool starts the charge after its first recorded line
+  exact.cd = exact.c && exact.d;
   const R = Object.fromEntries(KEYS.map(k => [k, [Infinity, -Infinity]])), put = (k, ...v) => { for (const y of v) { if (Number.isNaN(y)) { R[k] = [NaN, NaN]; return; } R[k][0] = Math.min(R[k][0], y); R[k][1] = Math.max(R[k][1], y); } };
-  /* rests that are said to exist but were not found, without a current column: their time cannot be told from charge or discharge */
-  if (de <= ds || (!A && o.rest && !exact.cd && !q.rests)) return { ...x, exact: { s: false, d: false, c: false, cd: false }, C: NaN, R: Object.fromEntries(KEYS.map(k => [k, [NaN, NaN]])) };
+  const why = de <= ds ? 'few' : unresolved(q, x, exact, o, down, prev, next);
+  if (why) return { ...x, why, exact: { s: false, d: false, c: false, cd: false }, C: NaN, R: Object.fromEntries(KEYS.map(k => [k, [NaN, NaN]])) };
 
   /* relaxation right after the switch, which the tool counts to the drop */
   let kr = ds; while (kr < de - 1 && t[kr] - t[m.i0] < m.tIR - 1e-12) kr++;
@@ -65,7 +100,7 @@ export function limitsOf(q, m, o) {
 
   /* the unseen parts */
   const D = inside(q, ds, de), H = charge ? inside(q, cs, ce) : null, no = w => (w > 0 ? NaN : 0), rs = reach(t, V, kr, de, down, false) ?? no, re = reach(t, V, kr, de, down, true) ?? no, as = (H && reach(t, V, cs, ce, -down, false)) || no, ae = (H && reach(t, V, cs, ce, -down, true)) || no;
-  const ends = s => (known(s) || s.end ? [t[s.a]] : s.begin ? [-Infinity] : [t[s.a], t[s.b]]);
+  const ends = s => (known(s) || s.end ? [t[s.a]] : s.begin ? [-Infinity, t[s.a]] : [t[s.a], t[s.b]]);
   /* energy of an unseen part of w seconds next to line k: its voltage goes from V[k] towards `dir` at up to far(w) */
   const e = (k, w, far, dir) => (w > 0 ? [V[k], V[k] + dir * far(w) / 2].map(v => cur(k) * w * v).sort((a, b) => a - b) : [0, 0]);
   for (const a of ends(S.ds)) for (const b of ends(S.de)) {
