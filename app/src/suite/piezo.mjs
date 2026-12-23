@@ -1,6 +1,7 @@
 // Piezoionic experiments. All science: KPA-PIEZO-01.
 import { Piezo, loadChannel, detectEvents, analyzeEvents, sensitivitySummary, medianTaus, fitWholeRecording, periodicResponse, alignLoadLog, polarizationFit, cvRateSeries, stepProgram } from '../../lib/kpa_piezo.mjs';
 import { complete, increasing, refuse } from './workflow.mjs';
+import { impedanceWorkflow } from './piezo_eis.mjs';
 
 const TOOL = 'KPA-PIEZO-01', fin = Number.isFinite, mV = a => Array.from(a, v => v * 1e3);
 /* ---------- recording and its load ---------- */
@@ -169,7 +170,7 @@ const cvk = {
     R.method('D: Randles–Ševčík slope, peak currents corrected for slow kinetics.', 'k⁰: Nicholson and its extension, or Klingler–Kochi for irreversible peaks with α ≠ 0.5.', 'Peak current: above a line through the first part of the sweep.');
   },
 };
-export const PIEZO = [events, whole, lockin, align, bv, cvk];
+export const PIEZO = [events, whole, lockin, align, bv, cvk, impedanceWorkflow([events, whole, lockin])];
 
 /* ---------- synthetic data ---------- */
 const lines = (head, ...cols) => `${head}\n${cols[0].map((_, i) => cols.map(c => +c[i].toPrecision(7)).join(',')).join('\n')}\n`;

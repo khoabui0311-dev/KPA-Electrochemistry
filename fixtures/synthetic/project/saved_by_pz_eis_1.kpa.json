@@ -1,0 +1,3083 @@
+{
+ "format": "kpa-electrochemistry-project",
+ "version": 3,
+ "savedAt": "2026-12-23T11:59:42.127Z",
+ "app": "1.1.0-rc.8+piezo-eis.1",
+ "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+ "name": "pz_eis_first_version",
+ "nextId": 9,
+ "files": [
+  {
+   "id": "F1",
+   "name": "two_arcs.csv",
+   "source": "file",
+   "sha256": "83247e938551476eeaba04d3ad2a76420e868ca847022436a8c2d422fbfe20a7",
+   "size": 4480,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsNTAuMDAwMTI2NjY0MDY0NDk2LC0wLjE2NzExMjU4OTQ2MDQ4ODcKNzk0MzI4LjIzNDcyNDI4MTUsNTAuMDAwMjAwNzQ4OTM5MiwtMC4yMTAzODIyMTEyOTAxNTc2Mwo2MzA5NTcuMzQ0NDgwMTkzMiw1MC4wMDAzMTgxNjU0NDAzOSwtMC4yNjQ4NTUzNjM5MDk2MTA0CjUwMTE4Ny4yMzM2MjcyNzIzLDUwLjAwMDUwNDI1Nzc3MTQ0NiwtMC4zMzM0MzI4NTI2MzE3MzQ0CjM5ODEwNy4xNzA1NTM0OTczLDUwLjAwMDc5OTE5MzUzMDg5LC0wLjQxOTc2NjUwMTgxODExNjg3CjMxNjIyNy43NjYwMTY4Mzc5LDUwLjAwMTI2NjYzMzQyNjc2LC0wLjUyODQ1MzUzOTk4MjA3MDMKMjUxMTg4LjY0MzE1MDk1ODAzLDUwLjAwMjAwNzQ3MTI2MDc3NSwtMC42NjUyODEyNDM2NjkxNDUKMTk5NTI2LjIzMTQ5Njg4Nzk4LDUwLjAwMzE4MTYwODg2MDQ3LC0wLjgzNzUzNDc4MTI3NDQ0OTYKMTU4NDg5LjMxOTI0NjExMTMyLDUwLjAwNTA0MjQ2MzMxNTc4LC0xLjA1NDM4NDQ3Njk5MTkwMjkKMTI1ODkyLjU0MTE3OTQxNjcyLDUwLjAwNzk5MTY0Nzk1NzA1LC0xLjMyNzM3Mjc3MTc2NDE2MTIKMTAwMDAwLDUwLjAxMjY2NTYxMjQ5MTAwNiwtMS42NzEwMjYxMjI3ODE1ODcKNzk0MzIuODIzNDcyNDI4MTQsNTAuMDIwMDcyODk5NjYwNzc1LC0yLjEwMzYyMzA0OTM4ODc4ODQKNjMwOTUuNzM0NDQ4MDE5MzM1LDUwLjAzMTgxMTUzNDk4MTc4NCwtMi42NDgxNTY0Nzg3MTU4ODQKNTAxMTguNzIzMzYyNzI3MjIsNTAuMDUwNDEzMTk2MTQ0NTA0LC0zLjMzMzUzNjE2MTYyMjY0MzgKMzk4MTAuNzE3MDU1MzQ5NzM0LDUwLjA3OTg4Nzc1NTc0OTg5NCwtNC4xOTYwODQyNzgxMjUxMjMKMzE2MjIuNzc2NjAxNjgzNzk2LDUwLjEyNjU4Mzk5MjQ3MTQ3LC01LjI4MTM4MjE1Mjc0NDEwNQoyNTExOC44NjQzMTUwOTU3OTQsNTAuMjAwNTQ3ODgxODY0NDksLTYuNjQ2NTIzMjMyOTAzMjI3CjE5OTUyLjYyMzE0OTY4ODgsNTAuMzE3NjYwNzAzNDc0ODksLTguMzYyODA2NjI5NzA2MTk3CjE1ODQ4LjkzMTkyNDYxMTEzNCw1MC41MDI5OTExMDc0MjIwNzYsLTEwLjUxODg0NTI3NDcxNjY4MgoxMjU4OS4yNTQxMTc5NDE2NzMsNTAuNzk2MDE2NDkyMjk3MTEsLTEzLjIyMzkyMTE1OTU2MTIzMgoxMDAwMCw1MS4yNTg2NzE2MTc5MDE0ODQsLTE2LjYxMTExNzE3ODIzNjgxNAo3OTQzLjI4MjM0NzI0MjgxMyw1MS45ODc1NDU1MTMzNTE5NTQsLTIwLjgzOTE0NDgyMjA2OTMzNgo2MzA5LjU3MzQ0NDgwMTkyOSw1My4xMzE4NDcxNTA4NzAxNywtMjYuMDkwNjIyMzgwMTEwNgo1MDExLjg3MjMzNjI3MjcyNSw1NC45MTg2MDMwMzQxNzg0NCwtMzIuNTYyNDc5NjA4NTM2MwozOTgxLjA3MTcwNTUzNDk3MzMsNTcuNjg0OTQwODkzOTUzMjc1LC00MC40NDA4Mjk3OTMyNTkyMQozMTYyLjI3NzY2MDE2ODM3OTUsNjEuOTEyMTQ5MDIzNDkyODUsLTQ5Ljg0ODM0NTQxMTU0NDYzNQoyNTExLjg4NjQzMTUwOTU4LDY4LjI0NDA1OTA0NDM4MzkyLC02MC43NDk2MTA5NjY5ODA5NzQKMTk5NS4yNjIzMTQ5Njg4Nzg5LDc3LjQ1MDYxMjMxMzA0MzI4LC03Mi44MDc4MjcwODEyNjE2NQoxNTg0Ljg5MzE5MjQ2MTExNCw5MC4yNzM5NDExOTI4NjI0OCwtODUuMjIxOTYzOTM1MzI2NTEKMTI1OC45MjU0MTE3OTQxNjczLDEwNy4xMDU3NzM0NzUwMDQzOCwtOTYuNjUwNDQ4Nzk1MDM1MzMKMTAwMCwxMjcuNTU3OTkyNDYzNzA0NDgsLTEwNS40MDQwNTkyODM5MDA1Mgo3OTQuMzI4MjM0NzI0MjgxMywxNTAuMjAyMDA4MTU3ODY5MywtMTEwLjAxODAwNDM5MjMzMjUKNjMwLjk1NzM0NDQ4MDE5MywxNzIuODMxNzI2NDk0MTc1MywtMTA5Ljk3ODIzMjU1Mzc0MDcyCjUwMS4xODcyMzM2MjcyNzI0NiwxOTMuMjQ5MDcwOTE0NDkwNDYsLTEwNi4wNjU2Mzk4MDMxMTQ0MgozOTguMTA3MTcwNTUzNDk3MywyMTAuMDQ0NTUxNjYwOTI0OTgsLTEwMC4wMTUxNDQ0ODk4OTU3NQozMTYuMjI3NzY2MDE2ODM3OTYsMjIyLjg1MTA5NjY1NjI1NDU4LC05My44MDE4MTk3NjcwMzcxNwoyNTEuMTg4NjQzMTUwOTU3OTcsMjMyLjA3ODk1NzM0NDI3MTEsLTg5LjA4OTQ5MzYyMDg0OTUyCjE5OS41MjYyMzE0OTY4ODc4NywyMzguNDg4NDg4ODcyNjkyNDQsLTg3LjA2MTAyMDU3MDQ0NDcxCjE1OC40ODkzMTkyNDYxMTE0LDI0Mi44NzM2MDc5NjkyOTY0MiwtODguNTE3OTEwNDQ5NDg3NzcKMTI1Ljg5MjU0MTE3OTQxNjc0LDI0NS45MTU2ODA3MjYzMTY1NCwtOTQuMDY4MjMyNzY4MTAwMDIKMTAwLDI0OC4xNTcwMTg3ODQ1MjU1OCwtMTA0LjI5OTM1MDE4MTQ2MDM3Cjc5LjQzMjgyMzQ3MjQyODIxLDI1MC4wMzM0MDg0NTc4MzAzLC0xMTkuOTA4NTk1MzA2MTIxNTcKNjMuMDk1NzM0NDQ4MDE5MywyNTEuOTI5ODQyMTY4MzQ1ODYsLTE0MS44MDAyMTUzMDE4OTI4OAo1MC4xMTg3MjMzNjI3MjcyNDUsMjU0LjI0NjgxODc2OTg3NTM4LC0xNzEuMTY0NDE5MTc0MDM3OTMKMzkuODEwNzE3MDU1MzQ5NjksMjU3LjQ3OTExMzc4MTkxNzY1LC0yMDkuNTUxMTU2MTI4NDI4NzcKMzEuNjIyNzc2NjAxNjgzNzk2LDI2Mi4zMTc4MTg0MjU0MjM4NywtMjU4Ljk0NTM4NDA4ODI1NTU0CjI1LjExODg2NDMxNTA5NTgyNCwyNjkuNzkzNTY5NDQ5MTczMiwtMzIxLjg0MzY0NzIyNjExNjQKMTkuOTUyNjIzMTQ5Njg4Nzg3LDI4MS40ODY2MjAyOTY5NzI5NCwtNDAxLjMyMjAyMDY4NjI5MjgKMTUuODQ4OTMxOTI0NjExMTQyLDI5OS44MzgxODQ4NTI4OTU2NywtNTAxLjA2ODg4MDAxNDE0MDcKMTIuNTg5MjU0MTE3OTQxNjYsMzI4LjYwNDU1NDI2MTIyNzIsLTYyNS4zMjU5NDQyOTcwNDYyCjEwLDM3My40OTEwMzc0MTE3NjI3LC03NzguNjI4MzU3OTc4NDMxNAo3Ljk0MzI4MjM0NzI0MjgyMiw0NDIuOTYxNzM2NTY2NzA1NiwtOTY1LjE1MDU2MDMxMzYyOAo2LjMwOTU3MzQ0NDgwMTkzLDU0OS4wOTA1NzYzMDk2NTQ4LC0xMTg3LjM1Njc0NzU0NDA0MTEKNS4wMTE4NzIzMzYyNzI3MjU1LDcwOC4wMTMwNjE5MDEwODM5LC0xNDQzLjU5MTYyMDkxMDg5MDUKMy45ODEwNzE3MDU1MzQ5Njk2LDkzOC45OTM3MTQ1OTQxNjkzLC0xNzI0LjQ0ODkyMDU0OTk1NjUKMy4xNjIyNzc2NjAxNjgzNzk1LDEyNjAuNTM4NDU2MDk4MzU0MywtMjAwOC42NTc3MjcyNTkxODM1CjIuNTExODg2NDMxNTA5NTgyNCwxNjgyLjI4NTI5OTE1MTU5ODMsLTIyNjEuMTU5OTA0Mzc2NjA4NwoxLjk5NTI2MjMxNDk2ODg3ODgsMjE5NC4yNjUwOTMyNjUyMjYsLTI0MzcuOTUwOTcwMzY5NjU1NAoxLjU4NDg5MzE5MjQ2MTExNCwyNzYwLjQ3NjY2NTMwMTU5MTgsLTI1MDAuMzc2MzcwMDAwNTcwNwoxLjI1ODkyNTQxMTc5NDE2NjIsMzMyNS42MTUxOTcyNDE2NTc0LC0yNDMzLjE0NzM3OTg2Njg3NQoxLDM4MzQuNzgzNjg1Nzk3NjQ2NywtMjI1Mi42Mzc1NDM4NTczNTEKMC43OTQzMjgyMzQ3MjQyODIzLDQyNTIuOTA3NTkxODUzNzk2NSwtMTk5OC4wMTU0ODY0NzU1NjQ2CjAuNjMwOTU3MzQ0NDgwMTkzLDQ1NzAuODk5NTc0NzM5MTk1LC0xNzEzLjE0NTUyMzg0MzQyNgowLjUwMTE4NzIzMzYyNzI3MjUsNDc5OC45MDYyNTI2Nzc1NjQsLTE0MzIuNjAwMzM5Njk5Nzg0OQowLjM5ODEwNzE3MDU1MzQ5NjksNDk1NS41NzYzODM2ODM4MzksLTExNzcuMTQ0MDYyNDQwOTA2CjAuMzE2MjI3NzY2MDE2ODM3OSw1MDYwLjEwNDY0NzE4ODA4MywtOTU1LjgwNzY2NjY3MjkyNDUKMC4yNTExODg2NDMxNTA5NTgyLDUxMjguNDgwOTM0MzA4MzM3LC03NzAuMDE2NjAzNDI1MTg4OQowLjE5OTUyNjIzMTQ5Njg4NzksNTE3Mi42MzI3MzUxMTQ1MjMsLTYxNy4xODEwNjQzMTAyMzMyCjAuMTU4NDg5MzE5MjQ2MTExNCw1MjAwLjkwNDIwMTE5ODMyMiwtNDkzLjA1OTY2NzY2NjE1MDQKMC4xMjU4OTI1NDExNzk0MTY2Miw1MjE4LjkwOTk4NDY1OTEzOSwtMzkzLjA3NTQ4Mzc3MjIzCjAuMSw1MjMwLjMzODQwODg3NzU4OSwtMzEyLjk0OTAyNDA5MzY5MDMKMC4wNzk0MzI4MjM0NzI0MjgyMSw1MjM3LjU3NjM0NTU2MDU5MywtMjQ4Ljk0NTQ4NDgyMjc3NzM2CjAuMDYzMDk1NzM0NDQ4MDE5Myw1MjQyLjE1NDAwOTQzNzI5MSwtMTk3LjkyNTkwNTM4Mjc0MjgzCjAuMDUwMTE4NzIzMzYyNzI3MjUsNTI0NS4wNDY2NDYxMzgyOSwtMTU3LjMwOTIyNTY1NTc3NDcKMC4wMzk4MTA3MTcwNTUzNDk2OSw1MjQ2Ljg3MzUwMTk1NDUzNzUsLTEyNS4wMDA4NTYxNDAyNDk1MgowLjAzMTYyMjc3NjYwMTY4MzgsNTI0OC4wMjY4NTc3NjkxNTk1LC05OS4zMTQ2MjU2MjM1Mjk4NAowLjAyNTExODg2NDMxNTA5NTgyMiw1MjQ4Ljc1NDg1MDA4MDczMywtNzguODk5OTAwODk4MzQ3NDQKMC4wMTk5NTI2MjMxNDk2ODg3ODUsNTI0OS4yMTQyOTEzMDQ3NDMsLTYyLjY3ODE3ODgzMTc0ODQyCjAuMDE1ODQ4OTMxOTI0NjExMTQsNTI0OS41MDQyMjI1NzY5ODgsLTQ5Ljc4OTkzNDMzMzgwMTE1NgowLjAxMjU4OTI1NDExNzk0MTY2MSw1MjQ5LjY4NzE3NDE0NjYxNSwtMzkuNTUwOTk3ODA0MzY5NzYKMC4wMSw1MjQ5LjgwMjYxNTY3MjgxNSwtMzEuNDE3MTk5NjA3OTE0NDE2Cg=="
+  },
+  {
+   "id": "F5",
+   "name": "one_arc.csv",
+   "source": "file",
+   "sha256": "0719c05f05e826e24d00c98225ebd91b43a85442758412acf0615c1a77d10fb3",
+   "size": 4510,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsMjAwLjAwMDAwMDAxMjY2NTE0LC0wLjAwNzk1Nzc0NzE1NDU3NDYxCjc5NDMyOC4yMzQ3MjQyODE1LDIwMC4wMDAwMDAwMjAwNzI5MiwtMC4wMTAwMTgyMTAxMTM1MTE4NjEKNjMwOTU3LjM0NDQ4MDE5MzIsMjAwLjAwMDAwMDAzMTgxMzQsLTAuMDEyNjEyMTc5MjkyNTYzNzk0CjUwMTE4Ny4yMzM2MjcyNzIzLDIwMC4wMDAwMDAwNTA0MjA4NSwtMC4wMTU4Nzc3OTMwMDk0NTM2NTQKMzk4MTA3LjE3MDU1MzQ5NzMsMjAwLjAwMDAwMDA3OTkxMTY3LC0wLjAxOTk4ODk1NzEwMjY5MTA5CjMxNjIyNy43NjYwMTY4Mzc5LDIwMC4wMDAwMDAxMjY2NTE0OSwtMC4wMjUxNjQ2MDYwNTE2MDYwOQoyNTExODguNjQzMTUwOTU4MDMsMjAwLjAwMDAwMDIwMDcyOTA2LC0wLjAzMTY4MDM2MjAzNTY4NjgyCjE5OTUyNi4yMzE0OTY4ODc5OCwyMDAuMDAwMDAwMzE4MTM0MTQsLTAuMDM5ODgzMjEyODIwNjI4ODQ0CjE1ODQ4OS4zMTkyNDYxMTEzMiwyMDAuMDAwMDAwNTA0MjA4NjMsLTAuMDUwMjA5OTkwMTIyMDE2MDMKMTI1ODkyLjU0MTE3OTQxNjcyLDIwMC4wMDAwMDA3OTkxMTY4LC0wLjA2MzIxMDYzMjQ4NjgxMTgyCjEwMDAwMCwyMDAuMDAwMDAxMjY2NTE0OCwtMC4wNzk1Nzc0NzE1MjU3OTA0OAo3OTQzMi44MjM0NzI0MjgxNCwyMDAuMDAwMDAyMDA3MjkwNjgsLTAuMTAwMTgyMTAxMDk1MzAxODkKNjMwOTUuNzM0NDQ4MDE5MzM1LDIwMC4wMDAwMDMxODEzNDEzMywtMC4xMjYxMjE3OTI4NDYxOTMxCjUwMTE4LjcyMzM2MjcyNzIyLDIwMC4wMDAwMDUwNDIwODYyLC0wLjE1ODc3NzkyOTkzNjAyMzMKMzk4MTAuNzE3MDU1MzQ5NzM0LDIwMC4wMDAwMDc5OTExNjgxLC0wLjE5OTg4OTU3MDcxMDYzNTM0CjMxNjIyLjc3NjYwMTY4Mzc5NiwyMDAuMDAwMDEyNjY1MTQ3OTIsLTAuMjUxNjQ2MDU5ODg1MDA4MgoyNTExOC44NjQzMTUwOTU3OTQsMjAwLjAwMDAyMDA3MjkwNjcsLTAuMzE2ODAzNjE5MDk3NzUyODQKMTk5NTIuNjIzMTQ5Njg4OCwyMDAuMDAwMDMxODEzNDEzMSwtMC4zOTg4MzIxMjU2OTQwMjI1NAoxNTg0OC45MzE5MjQ2MTExMzQsMjAwLjAwMDA1MDQyMDg2MTY3LC0wLjUwMjA5OTg5NjIwNzUzMDgKMTI1ODkuMjU0MTE3OTQxNjczLDIwMC4wMDAwNzk5MTE2Nzk5MywtMC42MzIxMDYzMTQ4NjY2MDc3CjEwMDAwLDIwMC4wMDAxMjY2NTE0NzYzNCwtMC43OTU3NzQ2OTUzMDIyNjgKNzk0My4yODIzNDcyNDI4MTMsMjAwLjAwMDIwMDcyOTA1OTcsLTEuMDAxODIwOTcxMTM2MjkwMgo2MzA5LjU3MzQ0NDgwMTkyOSwyMDAuMDAwMzE4MTM0MTEyNzcsLTEuMjYxMjE3ODQ5MDE3MTE1NQo1MDExLjg3MjMzNjI3MjcyNSwyMDAuMDAwNTA0MjA4NTcwODcsLTEuNTg3Nzc5MTQwODQ2OTg5NwozOTgxLjA3MTcwNTUzNDk3MzMsMjAwLjAwMDc5OTExNjY4NDQyLC0xLjk5ODg5NTM5MDgzMDg3MwozMTYyLjI3NzY2MDE2ODM3OTUsMjAwLjAwMTI2NjUxNDQ3NDcsLTIuNTE2NDU5OTY3Nzk3NTk1CjI1MTEuODg2NDMxNTA5NTgsMjAwLjAwMjAwNzI4OTg3MTc2LC0zLjE2ODAzNDkzMTg2MjQ2OTQKMTk5NS4yNjIzMTQ5Njg4Nzg5LDIwMC4wMDMxODEzMzkzMDYwMiwtMy45ODgzMTg3NDQ2NzU5OTczCjE1ODQuODkzMTkyNDYxMTE0LDIwMC4wMDUwNDIwODExMzI2MSwtNS4wMjA5OTM5NDk0NTEwNDcKMTI1OC45MjU0MTE3OTQxNjczLDIwMC4wMDc5OTExNTUzNDk2LC02LjMyMTA1MzE0NzE3MTc1NQoxMDAwLDIwMC4wMTI2NjUxMTU4NzQxNywtNy45NTc3MjY5OTc0MzY4MDUKNzk0LjMyODIzNDcyNDI4MTMsMjAwLjAyMDA3MjgyNjE5MTg2LC0xMC4wMTgxNjk4OTQ3OTQwMQo2MzAuOTU3MzQ0NDgwMTkzLDIwMC4wMzE4MTMyMTA4ODQ2LC0xMi42MTIwOTkwNDU4NjAxMzQKNTAxLjE4NzIzMzYyNzI3MjQ2LDIwMC4wNTA0MjAzNTM3MjM3LC0xNS44Nzc2MzI4OTY4MjU3ODUKMzk4LjEwNzE3MDU1MzQ5NzMsMjAwLjA3OTkxMDQwNDA1ODI0LC0xOS45ODg2Mzc2Mzc4ODI4CjMxNi4yMjc3NjYwMTY4Mzc5NiwyMDAuMTI2NjQ4MjcxNTE0NzQsLTI1LjE2Mzk2ODY0MTQ3MTUzOAoyNTEuMTg4NjQzMTUwOTU3OTcsMjAwLjIwMDcyMTAwOTY1MDMyLC0zMS42NzkwOTAyNTQxMDc4MzcKMTk5LjUyNjIzMTQ5Njg4Nzg3LDIwMC4zMTgxMTM4OTI0NDIxLC0zOS44ODA2NzUzNDIzNTE2NQoxNTguNDg5MzE5MjQ2MTExNCwyMDAuNTA0MTU3NzgxNTcyMjUsLTUwLjIwNDkyNzM3NTYzMjIyNAoxMjUuODkyNTQxMTc5NDE2NzQsMjAwLjc5ODk4OTExNTAwNTEsLTYzLjIwMDUzMTU3NTQ1MDgxCjEwMCwyMDEuMjY2MTk0MDY0ODI1OCwtNzkuNTU3MzE5NDQxNTE0Ngo3OS40MzI4MjM0NzI0MjgyMSwyMDIuMDA2NDg1MTU3Nzk1MTQsLTEwMC4xNDE4OTgzNTU3MTk2OAo2My4wOTU3MzQ0NDgwMTkzLDIwMy4xNzkzMTg0MzA3NzA4NSwtMTI2LjA0MTU5NjY1ODI4NTg1CjUwLjExODcyMzM2MjcyNzI0NSwyMDUuMDM3MDA2ODEyNTk3NzIsLTE1OC42MTc5NzY5OTMwMjA3NgozOS44MTA3MTcwNTUzNDk2OSwyMDcuOTc4NDE2NzQ3NDA1ODQsLTE5OS41NzA2MTA1Njk4NzgxCjMxLjYyMjc3NjYwMTY4Mzc5NiwyMTIuNjMzMTQ3ODE4MDQwOSwtMjUxLjAxMDI0NDE0NjM1MzY3CjI1LjExODg2NDMxNTA5NTgyNCwyMTkuOTkyNjQ0Njc3MjkzMzYsLTMxNS41MzY4NzE5MjY2ODA0CjE5Ljk1MjYyMzE0OTY4ODc4NywyMzEuNjEyMjc0NDMxNTc4NSwtMzk2LjMxMDUzMDA5MzcwNzAzCjE1Ljg0ODkzMTkyNDYxMTE0MiwyNDkuOTE3NDg1NjM4NTY0NjcsLTQ5Ny4wODcxODgzNDg2MzA2NgoxMi41ODkyNTQxMTc5NDE2NiwyNzguNjU0NTk2OTk2OTY0NiwtNjIyLjE2MjcxMTMxOTIwNzkKMTAsMzIzLjUyMjYxNTE1OTI4ODIsLTc3Ni4xMTU0ODA2NzMyMzgyCjcuOTQzMjgyMzQ3MjQyODIyLDM5Mi45ODE2NjE5Mzk0MzQxNiwtOTYzLjE1NDM5NDYwNzc3MjYKNi4zMDk1NzM0NDQ4MDE5Myw0OTkuMTAzMTQ4ODMyMTY3OSwtMTE4NS43NzEwNzg0NjMwOTA4CjUuMDExODcyMzM2MjcyNzI1NSw2NTguMDIwOTk0ODEwNTM3NiwtMTQ0Mi4zMzIwNDk5NjgxOTQzCjMuOTgxMDcxNzA1NTM0OTY5Niw4ODguOTk4NzE5OTk0OTIwOSwtMTcyMy40NDgzOTMxNDA5MDQ1CjMuMTYyMjc3NjYwMTY4Mzc5NSwxMjEwLjU0MTYxNDMyMTg5LC0yMDA3Ljg2Mjk3Mjc0ODE4CjIuNTExODg2NDMxNTA5NTgyNCwxNjMyLjI4NzI5MTg2NzU0NjQsLTIyNjAuNTI4NjA0NzQ5ODg1CjEuOTk1MjYyMzE0OTY4ODc4OCwyMTQ0LjI2NjM1MDU4ODYxMiwtMjQzNy40NDk1MDk0MDc3MTMKMS41ODQ4OTMxOTI0NjExMTQsMjcxMC40Nzc0NTg2MjA4NTczLC0yNDk5Ljk3ODA0NDQ3NTc2MDcKMS4yNTg5MjU0MTE3OTQxNjYyLDMyNzUuNjE1Njk3NzkzMDA3MywtMjQzMi44MzA5NzgxOTI3NDQ2CjEsMzc4NC43ODQwMDE2MjQ0ODg2LC0yMjUyLjM4NjIxNjg0MTk0MzcKMC43OTQzMjgyMzQ3MjQyODIzLDQyMDIuOTA3NzkxMTI3MTc4LC0xOTk3LjgxNTg1MDIxNDczNTcKMC42MzA5NTczNDQ0ODAxOTMsNDUyMC44OTk3MDA0NzIyNDQsLTE3MTIuOTg2OTQ3MDY2NDY2CjAuNTAxMTg3MjMzNjI3MjcyNSw0NzQ4LjkwNjMzMjAwOTc3NCwtMTQzMi40NzQzNzc2NTkyNTAyCjAuMzk4MTA3MTcwNTUzNDk2OSw0OTA1LjU3NjQzMzczOTA4NjUsLTExNzcuMDQ0MDA3MjIwOTU5NAowLjMxNjIyNzc2NjAxNjgzNzksNTAxMC4xMDQ2Nzg3NzA4MTIsLTk1NS43MjgxODk5NzkzNDg2CjAuMjUxMTg4NjQzMTUwOTU4Miw1MDc4LjQ4MDk1NDIzNTY5MywtNzY5Ljk1MzQ3MjgzOTgKMC4xOTk1MjYyMzE0OTY4ODc5LDUxMjIuNjMyNzQ3Njg3ODM1LC02MTcuMTMwOTE3OTAxOTQwMgowLjE1ODQ4OTMxOTI0NjExMTQsNTE1MC45MDQyMDkxMzE1NDYsLTQ5My4wMTk4MzQ5NTcyNDkxNQowLjEyNTg5MjU0MTE3OTQxNjYyLDUxNjguOTA5OTg5NjY0NjY1LC0zOTMuMDQzODQzNTI2NDIwOTcKMC4xLDUxODAuMzM4NDEyMDM1ODYyLC0zMTIuOTIzODkxMzUyODU4NDUKMC4wNzk0MzI4MjM0NzI0MjgyMSw1MTg3LjU3NjM0NzU1MzMyOSwtMjQ4LjkyNTUyMTE3NzAwMjI4CjAuMDYzMDk1NzM0NDQ4MDE5Myw1MTkyLjE1NDAxMDY5NDYyMiwtMTk3LjkxMDA0NzY5NTE3NzMzCjAuMDUwMTE4NzIzMzYyNzI3MjUsNTE5NS4wNDY2NDY5MzE2MTI1LC0xNTcuMjk2NjI5NDQ2Nzc0NzcKMC4wMzk4MTA3MTcwNTUzNDk2OSw1MTk2Ljg3MzUwMjQ1NTA5LC0xMjQuOTkwODUwNjE1Nzc1NzQKMC4wMzE2MjI3NzY2MDE2ODM4LDUxOTguMDI2ODU4MDg0OTg3LC05OS4zMDY2Nzc5NTI5Mjk3NQowLjAyNTExODg2NDMxNTA5NTgyMiw1MTk4Ljc1NDg1MDI4MDAwNywtNzguODkzNTg3ODM5MTg1ODMKMC4wMTk5NTI2MjMxNDk2ODg3ODUsNTE5OS4yMTQyOTE0MzA0NzYsLTYyLjY3MzE2NDE5MDYwNzAyCjAuMDE1ODQ4OTMxOTI0NjExMTQsNTE5OS41MDQyMjI2NTYzMiwtNDkuNzg1OTUxMDYyNzU0NjA2CjAuMDEyNTg5MjU0MTE3OTQxNjYxLDUxOTkuNjg3MTc0MTk2NjcsLTM5LjU0NzgzMzc3OTcxMDQ2CjAuMDEsNTE5OS44MDI2MTU3MDQzOTgsLTMxLjQxNDY4NjMzMzc5MTk0Cg=="
+  }
+ ],
+ "imports": [
+  {
+   "id": "I2",
+   "fileId": "F1",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I6",
+   "fileId": "F5",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  }
+ ],
+ "spectra": [
+  {
+   "id": "S3",
+   "importId": "I2",
+   "name": "two_arcs",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 50.000126664064496,
+     "im": -0.1671125894604887,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 794328.2347242815,
+     "re": 50.0002007489392,
+     "im": -0.21038221129015763,
+     "cycle": null
+    },
+    {
+     "rowId": "L4",
+     "line": 4,
+     "endLine": 4,
+     "status": "ok",
+     "reason": null,
+     "f": 630957.3444801932,
+     "re": 50.00031816544039,
+     "im": -0.2648553639096104,
+     "cycle": null
+    },
+    {
+     "rowId": "L5",
+     "line": 5,
+     "endLine": 5,
+     "status": "ok",
+     "reason": null,
+     "f": 501187.2336272723,
+     "re": 50.000504257771446,
+     "im": -0.3334328526317344,
+     "cycle": null
+    },
+    {
+     "rowId": "L6",
+     "line": 6,
+     "endLine": 6,
+     "status": "ok",
+     "reason": null,
+     "f": 398107.1705534973,
+     "re": 50.00079919353089,
+     "im": -0.41976650181811687,
+     "cycle": null
+    },
+    {
+     "rowId": "L7",
+     "line": 7,
+     "endLine": 7,
+     "status": "ok",
+     "reason": null,
+     "f": 316227.7660168379,
+     "re": 50.00126663342676,
+     "im": -0.5284535399820703,
+     "cycle": null
+    },
+    {
+     "rowId": "L8",
+     "line": 8,
+     "endLine": 8,
+     "status": "ok",
+     "reason": null,
+     "f": 251188.64315095803,
+     "re": 50.002007471260775,
+     "im": -0.665281243669145,
+     "cycle": null
+    },
+    {
+     "rowId": "L9",
+     "line": 9,
+     "endLine": 9,
+     "status": "ok",
+     "reason": null,
+     "f": 199526.23149688798,
+     "re": 50.00318160886047,
+     "im": -0.8375347812744496,
+     "cycle": null
+    },
+    {
+     "rowId": "L10",
+     "line": 10,
+     "endLine": 10,
+     "status": "ok",
+     "reason": null,
+     "f": 158489.31924611132,
+     "re": 50.00504246331578,
+     "im": -1.0543844769919029,
+     "cycle": null
+    },
+    {
+     "rowId": "L11",
+     "line": 11,
+     "endLine": 11,
+     "status": "ok",
+     "reason": null,
+     "f": 125892.54117941672,
+     "re": 50.00799164795705,
+     "im": -1.3273727717641612,
+     "cycle": null
+    },
+    {
+     "rowId": "L12",
+     "line": 12,
+     "endLine": 12,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 50.012665612491006,
+     "im": -1.671026122781587,
+     "cycle": null
+    },
+    {
+     "rowId": "L13",
+     "line": 13,
+     "endLine": 13,
+     "status": "ok",
+     "reason": null,
+     "f": 79432.82347242814,
+     "re": 50.020072899660775,
+     "im": -2.1036230493887884,
+     "cycle": null
+    },
+    {
+     "rowId": "L14",
+     "line": 14,
+     "endLine": 14,
+     "status": "ok",
+     "reason": null,
+     "f": 63095.734448019335,
+     "re": 50.031811534981784,
+     "im": -2.648156478715884,
+     "cycle": null
+    },
+    {
+     "rowId": "L15",
+     "line": 15,
+     "endLine": 15,
+     "status": "ok",
+     "reason": null,
+     "f": 50118.72336272722,
+     "re": 50.050413196144504,
+     "im": -3.3335361616226438,
+     "cycle": null
+    },
+    {
+     "rowId": "L16",
+     "line": 16,
+     "endLine": 16,
+     "status": "ok",
+     "reason": null,
+     "f": 39810.717055349734,
+     "re": 50.079887755749894,
+     "im": -4.196084278125123,
+     "cycle": null
+    },
+    {
+     "rowId": "L17",
+     "line": 17,
+     "endLine": 17,
+     "status": "ok",
+     "reason": null,
+     "f": 31622.776601683796,
+     "re": 50.12658399247147,
+     "im": -5.281382152744105,
+     "cycle": null
+    },
+    {
+     "rowId": "L18",
+     "line": 18,
+     "endLine": 18,
+     "status": "ok",
+     "reason": null,
+     "f": 25118.864315095794,
+     "re": 50.20054788186449,
+     "im": -6.646523232903227,
+     "cycle": null
+    },
+    {
+     "rowId": "L19",
+     "line": 19,
+     "endLine": 19,
+     "status": "ok",
+     "reason": null,
+     "f": 19952.6231496888,
+     "re": 50.31766070347489,
+     "im": -8.362806629706197,
+     "cycle": null
+    },
+    {
+     "rowId": "L20",
+     "line": 20,
+     "endLine": 20,
+     "status": "ok",
+     "reason": null,
+     "f": 15848.931924611134,
+     "re": 50.502991107422076,
+     "im": -10.518845274716682,
+     "cycle": null
+    },
+    {
+     "rowId": "L21",
+     "line": 21,
+     "endLine": 21,
+     "status": "ok",
+     "reason": null,
+     "f": 12589.254117941673,
+     "re": 50.79601649229711,
+     "im": -13.223921159561232,
+     "cycle": null
+    },
+    {
+     "rowId": "L22",
+     "line": 22,
+     "endLine": 22,
+     "status": "ok",
+     "reason": null,
+     "f": 10000,
+     "re": 51.258671617901484,
+     "im": -16.611117178236814,
+     "cycle": null
+    },
+    {
+     "rowId": "L23",
+     "line": 23,
+     "endLine": 23,
+     "status": "ok",
+     "reason": null,
+     "f": 7943.282347242813,
+     "re": 51.987545513351954,
+     "im": -20.839144822069336,
+     "cycle": null
+    },
+    {
+     "rowId": "L24",
+     "line": 24,
+     "endLine": 24,
+     "status": "ok",
+     "reason": null,
+     "f": 6309.573444801929,
+     "re": 53.13184715087017,
+     "im": -26.0906223801106,
+     "cycle": null
+    },
+    {
+     "rowId": "L25",
+     "line": 25,
+     "endLine": 25,
+     "status": "ok",
+     "reason": null,
+     "f": 5011.872336272725,
+     "re": 54.91860303417844,
+     "im": -32.5624796085363,
+     "cycle": null
+    },
+    {
+     "rowId": "L26",
+     "line": 26,
+     "endLine": 26,
+     "status": "ok",
+     "reason": null,
+     "f": 3981.0717055349733,
+     "re": 57.684940893953275,
+     "im": -40.44082979325921,
+     "cycle": null
+    },
+    {
+     "rowId": "L27",
+     "line": 27,
+     "endLine": 27,
+     "status": "ok",
+     "reason": null,
+     "f": 3162.2776601683795,
+     "re": 61.91214902349285,
+     "im": -49.848345411544635,
+     "cycle": null
+    },
+    {
+     "rowId": "L28",
+     "line": 28,
+     "endLine": 28,
+     "status": "ok",
+     "reason": null,
+     "f": 2511.88643150958,
+     "re": 68.24405904438392,
+     "im": -60.749610966980974,
+     "cycle": null
+    },
+    {
+     "rowId": "L29",
+     "line": 29,
+     "endLine": 29,
+     "status": "ok",
+     "reason": null,
+     "f": 1995.2623149688789,
+     "re": 77.45061231304328,
+     "im": -72.80782708126165,
+     "cycle": null
+    },
+    {
+     "rowId": "L30",
+     "line": 30,
+     "endLine": 30,
+     "status": "ok",
+     "reason": null,
+     "f": 1584.893192461114,
+     "re": 90.27394119286248,
+     "im": -85.22196393532651,
+     "cycle": null
+    },
+    {
+     "rowId": "L31",
+     "line": 31,
+     "endLine": 31,
+     "status": "ok",
+     "reason": null,
+     "f": 1258.9254117941673,
+     "re": 107.10577347500438,
+     "im": -96.65044879503533,
+     "cycle": null
+    },
+    {
+     "rowId": "L32",
+     "line": 32,
+     "endLine": 32,
+     "status": "ok",
+     "reason": null,
+     "f": 1000,
+     "re": 127.55799246370448,
+     "im": -105.40405928390052,
+     "cycle": null
+    },
+    {
+     "rowId": "L33",
+     "line": 33,
+     "endLine": 33,
+     "status": "ok",
+     "reason": null,
+     "f": 794.3282347242813,
+     "re": 150.2020081578693,
+     "im": -110.0180043923325,
+     "cycle": null
+    },
+    {
+     "rowId": "L34",
+     "line": 34,
+     "endLine": 34,
+     "status": "ok",
+     "reason": null,
+     "f": 630.957344480193,
+     "re": 172.8317264941753,
+     "im": -109.97823255374072,
+     "cycle": null
+    },
+    {
+     "rowId": "L35",
+     "line": 35,
+     "endLine": 35,
+     "status": "ok",
+     "reason": null,
+     "f": 501.18723362727246,
+     "re": 193.24907091449046,
+     "im": -106.06563980311442,
+     "cycle": null
+    },
+    {
+     "rowId": "L36",
+     "line": 36,
+     "endLine": 36,
+     "status": "ok",
+     "reason": null,
+     "f": 398.1071705534973,
+     "re": 210.04455166092498,
+     "im": -100.01514448989575,
+     "cycle": null
+    },
+    {
+     "rowId": "L37",
+     "line": 37,
+     "endLine": 37,
+     "status": "ok",
+     "reason": null,
+     "f": 316.22776601683796,
+     "re": 222.85109665625458,
+     "im": -93.80181976703717,
+     "cycle": null
+    },
+    {
+     "rowId": "L38",
+     "line": 38,
+     "endLine": 38,
+     "status": "ok",
+     "reason": null,
+     "f": 251.18864315095797,
+     "re": 232.0789573442711,
+     "im": -89.08949362084952,
+     "cycle": null
+    },
+    {
+     "rowId": "L39",
+     "line": 39,
+     "endLine": 39,
+     "status": "ok",
+     "reason": null,
+     "f": 199.52623149688787,
+     "re": 238.48848887269244,
+     "im": -87.06102057044471,
+     "cycle": null
+    },
+    {
+     "rowId": "L40",
+     "line": 40,
+     "endLine": 40,
+     "status": "ok",
+     "reason": null,
+     "f": 158.4893192461114,
+     "re": 242.87360796929642,
+     "im": -88.51791044948777,
+     "cycle": null
+    },
+    {
+     "rowId": "L41",
+     "line": 41,
+     "endLine": 41,
+     "status": "ok",
+     "reason": null,
+     "f": 125.89254117941674,
+     "re": 245.91568072631654,
+     "im": -94.06823276810002,
+     "cycle": null
+    },
+    {
+     "rowId": "L42",
+     "line": 42,
+     "endLine": 42,
+     "status": "ok",
+     "reason": null,
+     "f": 100,
+     "re": 248.15701878452558,
+     "im": -104.29935018146037,
+     "cycle": null
+    },
+    {
+     "rowId": "L43",
+     "line": 43,
+     "endLine": 43,
+     "status": "ok",
+     "reason": null,
+     "f": 79.43282347242821,
+     "re": 250.0334084578303,
+     "im": -119.90859530612157,
+     "cycle": null
+    },
+    {
+     "rowId": "L44",
+     "line": 44,
+     "endLine": 44,
+     "status": "ok",
+     "reason": null,
+     "f": 63.0957344480193,
+     "re": 251.92984216834586,
+     "im": -141.80021530189288,
+     "cycle": null
+    },
+    {
+     "rowId": "L45",
+     "line": 45,
+     "endLine": 45,
+     "status": "ok",
+     "reason": null,
+     "f": 50.118723362727245,
+     "re": 254.24681876987538,
+     "im": -171.16441917403793,
+     "cycle": null
+    },
+    {
+     "rowId": "L46",
+     "line": 46,
+     "endLine": 46,
+     "status": "ok",
+     "reason": null,
+     "f": 39.81071705534969,
+     "re": 257.47911378191765,
+     "im": -209.55115612842877,
+     "cycle": null
+    },
+    {
+     "rowId": "L47",
+     "line": 47,
+     "endLine": 47,
+     "status": "ok",
+     "reason": null,
+     "f": 31.622776601683796,
+     "re": 262.31781842542387,
+     "im": -258.94538408825554,
+     "cycle": null
+    },
+    {
+     "rowId": "L48",
+     "line": 48,
+     "endLine": 48,
+     "status": "ok",
+     "reason": null,
+     "f": 25.118864315095824,
+     "re": 269.7935694491732,
+     "im": -321.8436472261164,
+     "cycle": null
+    },
+    {
+     "rowId": "L49",
+     "line": 49,
+     "endLine": 49,
+     "status": "ok",
+     "reason": null,
+     "f": 19.952623149688787,
+     "re": 281.48662029697294,
+     "im": -401.3220206862928,
+     "cycle": null
+    },
+    {
+     "rowId": "L50",
+     "line": 50,
+     "endLine": 50,
+     "status": "ok",
+     "reason": null,
+     "f": 15.848931924611142,
+     "re": 299.83818485289567,
+     "im": -501.0688800141407,
+     "cycle": null
+    },
+    {
+     "rowId": "L51",
+     "line": 51,
+     "endLine": 51,
+     "status": "ok",
+     "reason": null,
+     "f": 12.58925411794166,
+     "re": 328.6045542612272,
+     "im": -625.3259442970462,
+     "cycle": null
+    },
+    {
+     "rowId": "L52",
+     "line": 52,
+     "endLine": 52,
+     "status": "ok",
+     "reason": null,
+     "f": 10,
+     "re": 373.4910374117627,
+     "im": -778.6283579784314,
+     "cycle": null
+    },
+    {
+     "rowId": "L53",
+     "line": 53,
+     "endLine": 53,
+     "status": "ok",
+     "reason": null,
+     "f": 7.943282347242822,
+     "re": 442.9617365667056,
+     "im": -965.150560313628,
+     "cycle": null
+    },
+    {
+     "rowId": "L54",
+     "line": 54,
+     "endLine": 54,
+     "status": "ok",
+     "reason": null,
+     "f": 6.30957344480193,
+     "re": 549.0905763096548,
+     "im": -1187.3567475440411,
+     "cycle": null
+    },
+    {
+     "rowId": "L55",
+     "line": 55,
+     "endLine": 55,
+     "status": "ok",
+     "reason": null,
+     "f": 5.0118723362727255,
+     "re": 708.0130619010839,
+     "im": -1443.5916209108905,
+     "cycle": null
+    },
+    {
+     "rowId": "L56",
+     "line": 56,
+     "endLine": 56,
+     "status": "ok",
+     "reason": null,
+     "f": 3.9810717055349696,
+     "re": 938.9937145941693,
+     "im": -1724.4489205499565,
+     "cycle": null
+    },
+    {
+     "rowId": "L57",
+     "line": 57,
+     "endLine": 57,
+     "status": "ok",
+     "reason": null,
+     "f": 3.1622776601683795,
+     "re": 1260.5384560983543,
+     "im": -2008.6577272591835,
+     "cycle": null
+    },
+    {
+     "rowId": "L58",
+     "line": 58,
+     "endLine": 58,
+     "status": "ok",
+     "reason": null,
+     "f": 2.5118864315095824,
+     "re": 1682.2852991515983,
+     "im": -2261.1599043766087,
+     "cycle": null
+    },
+    {
+     "rowId": "L59",
+     "line": 59,
+     "endLine": 59,
+     "status": "ok",
+     "reason": null,
+     "f": 1.9952623149688788,
+     "re": 2194.265093265226,
+     "im": -2437.9509703696554,
+     "cycle": null
+    },
+    {
+     "rowId": "L60",
+     "line": 60,
+     "endLine": 60,
+     "status": "ok",
+     "reason": null,
+     "f": 1.584893192461114,
+     "re": 2760.4766653015918,
+     "im": -2500.3763700005707,
+     "cycle": null
+    },
+    {
+     "rowId": "L61",
+     "line": 61,
+     "endLine": 61,
+     "status": "ok",
+     "reason": null,
+     "f": 1.2589254117941662,
+     "re": 3325.6151972416574,
+     "im": -2433.147379866875,
+     "cycle": null
+    },
+    {
+     "rowId": "L62",
+     "line": 62,
+     "endLine": 62,
+     "status": "ok",
+     "reason": null,
+     "f": 1,
+     "re": 3834.7836857976467,
+     "im": -2252.637543857351,
+     "cycle": null
+    },
+    {
+     "rowId": "L63",
+     "line": 63,
+     "endLine": 63,
+     "status": "ok",
+     "reason": null,
+     "f": 0.7943282347242823,
+     "re": 4252.9075918537965,
+     "im": -1998.0154864755646,
+     "cycle": null
+    },
+    {
+     "rowId": "L64",
+     "line": 64,
+     "endLine": 64,
+     "status": "ok",
+     "reason": null,
+     "f": 0.630957344480193,
+     "re": 4570.899574739195,
+     "im": -1713.145523843426,
+     "cycle": null
+    },
+    {
+     "rowId": "L65",
+     "line": 65,
+     "endLine": 65,
+     "status": "ok",
+     "reason": null,
+     "f": 0.5011872336272725,
+     "re": 4798.906252677564,
+     "im": -1432.6003396997849,
+     "cycle": null
+    },
+    {
+     "rowId": "L66",
+     "line": 66,
+     "endLine": 66,
+     "status": "ok",
+     "reason": null,
+     "f": 0.3981071705534969,
+     "re": 4955.576383683839,
+     "im": -1177.144062440906,
+     "cycle": null
+    },
+    {
+     "rowId": "L67",
+     "line": 67,
+     "endLine": 67,
+     "status": "ok",
+     "reason": null,
+     "f": 0.3162277660168379,
+     "re": 5060.104647188083,
+     "im": -955.8076666729245,
+     "cycle": null
+    },
+    {
+     "rowId": "L68",
+     "line": 68,
+     "endLine": 68,
+     "status": "ok",
+     "reason": null,
+     "f": 0.2511886431509582,
+     "re": 5128.480934308337,
+     "im": -770.0166034251889,
+     "cycle": null
+    },
+    {
+     "rowId": "L69",
+     "line": 69,
+     "endLine": 69,
+     "status": "ok",
+     "reason": null,
+     "f": 0.1995262314968879,
+     "re": 5172.632735114523,
+     "im": -617.1810643102332,
+     "cycle": null
+    },
+    {
+     "rowId": "L70",
+     "line": 70,
+     "endLine": 70,
+     "status": "ok",
+     "reason": null,
+     "f": 0.1584893192461114,
+     "re": 5200.904201198322,
+     "im": -493.0596676661504,
+     "cycle": null
+    },
+    {
+     "rowId": "L71",
+     "line": 71,
+     "endLine": 71,
+     "status": "ok",
+     "reason": null,
+     "f": 0.12589254117941662,
+     "re": 5218.909984659139,
+     "im": -393.07548377223,
+     "cycle": null
+    },
+    {
+     "rowId": "L72",
+     "line": 72,
+     "endLine": 72,
+     "status": "ok",
+     "reason": null,
+     "f": 0.1,
+     "re": 5230.338408877589,
+     "im": -312.9490240936903,
+     "cycle": null
+    },
+    {
+     "rowId": "L73",
+     "line": 73,
+     "endLine": 73,
+     "status": "ok",
+     "reason": null,
+     "f": 0.07943282347242821,
+     "re": 5237.576345560593,
+     "im": -248.94548482277736,
+     "cycle": null
+    },
+    {
+     "rowId": "L74",
+     "line": 74,
+     "endLine": 74,
+     "status": "ok",
+     "reason": null,
+     "f": 0.0630957344480193,
+     "re": 5242.154009437291,
+     "im": -197.92590538274283,
+     "cycle": null
+    },
+    {
+     "rowId": "L75",
+     "line": 75,
+     "endLine": 75,
+     "status": "ok",
+     "reason": null,
+     "f": 0.05011872336272725,
+     "re": 5245.04664613829,
+     "im": -157.3092256557747,
+     "cycle": null
+    },
+    {
+     "rowId": "L76",
+     "line": 76,
+     "endLine": 76,
+     "status": "ok",
+     "reason": null,
+     "f": 0.03981071705534969,
+     "re": 5246.8735019545375,
+     "im": -125.00085614024952,
+     "cycle": null
+    },
+    {
+     "rowId": "L77",
+     "line": 77,
+     "endLine": 77,
+     "status": "ok",
+     "reason": null,
+     "f": 0.0316227766016838,
+     "re": 5248.0268577691595,
+     "im": -99.31462562352984,
+     "cycle": null
+    },
+    {
+     "rowId": "L78",
+     "line": 78,
+     "endLine": 78,
+     "status": "ok",
+     "reason": null,
+     "f": 0.025118864315095822,
+     "re": 5248.754850080733,
+     "im": -78.89990089834744,
+     "cycle": null
+    },
+    {
+     "rowId": "L79",
+     "line": 79,
+     "endLine": 79,
+     "status": "ok",
+     "reason": null,
+     "f": 0.019952623149688785,
+     "re": 5249.214291304743,
+     "im": -62.67817883174842,
+     "cycle": null
+    },
+    {
+     "rowId": "L80",
+     "line": 80,
+     "endLine": 80,
+     "status": "ok",
+     "reason": null,
+     "f": 0.01584893192461114,
+     "re": 5249.504222576988,
+     "im": -49.789934333801156,
+     "cycle": null
+    },
+    {
+     "rowId": "L81",
+     "line": 81,
+     "endLine": 81,
+     "status": "ok",
+     "reason": null,
+     "f": 0.012589254117941661,
+     "re": 5249.687174146615,
+     "im": -39.55099780436976,
+     "cycle": null
+    },
+    {
+     "rowId": "L82",
+     "line": 82,
+     "endLine": 82,
+     "status": "ok",
+     "reason": null,
+     "f": 0.01,
+     "re": 5249.802615672815,
+     "im": -31.417199607914416,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 0,
+   "analysis": {
+    "method": "auto",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "",
+    "pointRow": null,
+    "geometry": {
+     "kind": "",
+     "thick": "",
+     "area": "",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": null,
+   "fit": {
+    "circuit": "R1-p(R2,CPE1)",
+    "pars": {},
+    "use": [],
+    "place": {},
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": {
+    "inputs": {
+     "data": {
+      "sha256": "83247e938551476eeaba04d3ad2a76420e868ca847022436a8c2d422fbfe20a7",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "circuit": "R1-p(R2,CPE1)",
+     "pars": {},
+     "use": [],
+     "fmin": "",
+     "fmax": "",
+     "exclude": [],
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-12-23T11:59:42.106Z",
+    "app": "1.1.0-rc.8+piezo-eis.1",
+    "tool": "EIS-01 (KPA Library 499e6c1)",
+    "weighting": "modulus (residuals relative to |Z|)",
+    "circuit": "R1-p(R2,CPE1)",
+    "params": [
+     {
+      "key": "R1",
+      "unit": "Ω",
+      "value": 49.11638323077332,
+      "se": 2.2406549581009836,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "R2",
+      "unit": "Ω",
+      "value": 6119.800399572599,
+      "se": 392.1115509893828,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE1.Q",
+      "unit": "F s^(n−1)",
+      "value": 0.0000736157169380031,
+      "se": 0.000008030638575737208,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE1.n",
+      "unit": "",
+      "value": 0.625546747303757,
+      "se": 0.019291794426294473,
+      "fixed": false,
+      "start": null
+     }
+    ],
+    "chi": 0.2030427364276481,
+    "noise": 0.003942667375421886,
+    "limit": 0.011828002126265658,
+    "restarts": 2,
+    "rows": [
+     "L2",
+     "L3",
+     "L4",
+     "L5",
+     "L6",
+     "L7",
+     "L8",
+     "L9",
+     "L10",
+     "L11",
+     "L12",
+     "L13",
+     "L14",
+     "L15",
+     "L16",
+     "L17",
+     "L18",
+     "L19",
+     "L20",
+     "L21",
+     "L22",
+     "L23",
+     "L24",
+     "L25",
+     "L26",
+     "L27",
+     "L28",
+     "L29",
+     "L30",
+     "L31",
+     "L32",
+     "L33",
+     "L34",
+     "L35",
+     "L36",
+     "L37",
+     "L38",
+     "L39",
+     "L40",
+     "L41",
+     "L42",
+     "L43",
+     "L44",
+     "L45",
+     "L46",
+     "L47",
+     "L48",
+     "L49",
+     "L50",
+     "L51",
+     "L52",
+     "L53",
+     "L54",
+     "L55",
+     "L56",
+     "L57",
+     "L58",
+     "L59",
+     "L60",
+     "L61",
+     "L62",
+     "L63",
+     "L64",
+     "L65",
+     "L66",
+     "L67",
+     "L68",
+     "L69",
+     "L70",
+     "L71",
+     "L72",
+     "L73",
+     "L74",
+     "L75",
+     "L76",
+     "L77",
+     "L78",
+     "L79",
+     "L80",
+     "L81",
+     "L82"
+    ],
+    "window": {
+     "fLow": 0.01,
+     "fHigh": 1000000,
+     "points": 81
+    },
+    "arcs": [
+     {
+      "R": "R2",
+      "el": "CPE1",
+      "value": 6119.800399572599,
+      "f": 0.5693815280205523,
+      "se": 0.20602950150498317,
+      "inside": true,
+      "group": null,
+      "stated": null,
+      "of": 1,
+      "place": 1
+     }
+    ],
+    "identity": {
+     "ok": true,
+     "notes": [],
+     "doubts": [],
+     "check": false
+    },
+    "search": {
+     "ok": true,
+     "evaluated": false,
+     "notes": []
+    },
+    "quality": {
+     "ok": false,
+     "notes": [
+      "residual 20.3 % of |Z|, above 3× the noise of the data (0.39 %)"
+     ],
+     "passed": []
+    },
+    "ident": {
+     "ok": true,
+     "notes": []
+    },
+    "use": [],
+    "R": null,
+    "Rse": null,
+    "flagged": true
+   },
+   "fitSigma": null,
+   "group": "",
+   "temp": {
+    "value": "",
+    "unit": "C",
+    "use": true
+   }
+  },
+  {
+   "id": "S7",
+   "importId": "I6",
+   "name": "one_arc",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 200.00000001266514,
+     "im": -0.00795774715457461,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 794328.2347242815,
+     "re": 200.00000002007292,
+     "im": -0.010018210113511861,
+     "cycle": null
+    },
+    {
+     "rowId": "L4",
+     "line": 4,
+     "endLine": 4,
+     "status": "ok",
+     "reason": null,
+     "f": 630957.3444801932,
+     "re": 200.0000000318134,
+     "im": -0.012612179292563794,
+     "cycle": null
+    },
+    {
+     "rowId": "L5",
+     "line": 5,
+     "endLine": 5,
+     "status": "ok",
+     "reason": null,
+     "f": 501187.2336272723,
+     "re": 200.00000005042085,
+     "im": -0.015877793009453654,
+     "cycle": null
+    },
+    {
+     "rowId": "L6",
+     "line": 6,
+     "endLine": 6,
+     "status": "ok",
+     "reason": null,
+     "f": 398107.1705534973,
+     "re": 200.00000007991167,
+     "im": -0.01998895710269109,
+     "cycle": null
+    },
+    {
+     "rowId": "L7",
+     "line": 7,
+     "endLine": 7,
+     "status": "ok",
+     "reason": null,
+     "f": 316227.7660168379,
+     "re": 200.00000012665149,
+     "im": -0.02516460605160609,
+     "cycle": null
+    },
+    {
+     "rowId": "L8",
+     "line": 8,
+     "endLine": 8,
+     "status": "ok",
+     "reason": null,
+     "f": 251188.64315095803,
+     "re": 200.00000020072906,
+     "im": -0.03168036203568682,
+     "cycle": null
+    },
+    {
+     "rowId": "L9",
+     "line": 9,
+     "endLine": 9,
+     "status": "ok",
+     "reason": null,
+     "f": 199526.23149688798,
+     "re": 200.00000031813414,
+     "im": -0.039883212820628844,
+     "cycle": null
+    },
+    {
+     "rowId": "L10",
+     "line": 10,
+     "endLine": 10,
+     "status": "ok",
+     "reason": null,
+     "f": 158489.31924611132,
+     "re": 200.00000050420863,
+     "im": -0.05020999012201603,
+     "cycle": null
+    },
+    {
+     "rowId": "L11",
+     "line": 11,
+     "endLine": 11,
+     "status": "ok",
+     "reason": null,
+     "f": 125892.54117941672,
+     "re": 200.0000007991168,
+     "im": -0.06321063248681182,
+     "cycle": null
+    },
+    {
+     "rowId": "L12",
+     "line": 12,
+     "endLine": 12,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 200.0000012665148,
+     "im": -0.07957747152579048,
+     "cycle": null
+    },
+    {
+     "rowId": "L13",
+     "line": 13,
+     "endLine": 13,
+     "status": "ok",
+     "reason": null,
+     "f": 79432.82347242814,
+     "re": 200.00000200729068,
+     "im": -0.10018210109530189,
+     "cycle": null
+    },
+    {
+     "rowId": "L14",
+     "line": 14,
+     "endLine": 14,
+     "status": "ok",
+     "reason": null,
+     "f": 63095.734448019335,
+     "re": 200.00000318134133,
+     "im": -0.1261217928461931,
+     "cycle": null
+    },
+    {
+     "rowId": "L15",
+     "line": 15,
+     "endLine": 15,
+     "status": "ok",
+     "reason": null,
+     "f": 50118.72336272722,
+     "re": 200.0000050420862,
+     "im": -0.1587779299360233,
+     "cycle": null
+    },
+    {
+     "rowId": "L16",
+     "line": 16,
+     "endLine": 16,
+     "status": "ok",
+     "reason": null,
+     "f": 39810.717055349734,
+     "re": 200.0000079911681,
+     "im": -0.19988957071063534,
+     "cycle": null
+    },
+    {
+     "rowId": "L17",
+     "line": 17,
+     "endLine": 17,
+     "status": "ok",
+     "reason": null,
+     "f": 31622.776601683796,
+     "re": 200.00001266514792,
+     "im": -0.2516460598850082,
+     "cycle": null
+    },
+    {
+     "rowId": "L18",
+     "line": 18,
+     "endLine": 18,
+     "status": "ok",
+     "reason": null,
+     "f": 25118.864315095794,
+     "re": 200.0000200729067,
+     "im": -0.31680361909775284,
+     "cycle": null
+    },
+    {
+     "rowId": "L19",
+     "line": 19,
+     "endLine": 19,
+     "status": "ok",
+     "reason": null,
+     "f": 19952.6231496888,
+     "re": 200.0000318134131,
+     "im": -0.39883212569402254,
+     "cycle": null
+    },
+    {
+     "rowId": "L20",
+     "line": 20,
+     "endLine": 20,
+     "status": "ok",
+     "reason": null,
+     "f": 15848.931924611134,
+     "re": 200.00005042086167,
+     "im": -0.5020998962075308,
+     "cycle": null
+    },
+    {
+     "rowId": "L21",
+     "line": 21,
+     "endLine": 21,
+     "status": "ok",
+     "reason": null,
+     "f": 12589.254117941673,
+     "re": 200.00007991167993,
+     "im": -0.6321063148666077,
+     "cycle": null
+    },
+    {
+     "rowId": "L22",
+     "line": 22,
+     "endLine": 22,
+     "status": "ok",
+     "reason": null,
+     "f": 10000,
+     "re": 200.00012665147634,
+     "im": -0.795774695302268,
+     "cycle": null
+    },
+    {
+     "rowId": "L23",
+     "line": 23,
+     "endLine": 23,
+     "status": "ok",
+     "reason": null,
+     "f": 7943.282347242813,
+     "re": 200.0002007290597,
+     "im": -1.0018209711362902,
+     "cycle": null
+    },
+    {
+     "rowId": "L24",
+     "line": 24,
+     "endLine": 24,
+     "status": "ok",
+     "reason": null,
+     "f": 6309.573444801929,
+     "re": 200.00031813411277,
+     "im": -1.2612178490171155,
+     "cycle": null
+    },
+    {
+     "rowId": "L25",
+     "line": 25,
+     "endLine": 25,
+     "status": "ok",
+     "reason": null,
+     "f": 5011.872336272725,
+     "re": 200.00050420857087,
+     "im": -1.5877791408469897,
+     "cycle": null
+    },
+    {
+     "rowId": "L26",
+     "line": 26,
+     "endLine": 26,
+     "status": "ok",
+     "reason": null,
+     "f": 3981.0717055349733,
+     "re": 200.00079911668442,
+     "im": -1.998895390830873,
+     "cycle": null
+    },
+    {
+     "rowId": "L27",
+     "line": 27,
+     "endLine": 27,
+     "status": "ok",
+     "reason": null,
+     "f": 3162.2776601683795,
+     "re": 200.0012665144747,
+     "im": -2.516459967797595,
+     "cycle": null
+    },
+    {
+     "rowId": "L28",
+     "line": 28,
+     "endLine": 28,
+     "status": "ok",
+     "reason": null,
+     "f": 2511.88643150958,
+     "re": 200.00200728987176,
+     "im": -3.1680349318624694,
+     "cycle": null
+    },
+    {
+     "rowId": "L29",
+     "line": 29,
+     "endLine": 29,
+     "status": "ok",
+     "reason": null,
+     "f": 1995.2623149688789,
+     "re": 200.00318133930602,
+     "im": -3.9883187446759973,
+     "cycle": null
+    },
+    {
+     "rowId": "L30",
+     "line": 30,
+     "endLine": 30,
+     "status": "ok",
+     "reason": null,
+     "f": 1584.893192461114,
+     "re": 200.00504208113261,
+     "im": -5.020993949451047,
+     "cycle": null
+    },
+    {
+     "rowId": "L31",
+     "line": 31,
+     "endLine": 31,
+     "status": "ok",
+     "reason": null,
+     "f": 1258.9254117941673,
+     "re": 200.0079911553496,
+     "im": -6.321053147171755,
+     "cycle": null
+    },
+    {
+     "rowId": "L32",
+     "line": 32,
+     "endLine": 32,
+     "status": "ok",
+     "reason": null,
+     "f": 1000,
+     "re": 200.01266511587417,
+     "im": -7.957726997436805,
+     "cycle": null
+    },
+    {
+     "rowId": "L33",
+     "line": 33,
+     "endLine": 33,
+     "status": "ok",
+     "reason": null,
+     "f": 794.3282347242813,
+     "re": 200.02007282619186,
+     "im": -10.01816989479401,
+     "cycle": null
+    },
+    {
+     "rowId": "L34",
+     "line": 34,
+     "endLine": 34,
+     "status": "ok",
+     "reason": null,
+     "f": 630.957344480193,
+     "re": 200.0318132108846,
+     "im": -12.612099045860134,
+     "cycle": null
+    },
+    {
+     "rowId": "L35",
+     "line": 35,
+     "endLine": 35,
+     "status": "ok",
+     "reason": null,
+     "f": 501.18723362727246,
+     "re": 200.0504203537237,
+     "im": -15.877632896825785,
+     "cycle": null
+    },
+    {
+     "rowId": "L36",
+     "line": 36,
+     "endLine": 36,
+     "status": "ok",
+     "reason": null,
+     "f": 398.1071705534973,
+     "re": 200.07991040405824,
+     "im": -19.9886376378828,
+     "cycle": null
+    },
+    {
+     "rowId": "L37",
+     "line": 37,
+     "endLine": 37,
+     "status": "ok",
+     "reason": null,
+     "f": 316.22776601683796,
+     "re": 200.12664827151474,
+     "im": -25.163968641471538,
+     "cycle": null
+    },
+    {
+     "rowId": "L38",
+     "line": 38,
+     "endLine": 38,
+     "status": "ok",
+     "reason": null,
+     "f": 251.18864315095797,
+     "re": 200.20072100965032,
+     "im": -31.679090254107837,
+     "cycle": null
+    },
+    {
+     "rowId": "L39",
+     "line": 39,
+     "endLine": 39,
+     "status": "ok",
+     "reason": null,
+     "f": 199.52623149688787,
+     "re": 200.3181138924421,
+     "im": -39.88067534235165,
+     "cycle": null
+    },
+    {
+     "rowId": "L40",
+     "line": 40,
+     "endLine": 40,
+     "status": "ok",
+     "reason": null,
+     "f": 158.4893192461114,
+     "re": 200.50415778157225,
+     "im": -50.204927375632224,
+     "cycle": null
+    },
+    {
+     "rowId": "L41",
+     "line": 41,
+     "endLine": 41,
+     "status": "ok",
+     "reason": null,
+     "f": 125.89254117941674,
+     "re": 200.7989891150051,
+     "im": -63.20053157545081,
+     "cycle": null
+    },
+    {
+     "rowId": "L42",
+     "line": 42,
+     "endLine": 42,
+     "status": "ok",
+     "reason": null,
+     "f": 100,
+     "re": 201.2661940648258,
+     "im": -79.5573194415146,
+     "cycle": null
+    },
+    {
+     "rowId": "L43",
+     "line": 43,
+     "endLine": 43,
+     "status": "ok",
+     "reason": null,
+     "f": 79.43282347242821,
+     "re": 202.00648515779514,
+     "im": -100.14189835571968,
+     "cycle": null
+    },
+    {
+     "rowId": "L44",
+     "line": 44,
+     "endLine": 44,
+     "status": "ok",
+     "reason": null,
+     "f": 63.0957344480193,
+     "re": 203.17931843077085,
+     "im": -126.04159665828585,
+     "cycle": null
+    },
+    {
+     "rowId": "L45",
+     "line": 45,
+     "endLine": 45,
+     "status": "ok",
+     "reason": null,
+     "f": 50.118723362727245,
+     "re": 205.03700681259772,
+     "im": -158.61797699302076,
+     "cycle": null
+    },
+    {
+     "rowId": "L46",
+     "line": 46,
+     "endLine": 46,
+     "status": "ok",
+     "reason": null,
+     "f": 39.81071705534969,
+     "re": 207.97841674740584,
+     "im": -199.5706105698781,
+     "cycle": null
+    },
+    {
+     "rowId": "L47",
+     "line": 47,
+     "endLine": 47,
+     "status": "ok",
+     "reason": null,
+     "f": 31.622776601683796,
+     "re": 212.6331478180409,
+     "im": -251.01024414635367,
+     "cycle": null
+    },
+    {
+     "rowId": "L48",
+     "line": 48,
+     "endLine": 48,
+     "status": "ok",
+     "reason": null,
+     "f": 25.118864315095824,
+     "re": 219.99264467729336,
+     "im": -315.5368719266804,
+     "cycle": null
+    },
+    {
+     "rowId": "L49",
+     "line": 49,
+     "endLine": 49,
+     "status": "ok",
+     "reason": null,
+     "f": 19.952623149688787,
+     "re": 231.6122744315785,
+     "im": -396.31053009370703,
+     "cycle": null
+    },
+    {
+     "rowId": "L50",
+     "line": 50,
+     "endLine": 50,
+     "status": "ok",
+     "reason": null,
+     "f": 15.848931924611142,
+     "re": 249.91748563856467,
+     "im": -497.08718834863066,
+     "cycle": null
+    },
+    {
+     "rowId": "L51",
+     "line": 51,
+     "endLine": 51,
+     "status": "ok",
+     "reason": null,
+     "f": 12.58925411794166,
+     "re": 278.6545969969646,
+     "im": -622.1627113192079,
+     "cycle": null
+    },
+    {
+     "rowId": "L52",
+     "line": 52,
+     "endLine": 52,
+     "status": "ok",
+     "reason": null,
+     "f": 10,
+     "re": 323.5226151592882,
+     "im": -776.1154806732382,
+     "cycle": null
+    },
+    {
+     "rowId": "L53",
+     "line": 53,
+     "endLine": 53,
+     "status": "ok",
+     "reason": null,
+     "f": 7.943282347242822,
+     "re": 392.98166193943416,
+     "im": -963.1543946077726,
+     "cycle": null
+    },
+    {
+     "rowId": "L54",
+     "line": 54,
+     "endLine": 54,
+     "status": "ok",
+     "reason": null,
+     "f": 6.30957344480193,
+     "re": 499.1031488321679,
+     "im": -1185.7710784630908,
+     "cycle": null
+    },
+    {
+     "rowId": "L55",
+     "line": 55,
+     "endLine": 55,
+     "status": "ok",
+     "reason": null,
+     "f": 5.0118723362727255,
+     "re": 658.0209948105376,
+     "im": -1442.3320499681943,
+     "cycle": null
+    },
+    {
+     "rowId": "L56",
+     "line": 56,
+     "endLine": 56,
+     "status": "ok",
+     "reason": null,
+     "f": 3.9810717055349696,
+     "re": 888.9987199949209,
+     "im": -1723.4483931409045,
+     "cycle": null
+    },
+    {
+     "rowId": "L57",
+     "line": 57,
+     "endLine": 57,
+     "status": "ok",
+     "reason": null,
+     "f": 3.1622776601683795,
+     "re": 1210.54161432189,
+     "im": -2007.86297274818,
+     "cycle": null
+    },
+    {
+     "rowId": "L58",
+     "line": 58,
+     "endLine": 58,
+     "status": "ok",
+     "reason": null,
+     "f": 2.5118864315095824,
+     "re": 1632.2872918675464,
+     "im": -2260.528604749885,
+     "cycle": null
+    },
+    {
+     "rowId": "L59",
+     "line": 59,
+     "endLine": 59,
+     "status": "ok",
+     "reason": null,
+     "f": 1.9952623149688788,
+     "re": 2144.266350588612,
+     "im": -2437.449509407713,
+     "cycle": null
+    },
+    {
+     "rowId": "L60",
+     "line": 60,
+     "endLine": 60,
+     "status": "ok",
+     "reason": null,
+     "f": 1.584893192461114,
+     "re": 2710.4774586208573,
+     "im": -2499.9780444757607,
+     "cycle": null
+    },
+    {
+     "rowId": "L61",
+     "line": 61,
+     "endLine": 61,
+     "status": "ok",
+     "reason": null,
+     "f": 1.2589254117941662,
+     "re": 3275.6156977930073,
+     "im": -2432.8309781927446,
+     "cycle": null
+    },
+    {
+     "rowId": "L62",
+     "line": 62,
+     "endLine": 62,
+     "status": "ok",
+     "reason": null,
+     "f": 1,
+     "re": 3784.7840016244886,
+     "im": -2252.3862168419437,
+     "cycle": null
+    },
+    {
+     "rowId": "L63",
+     "line": 63,
+     "endLine": 63,
+     "status": "ok",
+     "reason": null,
+     "f": 0.7943282347242823,
+     "re": 4202.907791127178,
+     "im": -1997.8158502147357,
+     "cycle": null
+    },
+    {
+     "rowId": "L64",
+     "line": 64,
+     "endLine": 64,
+     "status": "ok",
+     "reason": null,
+     "f": 0.630957344480193,
+     "re": 4520.899700472244,
+     "im": -1712.986947066466,
+     "cycle": null
+    },
+    {
+     "rowId": "L65",
+     "line": 65,
+     "endLine": 65,
+     "status": "ok",
+     "reason": null,
+     "f": 0.5011872336272725,
+     "re": 4748.906332009774,
+     "im": -1432.4743776592502,
+     "cycle": null
+    },
+    {
+     "rowId": "L66",
+     "line": 66,
+     "endLine": 66,
+     "status": "ok",
+     "reason": null,
+     "f": 0.3981071705534969,
+     "re": 4905.5764337390865,
+     "im": -1177.0440072209594,
+     "cycle": null
+    },
+    {
+     "rowId": "L67",
+     "line": 67,
+     "endLine": 67,
+     "status": "ok",
+     "reason": null,
+     "f": 0.3162277660168379,
+     "re": 5010.104678770812,
+     "im": -955.7281899793486,
+     "cycle": null
+    },
+    {
+     "rowId": "L68",
+     "line": 68,
+     "endLine": 68,
+     "status": "ok",
+     "reason": null,
+     "f": 0.2511886431509582,
+     "re": 5078.480954235693,
+     "im": -769.9534728398,
+     "cycle": null
+    },
+    {
+     "rowId": "L69",
+     "line": 69,
+     "endLine": 69,
+     "status": "ok",
+     "reason": null,
+     "f": 0.1995262314968879,
+     "re": 5122.632747687835,
+     "im": -617.1309179019402,
+     "cycle": null
+    },
+    {
+     "rowId": "L70",
+     "line": 70,
+     "endLine": 70,
+     "status": "ok",
+     "reason": null,
+     "f": 0.1584893192461114,
+     "re": 5150.904209131546,
+     "im": -493.01983495724915,
+     "cycle": null
+    },
+    {
+     "rowId": "L71",
+     "line": 71,
+     "endLine": 71,
+     "status": "ok",
+     "reason": null,
+     "f": 0.12589254117941662,
+     "re": 5168.909989664665,
+     "im": -393.04384352642097,
+     "cycle": null
+    },
+    {
+     "rowId": "L72",
+     "line": 72,
+     "endLine": 72,
+     "status": "ok",
+     "reason": null,
+     "f": 0.1,
+     "re": 5180.338412035862,
+     "im": -312.92389135285845,
+     "cycle": null
+    },
+    {
+     "rowId": "L73",
+     "line": 73,
+     "endLine": 73,
+     "status": "ok",
+     "reason": null,
+     "f": 0.07943282347242821,
+     "re": 5187.576347553329,
+     "im": -248.92552117700228,
+     "cycle": null
+    },
+    {
+     "rowId": "L74",
+     "line": 74,
+     "endLine": 74,
+     "status": "ok",
+     "reason": null,
+     "f": 0.0630957344480193,
+     "re": 5192.154010694622,
+     "im": -197.91004769517733,
+     "cycle": null
+    },
+    {
+     "rowId": "L75",
+     "line": 75,
+     "endLine": 75,
+     "status": "ok",
+     "reason": null,
+     "f": 0.05011872336272725,
+     "re": 5195.0466469316125,
+     "im": -157.29662944677477,
+     "cycle": null
+    },
+    {
+     "rowId": "L76",
+     "line": 76,
+     "endLine": 76,
+     "status": "ok",
+     "reason": null,
+     "f": 0.03981071705534969,
+     "re": 5196.87350245509,
+     "im": -124.99085061577574,
+     "cycle": null
+    },
+    {
+     "rowId": "L77",
+     "line": 77,
+     "endLine": 77,
+     "status": "ok",
+     "reason": null,
+     "f": 0.0316227766016838,
+     "re": 5198.026858084987,
+     "im": -99.30667795292975,
+     "cycle": null
+    },
+    {
+     "rowId": "L78",
+     "line": 78,
+     "endLine": 78,
+     "status": "ok",
+     "reason": null,
+     "f": 0.025118864315095822,
+     "re": 5198.754850280007,
+     "im": -78.89358783918583,
+     "cycle": null
+    },
+    {
+     "rowId": "L79",
+     "line": 79,
+     "endLine": 79,
+     "status": "ok",
+     "reason": null,
+     "f": 0.019952623149688785,
+     "re": 5199.214291430476,
+     "im": -62.67316419060702,
+     "cycle": null
+    },
+    {
+     "rowId": "L80",
+     "line": 80,
+     "endLine": 80,
+     "status": "ok",
+     "reason": null,
+     "f": 0.01584893192461114,
+     "re": 5199.50422265632,
+     "im": -49.785951062754606,
+     "cycle": null
+    },
+    {
+     "rowId": "L81",
+     "line": 81,
+     "endLine": 81,
+     "status": "ok",
+     "reason": null,
+     "f": 0.012589254117941661,
+     "re": 5199.68717419667,
+     "im": -39.54783377971046,
+     "cycle": null
+    },
+    {
+     "rowId": "L82",
+     "line": 82,
+     "endLine": 82,
+     "status": "ok",
+     "reason": null,
+     "f": 0.01,
+     "re": 5199.802615704398,
+     "im": -31.41468633379194,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 1,
+   "analysis": {
+    "method": "auto",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "",
+    "pointRow": null,
+    "geometry": {
+     "kind": "",
+     "thick": "",
+     "area": "",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": null,
+   "fit": {
+    "circuit": "R1-p(R2,CPE1)",
+    "pars": {},
+    "use": [],
+    "place": {},
+    "fmin": "",
+    "fmax": "",
+    "exclude": []
+   },
+   "fitResult": {
+    "inputs": {
+     "data": {
+      "sha256": "0719c05f05e826e24d00c98225ebd91b43a85442758412acf0615c1a77d10fb3",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "circuit": "R1-p(R2,CPE1)",
+     "pars": {},
+     "use": [],
+     "fmin": "",
+     "fmax": "",
+     "exclude": [],
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-12-23T11:59:42.124Z",
+    "app": "1.1.0-rc.8+piezo-eis.1",
+    "tool": "EIS-01 (KPA Library 499e6c1)",
+    "weighting": "modulus (residuals relative to |Z|)",
+    "circuit": "R1-p(R2,CPE1)",
+    "params": [
+     {
+      "key": "R1",
+      "unit": "Ω",
+      "value": 199.99999999999994,
+      "se": 8.870311615012111e-15,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "R2",
+      "unit": "Ω",
+      "value": 5000.000000000004,
+      "se": 3.236387626128074e-13,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE1.Q",
+      "unit": "F s^(n−1)",
+      "value": 0.000019999999999999998,
+      "se": 1.6326107411482083e-21,
+      "fixed": false,
+      "start": null
+     },
+     {
+      "key": "CPE1.n",
+      "unit": "",
+      "value": 1,
+      "se": null,
+      "fixed": false,
+      "start": null
+     }
+    ],
+    "chi": 2.924439577104225e-16,
+    "noise": 0.0009078026396021039,
+    "limit": 0.006,
+    "restarts": 0,
+    "rows": [
+     "L2",
+     "L3",
+     "L4",
+     "L5",
+     "L6",
+     "L7",
+     "L8",
+     "L9",
+     "L10",
+     "L11",
+     "L12",
+     "L13",
+     "L14",
+     "L15",
+     "L16",
+     "L17",
+     "L18",
+     "L19",
+     "L20",
+     "L21",
+     "L22",
+     "L23",
+     "L24",
+     "L25",
+     "L26",
+     "L27",
+     "L28",
+     "L29",
+     "L30",
+     "L31",
+     "L32",
+     "L33",
+     "L34",
+     "L35",
+     "L36",
+     "L37",
+     "L38",
+     "L39",
+     "L40",
+     "L41",
+     "L42",
+     "L43",
+     "L44",
+     "L45",
+     "L46",
+     "L47",
+     "L48",
+     "L49",
+     "L50",
+     "L51",
+     "L52",
+     "L53",
+     "L54",
+     "L55",
+     "L56",
+     "L57",
+     "L58",
+     "L59",
+     "L60",
+     "L61",
+     "L62",
+     "L63",
+     "L64",
+     "L65",
+     "L66",
+     "L67",
+     "L68",
+     "L69",
+     "L70",
+     "L71",
+     "L72",
+     "L73",
+     "L74",
+     "L75",
+     "L76",
+     "L77",
+     "L78",
+     "L79",
+     "L80",
+     "L81",
+     "L82"
+    ],
+    "window": {
+     "fLow": 0.01,
+     "fHigh": 1000000,
+     "points": 81
+    },
+    "arcs": [
+     {
+      "R": "R2",
+      "el": "CPE1",
+      "value": 5000.000000000004,
+      "f": 1.5915494309189526,
+      "se": 1.0417881995349733e-16,
+      "inside": true,
+      "group": null,
+      "stated": null,
+      "of": 1,
+      "place": 1
+     }
+    ],
+    "identity": {
+     "ok": true,
+     "notes": [],
+     "doubts": [],
+     "check": false
+    },
+    "search": {
+     "ok": true,
+     "evaluated": false,
+     "notes": []
+    },
+    "quality": {
+     "ok": true,
+     "notes": [],
+     "passed": []
+    },
+    "ident": {
+     "ok": true,
+     "notes": [
+      "CPE1.n is at its upper limit 1: the element behaves as a capacitor."
+     ]
+    },
+    "use": [],
+    "R": null,
+    "Rse": null,
+    "flagged": false
+   },
+   "fitSigma": null,
+   "group": "",
+   "temp": {
+    "value": "",
+    "unit": "C",
+    "use": true
+   }
+  }
+ ],
+ "series": [],
+ "doubts": {},
+ "seals": {
+  "S3.fitResult": "43e0426a0288aebb",
+  "S7.fitResult": "4f5b3761cdcf88f7"
+ },
+ "datasets": [],
+ "forms": {
+  "pz-eis": {
+   "fit": "S7",
+   "model": "interface",
+   "Rb": "R1",
+   "Rp": "R2",
+   "Q": "CPE1",
+   "cell": "symmetric",
+   "geo": "stack",
+   "L": "2",
+   "A": "4",
+   "T": "25",
+   "n": "1",
+   "c": "10",
+   "couple": "redox",
+   "okFit": "fit-e9a6ee9f5259abe4"
+  }
+ },
+ "results": [
+  {
+   "id": "R4",
+   "workflow": "pz-eis",
+   "tech": "piezo",
+   "title": "Impedance: time scales, transport",
+   "tool": "PIEZO-EIS-01, KPA Library 2f13b9f",
+   "simulated": false,
+   "app": "1.1.0-rc.8+piezo-eis.1",
+   "kept": true,
+   "computedAt": "2026-12-23T11:59:42.115Z",
+   "inputs": {
+    "workflow": "pz-eis",
+    "version": 1,
+    "tool": "PIEZO-EIS-01, KPA Library 2f13b9f",
+    "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+    "params": {
+     "fit": "S3",
+     "model": "interface",
+     "Rb": "R1",
+     "Rp": "R2",
+     "Q": "CPE1",
+     "okFit": "fit-cbce1b7cad7b8c9e",
+     "cell": "symmetric",
+     "geo": "stack",
+     "L": "2",
+     "A": "4",
+     "uk": "",
+     "Rin": "",
+     "T": "25",
+     "couple": "redox",
+     "n": "1",
+     "c": "10",
+     "tauFrom": "none"
+    },
+    "use": [],
+    "datasets": [],
+    "linked": {
+     "fit": {
+      "id": "S3",
+      "at": "2026-12-23T11:59:42.106Z",
+      "sum": "a4552969217ddfd9",
+      "sha256": "83247e938551476eeaba04d3ad2a76420e868ca847022436a8c2d422fbfe20a7",
+      "usable": true
+     },
+     "tau": null
+    }
+   },
+   "names": {},
+   "values": [
+    {
+     "of": "spectrum",
+     "name": "Ionic conductivity σ",
+     "value": 0.0010179902653881293,
+     "unit": "S cm⁻¹",
+     "se": 0.00004644000200399445,
+     "note": "derived"
+    },
+    {
+     "of": "spectrum",
+     "name": "Capacitance of the cell, Hsu–Mansfeld",
+     "value": 0.00004567509932312409,
+     "unit": "F",
+     "se": null,
+     "note": "derived: time constants spread through a layer; ± at most 0.0000115"
+    },
+    {
+     "of": "spectrum",
+     "name": "Capacitance of the cell, Brug",
+     "value": 0.0000025306104815897193,
+     "unit": "F",
+     "se": null,
+     "note": "derived: time constants spread along the electrode; ± at most 0.00000121"
+    },
+    {
+     "of": "spectrum",
+     "name": "Interface time constant",
+     "value": 0.2795224910881733,
+     "unit": "s",
+     "se": null,
+     "note": "derived; ± at most 0.0884"
+    },
+    {
+     "of": "spectrum",
+     "name": "Charging of the double layers through the gel",
+     "value": 0.0001242944342215725,
+     "unit": "s",
+     "se": null,
+     "note": "derived; ± at most 0.0000653"
+    },
+    {
+     "of": "spectrum",
+     "name": "Capacitance per area of one electrode",
+     "value": 0.000022837549661562046,
+     "unit": "F cm⁻²",
+     "se": null,
+     "note": "derived; ± at most 0.00000576"
+    },
+    {
+     "of": "spectrum",
+     "name": "Resistance of one interface times its area",
+     "value": 12239.600799145199,
+     "unit": "Ω cm²",
+     "se": 784.2231019789655,
+     "note": "derived"
+    },
+    {
+     "of": "spectrum",
+     "name": "Exchange current density",
+     "value": 0.00000209913538644514,
+     "unit": "A cm⁻²",
+     "se": 1.3449707154828536e-7,
+     "note": "exploratory"
+    },
+    {
+     "of": "spectrum",
+     "name": "Rate constant k⁰",
+     "value": 0.0000021756005217924112,
+     "unit": "cm s⁻¹",
+     "se": 1.3939639192841519e-7,
+     "note": "exploratory"
+    }
+   ],
+   "tables": [
+    {
+     "title": "Taken from the fit",
+     "columns": [
+      "Parameter",
+      "Stated as",
+      "Value",
+      "±",
+      "Unit",
+      "Origin"
+     ],
+     "rows": [
+      [
+       "R1",
+       "gel",
+       49.11638323077332,
+       2.2406549581009836,
+       "Ω",
+       "fitted"
+      ],
+      [
+       "R2",
+       "interface",
+       6119.800399572599,
+       392.1115509893828,
+       "Ω",
+       "fitted"
+      ],
+      [
+       "CPE1.Q",
+       "double layers",
+       0.0000736157169380031,
+       0.000008030638575737208,
+       "F s^(n−1)",
+       "fitted"
+      ],
+      [
+       "CPE1.n",
+       "double layers",
+       0.625546747303757,
+       0.019291794426294473,
+       "",
+       "fitted"
+      ]
+     ],
+     "note": "Input, not calculated here. The values are those of the fit, for the whole cell."
+    },
+    {
+     "title": "How each value was obtained",
+     "columns": [
+      "Quantity",
+      "From",
+      "Basis",
+      "Value",
+      "±",
+      "Kind of ±",
+      "Unit",
+      "Equation"
+     ],
+     "rows": [
+      [
+       "Ionic conductivity σ",
+       "spectrum",
+       "derived",
+       0.0010179902653881293,
+       0.00004644000200399445,
+       "standard error",
+       "S cm⁻¹",
+       "σ = k/R1"
+      ],
+      [
+       "Capacitance of the cell, Hsu–Mansfeld",
+       "spectrum",
+       "derived",
+       0.00004567509932312409,
+       0.000011512591292461521,
+       "upper limit for any correlation",
+       "F",
+       "Q^(1/n) R_p^((1−n)/n)"
+      ],
+      [
+       "Capacitance of the cell, Brug",
+       "spectrum",
+       "derived",
+       0.0000025306104815897193,
+       0.0000012130994660565626,
+       "upper limit for any correlation",
+       "F",
+       "Q^(1/n) (1/R_b + 1/R_p)^((n−1)/n)"
+      ],
+      [
+       "Interface time constant",
+       "spectrum",
+       "derived",
+       0.2795224910881733,
+       0.08836449482875124,
+       "upper limit for any correlation",
+       "s",
+       "(R_p Q)^(1/n)"
+      ],
+      [
+       "Charging of the double layers through the gel",
+       "spectrum",
+       "derived",
+       0.0001242944342215725,
+       0.00006525328319443579,
+       "upper limit for any correlation",
+       "s",
+       "R_b C_Brug"
+      ],
+      [
+       "Capacitance per area of one electrode",
+       "spectrum",
+       "derived",
+       0.000022837549661562046,
+       0.0000057562956462307605,
+       "upper limit for any correlation",
+       "F cm⁻²",
+       "2 C_Hsu–Mansfeld/A"
+      ],
+      [
+       "Resistance of one interface times its area",
+       "spectrum",
+       "derived",
+       12239.600799145199,
+       784.2231019789655,
+       "standard error",
+       "Ω cm²",
+       "R_p A/2"
+      ],
+      [
+       "Exchange current density",
+       "spectrum",
+       "exploratory",
+       0.00000209913538644514,
+       1.3449707154828536e-7,
+       "standard error",
+       "A cm⁻²",
+       "RT/(n F r_ct)"
+      ],
+      [
+       "Rate constant k⁰",
+       "spectrum",
+       "exploratory",
+       0.0000021756005217924112,
+       1.3939639192841519e-7,
+       "standard error",
+       "cm s⁻¹",
+       "j₀/(n F c), both species at c"
+      ]
+     ],
+     "note": "Derived: follows from the circuit and your statements. Exploratory: also rests on an assumption that these data cannot check."
+    },
+    {
+     "title": "Not given",
+     "columns": [
+      "Quantity",
+      "Why"
+     ],
+     "rows": [
+      [
+       "Discharge through the voltmeter",
+       "Enter the input resistance of the voltmeter"
+      ]
+     ],
+     "note": ""
+    },
+    {
+     "title": "Not offered by this method",
+     "columns": [
+      "What",
+      "Why"
+     ],
+     "rows": [
+      [
+       "Two arcs, or an arc followed by a CPE",
+       "The fit does not say which element is the gel and which the interface"
+      ],
+      [
+       "Wo (finite space, reflecting)",
+       "The source uses half the electrode spacing; a current through two electrodes gives a transmitting mid-plane (Ws), so the length for Wo is the thickness of a storage layer that is not known"
+      ],
+      [
+       "k⁰ of a metal and its ion",
+       "Needs a standard concentration and a transfer coefficient that the source does not ask for"
+      ],
+      [
+       "Names of the interface (blocking, slow, quasi-reversible, fast)",
+       "The limits 1e-6 and 1e-3 A cm⁻² in the source have no reference; the source also says \"blocking\" when R_p is missing"
+      ],
+      [
+       "Cells with two different electrodes",
+       "One impedance spectrum gives only their sum"
+      ]
+     ],
+     "note": ""
+    },
+    {
+     "title": "Sources",
+     "columns": [
+      "What",
+      "ID",
+      "Name",
+      "Calculated (UTC)",
+      "Tool",
+      "File",
+      "File SHA-256"
+     ],
+     "rows": [
+      [
+       "circuit fit",
+       "S3",
+       "two_arcs",
+       "2026-12-23T11:59:42.106Z",
+       "EIS-01 (KPA Library 499e6c1)",
+       "two_arcs.csv",
+       "83247e938551476eeaba04d3ad2a76420e868ca847022436a8c2d422fbfe20a7"
+      ]
+     ],
+     "note": ""
+    }
+   ],
+   "figures": [],
+   "warnings": [
+    "Fit S3: residual 20.3 % of |Z|, above 3× the noise of the data (0.39 %)",
+    "The two capacitances of the CPE differ by a factor 18. The spectrum does not tell which reading holds."
+   ],
+   "methods": [
+    "Tool: PIEZO-EIS-01 of KPA Library commit 2f13b9fcee8d1749a0cb19cf1e27ff0538343938, from code of Thuan PHAM, used with permission.",
+    "Circuit R1-p(R2,CPE1), fitted from 0.01 to 1000000 Hz; the user stated R1 as the gel, R2 as the interface and CPE1 as the double layers.",
+    "Two equal electrodes in series: each has half of the interface resistance and twice the capacitance of the cell.",
+    "± from the fit: with one fitted parameter its standard error; with several, an upper limit, because the fit does not give their correlations. Errors of the electrode area, the concentrations and the ionicity are not included.",
+    "Checked with calculated data only; not compared with a real piezoionic cell."
+   ],
+   "thinned": false,
+   "digest": "beab6feb1af69a4c9ead635a576e7625bb5d95d17e54f8fe6b1d67f5172037ae",
+   "label": "kept 1"
+  },
+  {
+   "id": "R8",
+   "workflow": "pz-eis",
+   "tech": "piezo",
+   "title": "Impedance: time scales, transport",
+   "tool": "PIEZO-EIS-01, KPA Library 2f13b9f",
+   "simulated": false,
+   "app": "1.1.0-rc.8+piezo-eis.1",
+   "kept": false,
+   "computedAt": "2026-12-23T11:59:42.125Z",
+   "inputs": {
+    "workflow": "pz-eis",
+    "version": 1,
+    "tool": "PIEZO-EIS-01, KPA Library 2f13b9f",
+    "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+    "params": {
+     "fit": "S7",
+     "model": "interface",
+     "Rb": "R1",
+     "Rp": "R2",
+     "Q": "CPE1",
+     "okFit": "fit-e9a6ee9f5259abe4",
+     "cell": "symmetric",
+     "geo": "stack",
+     "L": "2",
+     "A": "4",
+     "uk": "",
+     "Rin": "",
+     "T": "25",
+     "couple": "redox",
+     "n": "1",
+     "c": "10",
+     "tauFrom": "none"
+    },
+    "use": [],
+    "datasets": [],
+    "linked": {
+     "fit": {
+      "id": "S7",
+      "at": "2026-12-23T11:59:42.124Z",
+      "sum": "05cf1de0012b9ffb",
+      "sha256": "0719c05f05e826e24d00c98225ebd91b43a85442758412acf0615c1a77d10fb3",
+      "usable": true
+     },
+     "tau": null
+    }
+   },
+   "names": {},
+   "values": [
+    {
+     "of": "spectrum",
+     "name": "Ionic conductivity σ",
+     "value": 0.00025000000000000006,
+     "unit": "S cm⁻¹",
+     "se": 1.1087889519901444e-20,
+     "note": "derived"
+    },
+    {
+     "of": "spectrum",
+     "name": "Resistance of one interface times its area",
+     "value": 10000.000000000007,
+     "unit": "Ω cm²",
+     "se": 6.472775252279691e-13,
+     "note": "derived"
+    },
+    {
+     "of": "spectrum",
+     "name": "Exchange current density",
+     "value": 0.000002569257915344789,
+     "unit": "A cm⁻²",
+     "se": 1.6630229052927516e-22,
+     "note": "exploratory"
+    },
+    {
+     "of": "spectrum",
+     "name": "Rate constant k⁰",
+     "value": 0.0000026628481885151096,
+     "unit": "cm s⁻¹",
+     "se": 1.723601785703557e-22,
+     "note": "exploratory"
+    }
+   ],
+   "tables": [
+    {
+     "title": "Taken from the fit",
+     "columns": [
+      "Parameter",
+      "Stated as",
+      "Value",
+      "±",
+      "Unit",
+      "Origin"
+     ],
+     "rows": [
+      [
+       "R1",
+       "gel",
+       199.99999999999994,
+       8.870311615012111e-15,
+       "Ω",
+       "fitted"
+      ],
+      [
+       "R2",
+       "interface",
+       5000.000000000004,
+       3.236387626128074e-13,
+       "Ω",
+       "fitted"
+      ],
+      [
+       "CPE1.Q",
+       "double layers",
+       0.000019999999999999998,
+       1.6326107411482083e-21,
+       "F s^(n−1)",
+       "fitted"
+      ],
+      [
+       "CPE1.n",
+       "double layers",
+       1,
+       null,
+       "",
+       "fitted"
+      ]
+     ],
+     "note": "Input, not calculated here. The values are those of the fit, for the whole cell."
+    },
+    {
+     "title": "How each value was obtained",
+     "columns": [
+      "Quantity",
+      "From",
+      "Basis",
+      "Value",
+      "±",
+      "Kind of ±",
+      "Unit",
+      "Equation"
+     ],
+     "rows": [
+      [
+       "Ionic conductivity σ",
+       "spectrum",
+       "derived",
+       0.00025000000000000006,
+       1.1087889519901444e-20,
+       "standard error",
+       "S cm⁻¹",
+       "σ = k/R1"
+      ],
+      [
+       "Resistance of one interface times its area",
+       "spectrum",
+       "derived",
+       10000.000000000007,
+       6.472775252279691e-13,
+       "standard error",
+       "Ω cm²",
+       "R_p A/2"
+      ],
+      [
+       "Exchange current density",
+       "spectrum",
+       "exploratory",
+       0.000002569257915344789,
+       1.6630229052927516e-22,
+       "standard error",
+       "A cm⁻²",
+       "RT/(n F r_ct)"
+      ],
+      [
+       "Rate constant k⁰",
+       "spectrum",
+       "exploratory",
+       0.0000026628481885151096,
+       1.723601785703557e-22,
+       "standard error",
+       "cm s⁻¹",
+       "j₀/(n F c), both species at c"
+      ]
+     ],
+     "note": "Derived: follows from the circuit and your statements. Exploratory: also rests on an assumption that these data cannot check."
+    },
+    {
+     "title": "Not given",
+     "columns": [
+      "Quantity",
+      "Why"
+     ],
+     "rows": [
+      [
+       "Capacitance of the cell, Hsu–Mansfeld (time constants spread through a layer)",
+       "CPE1.n is not determined by the fitted points"
+      ],
+      [
+       "Capacitance of the cell, Brug (time constants spread along the electrode)",
+       "CPE1.n is not determined by the fitted points"
+      ],
+      [
+       "Interface time constant",
+       "CPE1.n is not determined by the fitted points"
+      ],
+      [
+       "Charging of the double layers through the gel",
+       "CPE1.n is not determined by the fitted points"
+      ],
+      [
+       "Discharge through the voltmeter",
+       "Enter the input resistance of the voltmeter"
+      ],
+      [
+       "Capacitance per area of one electrode",
+       "CPE1.n is not determined by the fitted points"
+      ]
+     ],
+     "note": ""
+    },
+    {
+     "title": "Not offered by this method",
+     "columns": [
+      "What",
+      "Why"
+     ],
+     "rows": [
+      [
+       "Two arcs, or an arc followed by a CPE",
+       "The fit does not say which element is the gel and which the interface"
+      ],
+      [
+       "Wo (finite space, reflecting)",
+       "The source uses half the electrode spacing; a current through two electrodes gives a transmitting mid-plane (Ws), so the length for Wo is the thickness of a storage layer that is not known"
+      ],
+      [
+       "k⁰ of a metal and its ion",
+       "Needs a standard concentration and a transfer coefficient that the source does not ask for"
+      ],
+      [
+       "Names of the interface (blocking, slow, quasi-reversible, fast)",
+       "The limits 1e-6 and 1e-3 A cm⁻² in the source have no reference; the source also says \"blocking\" when R_p is missing"
+      ],
+      [
+       "Cells with two different electrodes",
+       "One impedance spectrum gives only their sum"
+      ]
+     ],
+     "note": ""
+    },
+    {
+     "title": "Sources",
+     "columns": [
+      "What",
+      "ID",
+      "Name",
+      "Calculated (UTC)",
+      "Tool",
+      "File",
+      "File SHA-256"
+     ],
+     "rows": [
+      [
+       "circuit fit",
+       "S7",
+       "one_arc",
+       "2026-12-23T11:59:42.124Z",
+       "EIS-01 (KPA Library 499e6c1)",
+       "one_arc.csv",
+       "0719c05f05e826e24d00c98225ebd91b43a85442758412acf0615c1a77d10fb3"
+      ]
+     ],
+     "note": ""
+    }
+   ],
+   "figures": [],
+   "warnings": [
+    "Fit S7: CPE1.n is at its upper limit 1: the element behaves as a capacitor."
+   ],
+   "methods": [
+    "Tool: PIEZO-EIS-01 of KPA Library commit 2f13b9fcee8d1749a0cb19cf1e27ff0538343938, from code of Thuan PHAM, used with permission.",
+    "Circuit R1-p(R2,CPE1), fitted from 0.01 to 1000000 Hz; the user stated R1 as the gel, R2 as the interface and CPE1 as the double layers.",
+    "Two equal electrodes in series: each has half of the interface resistance and twice the capacitance of the cell.",
+    "± from the fit: with one fitted parameter its standard error; with several, an upper limit, because the fit does not give their correlations. Errors of the electrode area, the concentrations and the ionicity are not included.",
+    "Checked with calculated data only; not compared with a real piezoionic cell."
+   ],
+   "thinned": false,
+   "digest": "26cd6b9cad5259a1cdbdb079ba6d7a93a367896e9e195d1065262993897750a1"
+  }
+ ],
+ "view": {}
+}
