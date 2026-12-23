@@ -1,5 +1,6 @@
 // Files with several tables (workbooks) for the importers. openSource() unpacks a workbook once; after that sheetText() gives
 // the text of a sheet at once, from the same bytes. The bytes stay as they are: the project stores the workbook itself.
+import { isSheetTick } from './cells.mjs';
 import { openWorkbook, isZip, isOle, sheetNotes } from './xlsx.mjs';
 
 const books = new WeakMap();                                                  // bytes -> workbook
@@ -20,10 +21,14 @@ export function sheetText(name, bytes, sheet) {
 }
 export const notesOf = (bytes, sheet) => { const s = books.get(bytes)?.sheets.find(x => x.name === sheet); return s && !s.error ? sheetNotes(s) : []; };
 export const labelOf = it => (it.sheet === undefined ? it.name : `${it.name} › ${it.sheet}`);
-/* settings of one file for the next one: only between tables of the same sort, and each keeps its own sheet */
+/* settings of one file for the next one: only between tables of the same sort, and each keeps its own sheet. What was ticked
+   about the cells of one sheet (formulas, percent) is not taken over: it is asked for every sheet of every file */
 export function settingsFor(settings, it) {
   if ((settings.sheet === undefined) !== (it.sheet === undefined)) return null;
-  return it.sheet === undefined ? settings : { ...structuredClone(settings), sheet: it.sheet };
+  if (it.sheet === undefined) return settings;
+  const s = { ...structuredClone(settings), sheet: it.sheet };
+  for (const k of ['ack', 'acknowledged']) if (s[k]) s[k] = s[k].filter(id => !isSheetTick(id));
+  return s;
 }
 /* Files as chosen -> one item per table. choose(name, sheets) returns the names of the wanted sheets, or null.
    A file that cannot be opened does not stop the others. -> {items, report: [{label, state, text}]} */

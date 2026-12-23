@@ -6,9 +6,10 @@ const UNIT_TEXT = { ohm: 'Ω', mohm: 'mΩ', kohm: 'kΩ', Mohm: 'MΩ' };
 const fmt = v => (v === null ? '' : String(+v.toPrecision(7)));
 const PREVIEW = 200;
 
-/* sheet, notes: the worksheet the text comes from, and what to know about it. -> {settings, same}, {stop: true} or null */
+/* settings with editing = false: those of the file before, shown because something about this file must be confirmed.
+   sheet, notes: the worksheet the text comes from, and what to know about it. -> {settings, same}, {stop: true} or null */
 export function importDialog({ name, text, settings = null, batch = 0, editing = false, sheet, notes = [] }) {
-  let s = structuredClone(settings || suggest(text, sheet)), same = false, r;
+  let s = structuredClone(settings || suggest(text, sheet)), same = !!settings && !editing && batch > 0, r;
   return new Promise(resolve => {
     const body = h('div'), dlg = h('dialog', { class: 'import', 'aria-label': `Import ${name}` }, body);
     const close = v => { dlg.remove(); resolve(v); };

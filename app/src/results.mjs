@@ -1,5 +1,6 @@
 // Results of all samples: rows for the table and for the CSV file.
 import { toCsv } from '../lib/kpa_instrument_io.mjs';
+import { csvGuard } from './io/cells.mjs';
 import { isStale, usedName, methodName, GEOMETRY } from './analysis.mjs';
 import { isSigmaStale } from './fit.mjs';
 import { stateOf } from './integrity.mjs';
@@ -7,7 +8,7 @@ import { placeName } from './arcs.mjs';
 import { TK, SOURCES, isSeriesStale, oneArcNote, arrheniusAt, vtfAt } from './series.mjs';
 
 // a text cell that a spreadsheet would run as a formula gets a leading apostrophe
-const text = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+const text = csvGuard;
 
 const arcOf = r => (r.arcs || []).filter(a => r.use.includes(a.R));
 const COLUMNS = [

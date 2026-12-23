@@ -168,10 +168,10 @@ export function createStudio({ project, render, setStatus, download }) {
     if (!T.kinds.length) return void setStatus(`${T.name} needs no files. Choose the technique of your data above.`, 'error');
     for (const [i, it] of items.entries()) {
       try {
-        const text = decodeBytes(it.name, it.bytes, it.sheet), notes = notesOf(it.bytes, it.sheet); let ans = null;
+        const text = decodeBytes(it.name, it.bytes, it.sheet), notes = notesOf(it.bytes, it.sheet); let ans = null, start = null;
         const like = shared && settingsFor(shared.mapping, it);
-        if (like) { const r = readColumns(text, like); if (r.ready && JSON.stringify([r.table.header, r.table.units]) === shared.columns) ans = { ...shared, mapping: like }; }
-        ans ||= await datasetDialog({ name: labelOf(it), text, sheet: it.sheet, notes, kinds: T.kinds, tech: now, batch: items.length - i - 1 });
+        if (like) { const r = readColumns(text, like); if (r.table && JSON.stringify([r.table.header, r.table.units]) === shared.columns) { if (r.ready) ans = { ...shared, mapping: like }; else if (!r.problems.length) start = { mapping: like, meta: shared.meta, reuse: true }; } }
+        ans ||= await datasetDialog({ name: labelOf(it), text, sheet: it.sheet, notes, kinds: T.kinds, tech: now, batch: items.length - i - 1, ...start });
         if (ans?.stop) { for (const q of items.slice(i)) report.push({ label: labelOf(q), state: 'cancelled', text: '' }); cancelled += items.length - i; break; }
         if (!ans) { cancelled++; report.push({ label: labelOf(it), state: 'cancelled', text: '' }); continue; }
         if (ans.same) { const r = readColumns(text, ans.mapping); shared = { mapping: ans.mapping, meta: Object.fromEntries(Object.entries(ans.meta).filter(([k]) => !['rate', 'soc', 'current'].includes(k))), columns: JSON.stringify([r.table.header, r.table.units]) }; }

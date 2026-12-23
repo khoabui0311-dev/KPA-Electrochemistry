@@ -12,10 +12,11 @@ export function metaFields(keys, meta, set, prefix, from = {}) {
   return keys.map(k => { const f = META[k], bad = checkField(f, meta[k]).bad, id = `${prefix}-${k}`;
     return h('label', { class: `field${bad ? ' bad' : ''}` }, h('span', {}, f.label), f.type === 'select' ? h('select', { id, value: meta[k] ?? '', onchange: e => set(k, e.target.value) }, h('option', { value: '' }, 'choose…'), f.options.map(([v, t]) => h('option', { value: v }, t))) : h('input', { id, value: meta[k] ?? '', inputmode: 'decimal', onchange: e => set(k, e.target.value.trim()) }), h('span', { class: 'unit' }, f.unit || ''), (bad || from[k]) && h('small', { class: 'hint' }, bad || from[k])); });
 }
-/* sheet, notes: the worksheet the text comes from, and what to know about it. -> {mapping, meta, same}, {stop: true} or null */
-export function datasetDialog({ name, text, kinds, tech, mapping = null, meta = null, batch = 0, sheet, notes = [] }) {
-  const editing = !!mapping;
-  let m = structuredClone(mapping || null), typed = { ...meta }, stated = { meta: {}, from: {} }, same = false, r;
+/* reuse: mapping and meta are those of the file before, shown because something about this file must be confirmed.
+   sheet, notes: the worksheet the text comes from, and what to know about it. -> {mapping, meta, same}, {stop: true} or null */
+export function datasetDialog({ name, text, kinds, tech, mapping = null, meta = null, batch = 0, reuse = false, sheet, notes = [] }) {
+  const editing = !!mapping && !reuse;
+  let m = structuredClone(mapping || null), typed = { ...meta }, stated = { meta: {}, from: {} }, same = reuse && batch > 0, r;
   if (!m) {
     // the kind whose needed columns the file names completely; otherwise the first of this technique
     const tries = kinds.map(k => suggestMapping(text, k, suggestLayout(text, sheet))), score = x => { const roles = Object.entries(KINDS[x.kind].roles); return roles.filter(([q, d]) => d.need && !(x.cols[q]?.col >= 0 && x.cols[q].col !== null)).length * -10 + roles.filter(([q]) => x.cols[q] && x.cols[q].col !== null).length; };
@@ -33,7 +34,7 @@ export function datasetDialog({ name, text, kinds, tech, mapping = null, meta = 
       r = readColumns(text, m); stated = statedMeta(name, text, m);
       const t = r.table, bad = f => r.problems.some(p => p.field === f), cols = (t ? t.header : []).map((c, i) => [i, `${i + 1}: ${c || '(no name)'}`]), K = KINDS[m.kind];
       const own = m.sheet === undefined ? {} : { sheet: m.sheet }, layout = { delimiter: m.delimiter, headerLine: m.headerLine, ...own }, now = { ...stated.meta, ...typed }, keys = metaFor(tech, m.kind), scroll = body.querySelector('.preview')?.scrollTop || 0;
-      const groups = m.group && t ? groupsIn(text, m) : [];
+      const groups = m.group && t ? groupsIn(text, m) : [], wait = m.group && r.confirms.some(c => !c.done && c.id.startsWith(`formula:${m.group.col}:`));
       fill(body, h('h2', {}, `${editing ? 'Edit mapping' : 'Import'}: ${name}`),
         t && h('p', { class: 'meta' }, [t.meta.format, t.meta.technique, t.meta.started && `started ${t.meta.started}`, `${t.lines} lines`].filter(Boolean).join(' · ')),
         t && t.preamble.length > 0 && h('details', {}, h('summary', {}, `File header (${t.preamble.length} lines)`), h('pre', {}, t.preamble.join('\n'))),
@@ -46,7 +47,7 @@ export function datasetDialog({ name, text, kinds, tech, mapping = null, meta = 
           c.col !== null && def.q !== 'count' && select(`ds-${role}-unit`, 'Unit', c.unit, Object.keys(UNITS[def.q]).map(u => [u, u]), v => { c.unit = v || null; }, bad(role)),
           c.col !== null && def.flip && h('label', {}, 'Sign', h('select', { id: `ds-${role}-flip`, value: c.flip ? '1' : '', onchange: e => set(() => { c.flip = !!e.target.value; }) }, h('option', { value: '' }, 'as in the file'), h('option', { value: '1' }, 'reversed')))]; }),
           !editing && select('ds-group', 'Several curves in one file: separate by', m.group?.col, cols, v => { m.group = v === '' ? null : { col: +v }; })),
-        m.group && h('p', { class: 'meta' }, editing ? `Only rows with "${m.group.value}" in column "${t?.header[m.group.col]}".` : `${groups.length} datasets: ${groups.slice(0, 12).join(', ')}${groups.length > 12 ? ', …' : ''}`),
+        m.group && h('p', { class: 'meta' }, editing ? `Only rows with "${m.group.value}" in column "${t?.header[m.group.col]}".` : wait ? 'The datasets are listed when you have confirmed the formulas of this column.' : `${groups.length} datasets: ${groups.slice(0, 12).join(', ')}${groups.length > 12 ? ', …' : ''}`),
         keys.length > 0 && !editing && h('div', { class: 'meta-fields' }, h('p', { class: 'help' }, 'About this measurement (can be left empty and filled in later; nothing is assumed):'), metaFields(keys.filter(k => !(m.group && ['rate', 'soc'].includes(k))), now, (k, v) => set(() => { typed[k] = v; }), 'ds-meta', stated.from)),
         h('div', { class: 'messages', id: 'ds-messages' }, r.problems.map(p => h('p', { class: 'msg error' }, p.text)),
           r.confirms.map(c => h('div', { class: 'msg warn' }, c.text, ' ', tick(`ds-ack-${c.id}`, 'Yes, use my choice', c.done, v => { m.ack = v ? [...m.ack, c.id] : m.ack.filter(x => x !== c.id); }))), [...notes, ...r.warnings].map(w => h('p', { class: 'msg warn' }, w))),

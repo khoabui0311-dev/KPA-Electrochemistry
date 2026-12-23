@@ -3,7 +3,8 @@
 // the last column, so that they cannot come back as measured values. The sheet "Provenance" names the source of each sheet.
 import { exportSheets } from '../../lib/kpa_instrument_io.mjs';
 import { originalCells } from '../project.mjs';
-import { REASONS } from '../importer.mjs';
+import { REASONS, decodeBytes, review } from '../importer.mjs';
+import { csvText, letters } from './cells.mjs';
 import { dataOf, fileOf, datasetsFor } from '../suite/datasets.mjs';
 import { KINDS } from '../suite/columns.mjs';
 import { workflow } from '../suite/registry.mjs';
@@ -46,22 +47,26 @@ function datasetSheet(p, d) {
 
 /* where a sheet comes from */
 const HEAD = ['Sheet', 'Name', 'Kind of data', 'File', 'File SHA-256', 'Origin', 'Sheet in the file', 'Column names in row', 'Columns: used as = name in the file, unit in the file', 'Choices confirmed by the user', 'Rows used', 'Rows not usable', 'Rows left out by the user', 'Stated by the user'];
+/* names of columns can occur twice: the letter or number tells them apart */
+const place = (header, col, sheet) => `${header[col] ? `${header[col]} ` : ''}[column ${sheet === undefined ? col + 1 : letters(col)}]`;
+/* what the user ticked, in words, and what the file asks now but was never ticked (a project of an earlier version) */
+const consent = list => [...list.filter(c => c.done).map(c => `confirmed: ${c.said || c.text}`), ...list.filter(c => !c.done).map(c => `NOT CONFIRMED: ${c.said || c.text}`)].join('; ') || null;
 const origin = f => ({ file: 'file', paste: 'pasted text', demo: 'SYNTHETIC demo data, not a measurement' })[f.source] || f.source;
 function spectrumSource(p, x, sheet) {
-  const imp = p.imports.find(i => i.id === x.importId), f = p.files.find(q => q.id === imp.fileId), s = imp.settings, h = originalCells(p, imp.id).header, ok = x.rows.filter(r => r.status === 'ok').length;
-  const cols = [['frequency', s.f], ['Re(Z)', s.re], ['Im(Z)', s.im], ['cycle number', s.cycle]].filter(([, c]) => c.col !== null).map(([n, c]) => `${n} = ${h[c.col] || `column ${c.col + 1}`}${c.unit ? `, ${c.unit}` : ''}${c.sign === 'neg' ? ' (holds −Im(Z); sign changed)' : ''}`);
-  return [sheet, x.name, 'EIS spectrum', f.name, f.sha256, origin(f), s.sheet ?? null, s.headerLine, cols.join('; '), s.acknowledged.join(' ') || null, ok, x.rows.length - ok, 0, [x.group && `series ${x.group}`, x.temp?.value && `temperature ${x.temp.value} ${x.temp.unit}`].filter(Boolean).join('; ') || null];
+  const imp = p.imports.find(i => i.id === x.importId), f = p.files.find(q => q.id === imp.fileId), s = imp.settings, h = originalCells(p, imp.id).header, asked = review(decodeBytes(f.name, f.bytes, s.sheet), s).confirms, ok = x.rows.filter(r => r.status === 'ok').length;
+  const cols = [['frequency', s.f], ['Re(Z)', s.re], ['Im(Z)', s.im], ['cycle number', s.cycle]].filter(([, c]) => c.col !== null).map(([n, c]) => `${n} = ${place(h, c.col, s.sheet)}${c.unit ? `, ${c.unit}` : ''}${c.sign === 'neg' ? ' (holds −Im(Z); sign changed)' : ''}`);
+  return [sheet, x.name, 'EIS spectrum', f.name, f.sha256, origin(f), s.sheet ?? null, s.headerLine, cols.join('; '), consent(asked), ok, x.rows.length - ok, 0, [x.group && `series ${x.group}`, x.temp?.value && `temperature ${x.temp.value} ${x.temp.unit}`].filter(Boolean).join('; ') || null];
 }
 function datasetSource(p, d, sheet) {
   const f = fileOf(p, d), r = dataOf(p, d), m = d.mapping, out = r.line.filter((l, i) => !r.reason[i] && d.exclude.includes(l)).length;
-  const cols = Object.keys(r.cols).map(q => `${KINDS[d.kind].roles[q].label} = ${r.table.header[m.cols[q].col] || `column ${m.cols[q].col + 1}`}${m.cols[q].unit ? `, ${m.cols[q].unit}` : ''}${m.cols[q].flip ? ' (sign reversed by the user)' : ''}`);
-  return [sheet, d.name, KINDS[d.kind].name, f.name, f.sha256, origin(f), m.sheet ?? null, m.headerLine, [...cols, ...(m.group ? [`only rows with ${r.table.header[m.group.col]} = ${m.group.value}`] : [])].join('; '), m.ack.join(' ') || null, r.n.ok - out, r.n.bad, out, Object.entries(d.meta).filter(([, v]) => String(v ?? '') !== '').map(([k, v]) => `${k} = ${v}`).join('; ') || null];
+  const cols = Object.keys(r.cols).map(q => `${KINDS[d.kind].roles[q].label} = ${place(r.table.header, m.cols[q].col, m.sheet)}${m.cols[q].unit ? `, ${m.cols[q].unit}` : ''}${m.cols[q].flip ? ' (sign reversed by the user)' : ''}`);
+  return [sheet, d.name, KINDS[d.kind].name, f.name, f.sha256, origin(f), m.sheet ?? null, m.headerLine, [...cols, ...(m.group ? [`only rows with ${place(r.table.header, m.group.col, m.sheet)} = ${m.group.value}`] : [])].join('; '), consent(r.confirms), r.n.ok - out, r.n.bad, out, Object.entries(d.meta).filter(([, v]) => String(v ?? '') !== '').map(([k, v]) => `${k} = ${v}`).join('; ') || null];
 }
 
 /* tech: 'eis', the id of a technique, or null for the whole project; only: ticked data only.
    -> {sheets: [{name, rows}], data, results}; throws when a sheet does not fit into Excel */
 export function collect(p, { tech = null, only = false, data = true, results = true, now = new Date() } = {}) {
-  const taken = new Set(['provenance']), sheets = [], sources = [], eis = tech === null || tech === 'eis';
+  const taken = new Set(['provenance']), sheets = [], sources = [], made = [], eis = tech === null || tech === 'eis';
   const add = (name, rows, extra = {}) => { if (rows.length > MAX_ROWS) throw new Error(`"${name}" has ${rows.length} rows; an Excel sheet holds ${MAX_ROWS}.`); const s = { name: sheetName(name, taken), rows, freeze: 1, boldRows: [0], ...extra }; sheets.push(s); return s.name; };
   const spectra = eis ? p.spectra.filter(x => !only || x.visible) : [], sets = tech === 'eis' ? [] : (tech === null ? p.datasets : datasetsFor(p, tech)).filter(d => !only || (tech === null ? Object.values(d.techs).some(Boolean) : d.techs[tech]));
   if (data) {
@@ -72,14 +77,16 @@ export function collect(p, { tech = null, only = false, data = true, results = t
   if (results) {
     if (eis && p.spectra.some(x => resultsOf(p, x).length)) add('EIS results', resultRows(p, keep));
     if (eis && p.series.some(o => o.result)) add('EIS temperature series', seriesRows(p, keep));
-    for (const r of p.results) { const wf = workflow(r.workflow); if (tech === null || r.tech === tech) add(`${r.title}${r.kept ? ` ${r.label || 'kept'}` : ''}`, resultRowsOf(r, isStale(p, wf, r), keep), { freeze: 0 }); }
+    for (const r of p.results) { const wf = workflow(r.workflow); if (tech === null || r.tech === tech) made.push([null, r.title, r.tool, r.inputs.library, r.app, r.computedAt, add(`${r.title}${r.kept ? ` ${r.label || 'kept'}` : ''}`, resultRowsOf(r, isStale(p, wf, r), keep), { freeze: 0 })]); }
+    for (const m of made) m[0] = m.pop();
   }
   const nResults = sheets.length - nData;
-  if (sheets.length) sheets.push({ name: 'Provenance', rows: [['KPA Electrochemistry', APP_VERSION], ['KPA Library commit', LIBRARY_COMMIT], ['Project', p.name], ['Written (UTC)', now.toISOString()], ['Data sheets', 'Working units and signs as used by the calculations. Numbers are not rounded. No cell holds a formula.'], [], HEAD, ...sources], boldRows: [6] });
+  if (sheets.length) sheets.push({ name: 'Provenance', rows: [['KPA Electrochemistry', APP_VERSION], ['KPA Library commit', LIBRARY_COMMIT], ['Project', p.name], ['Written (UTC)', now.toISOString()], ['Data sheets', 'Working units and signs as used by the calculations. Numbers are not rounded. No cell holds a formula; in CSV files an apostrophe stands in front of text that a spreadsheet could run as one.'], [], HEAD, ...sources, ...(made.length ? [[], ['Sheet', 'Result', 'Tool', 'KPA Library commit of the tool', 'App', 'Calculated (UTC)'], ...made] : [])], boldRows: [6] });
   return { sheets, data: nData, results: nResults };
 }
 /* a result as one workbook sheet, for the button next to CSV */
 export const bookOf = (sheets, stem) => exportSheets(sheets.map(s => ({ ...s, name: sheetName(s.name, new Set()) })), { fmt: 'book', stem });
 export const safeStem = name => String(name).replace(/[^\p{L}\p{N} ._-]+/gu, '_').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80) || 'export';
-/* -> {name, data: Uint8Array}; everything is built before anything is saved */
-export const exportFile = (sheets, fmt, stem) => exportSheets(sheets, { fmt, stem: safeStem(stem) });
+/* -> {name, data: Uint8Array}; everything is built before anything is saved. Cells of a workbook have a type, so text stays
+   text there; a CSV file has no types, so text that looks like a formula gets an apostrophe */
+export const exportFile = (sheets, fmt, stem) => exportSheets(/^csv/.test(fmt) ? sheets.map(s => ({ ...s, rows: s.rows.map(r => r.map(csvText)) })) : sheets, { fmt, stem: safeStem(stem) });

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { check, file, near, root } from './driver.mjs';
-import { mprFile, mptFile, eisRows, EIS_IDS, EIS_HEAD } from '../tests/io_util.mjs';
+import { mprFile, mptFile, eisRows, EIS_IDS, EIS_HEAD, rawBook, rowsXml } from '../tests/io_util.mjs';
 
 const fx = n => path.join(root, 'fixtures/synthetic/xlsx', n), BOOK = fx('techniques_openpyxl.xlsx'), FORM = fx('formulas_libreoffice.xlsx');
 const sheets = async (p, names) => { await p.waitForSelector('#sheet-list'); assert.equal(await p.isEnabled('#sheets-ok'), false, 'nothing is ticked beforehand'); for (const n of names) await p.check(`[data-sheet="${n}"]`); await p.click('#sheets-ok'); };
@@ -18,7 +18,7 @@ await check('io: workbooks', async t => {
       const { openWorkbook } = await import('./src/io/xlsx.mjs'), { XLSXIO } = await import('./lib/kpa_instrument_io.mjs'); let n = 0;
       for (const l of list) {
         const u8 = Uint8Array.from(atob(l), c => c.charCodeAt(0)), mine = await openWorkbook(u8), lib = await XLSXIO.read(u8);
-        for (const a of lib) { const b = mine.sheets.find(s => s.name === a.name); if (b.error) continue; const rows = b.text.split('\n').map(r => r.split('\t')); a.rows.forEach((r, i) => r.forEach((v, k) => { if (v === null || v === undefined) return; const c = rows[i][k] ?? ''; if (typeof v === 'number' && /^[+-]?[.\d][^:]*$/.test(c) && !/^\d{4}-/.test(c)) { if (Number(c) !== v) throw new Error(`${a.name} ${i + 1}/${k + 1}: ${c} and ${v}`); n++; } else if (typeof v === 'string' && c.replace(/^'/, '') !== v.trim()) throw new Error(`${a.name} ${i + 1}/${k + 1}: ${c} and ${v}`); })); }
+        for (const a of lib) { const b = mine.sheets.find(s => s.name === a.name); if (b.error) continue; const rows = b.text.split('\n').map(r => r.split('\t')); a.rows.forEach((r, i) => r.forEach((v, k) => { if (v === null || v === undefined) return; const c = rows[i][k] ?? ''; if (typeof v === 'number' && /^[+-]?[.\d][^:]*$/.test(c) && !/^\d{4}-/.test(c)) { if (Number(c) !== v) throw new Error(`${a.name} ${i + 1}/${k + 1}: ${c} and ${v}`); n++; } else if (typeof v === 'string' && c.replace(/^=?'?/, '') !== v.trim()) throw new Error(`${a.name} ${i + 1}/${k + 1}: ${c} and ${v}`); })); }
       }
       return n;
     }, [BOOK, FORM].map(f => readFileSync(f).toString('base64')));
@@ -38,7 +38,7 @@ await check('io: workbooks', async t => {
   });
   await t.step('formulas: a tick is needed before the saved numbers are used', async () => {
     await p.setInputFiles('#file-input', FORM); await p.waitForSelector('#ds-kind'); await p.selectOption('#ds-kind', 'iv'); assert.equal(await p.isEnabled('#ds-ok'), false); await p.selectOption('#ds-I', '2');
-    await p.waitForFunction(() => /does not calculate formulas/.test(document.querySelector('#ds-messages').textContent)); assert.equal(await p.isEnabled('#ds-ok'), false); await p.check('[id="ds-ack-formula:2"]'); await t.shot('io-3-formulas'); await p.click('#ds-ok:enabled'); await status(p, /Imported 1 dataset/); assert.match(await report(p), /8 rows used, 2 not usable[\s\S]*hidden/);
+    await p.waitForFunction(() => /does not calculate formulas/.test(document.querySelector('#ds-messages').textContent)); assert.equal(await p.isEnabled('#ds-ok'), false); await p.check('[id^="ds-ack-formula:2:"]'); await t.shot('io-3-formulas'); await p.click('#ds-ok:enabled'); await status(p, /Imported 1 dataset/); assert.match(await report(p), /8 rows used, 2 not usable[\s\S]*hidden/);
   });
   await t.step('save and open: the same project; a cut-off project file changes nothing', async () => {
     const a = await t.save('#save', 'io.kpa.json'), before = await t.text('#datasets'); assert.equal(JSON.parse(readFileSync(a)).files.length, 2, 'the workbook is stored once');
@@ -68,6 +68,36 @@ await check('io: batch and round trip', async t => {
     const cells = v.split('\t').map(s => s.trim()), name = cells.find(c => text.includes(c) && c.length > 3), line = text.split('\n').find(l => l.split('\t').includes(name)).split('\t').map(Number).find(Number.isFinite), shown = cells.map(c => +c.replace(/−/g, '-')).find(c => Number.isFinite(c) && c !== 0); near(line, shown, 2e-3, name);
   });
   await t.step('CSV export as zip', async () => { await p.click('#export-data'); await p.selectOption('#xd-format', 'csvfr'); const z = readFileSync(await t.save('#xd-ok', 'all.zip')); assert.equal(z.subarray(0, 2).toString(), 'PK'); assert.ok(z.includes('Provenance.csv')); });
+});
+
+await check('io: findings of the review', async t => {
+  const { p } = t, f = (r, v, type = '') => `<c r="${r}"${type}><f>Old!B2</f><v>${v}</v></c>`, ok = '#ds-ok:enabled', list = p.locator('#datasets li');
+  await t.step('formula numbers are confirmed for each sheet and each file, also with the same mapping', async () => {
+    const iv = (n, v) => rowsXml([['E (V)', 'I (A)'], ...[2, 3, 4].map(r => [r / 10, r < n + 2 ? f(`B${r}`, v, r === 2 ? ' t="str"' : '') : 5])]), one = file('batch.xlsx', await rawBook({ One: iv(1, 1), Two: iv(3, 999), Three: iv(0) })), two = file('second.xlsx', await rawBook({ One: iv(1, 1) }));
+    await t.tech('cat'); await p.setInputFiles('#file-input', [one, two]); await sheets(p, ['One', 'Two', 'Three']); await p.locator('dialog h2', { hasText: '› One' }).waitFor(); await p.selectOption('#ds-kind', 'iv'); assert.equal(await p.isEnabled('#ds-ok'), false);
+    await p.check('[id^="ds-ack-formula:1:"]'); await p.check('#ds-same'); await p.click(ok);
+    await p.locator('dialog h2', { hasText: '› Two' }).waitFor(); assert.equal(await p.isEnabled('#ds-ok'), false, 'the second sheet asks again'); assert.equal(await p.inputValue('#ds-kind'), 'iv'); assert.match(await t.text('#ds-messages'), /3 cells of "I \(A\)"/); await t.shot('io-6-confirm'); await p.check('[id^="ds-ack-formula:1:"]'); await p.click(ok);
+    await p.locator('dialog h2', { hasText: 'second' }).waitFor(); assert.equal(await p.isEnabled('#ds-ok'), false, 'the same cells in another file ask again'); await p.click('#ds-cancel'); await status(p, /Imported 3 datasets.*1 cancelled/); const r = await report(p); assert.match(r, /3 values of "I \(A\)" \(column B, rows 2-4\) were saved by Excel with formulas/);
+  });
+  await t.step('the same for a batch of impedance sheets', async () => {
+    const z = v => rowsXml([['freq/Hz', 'Re(Z)/Ohm', 'Im(Z)/Ohm'], [100, f('B2', v), -1], [10, f('B3', v), -2]]), b = file('z.xlsx', await rawBook({ One: z(1), Two: z(999) }));
+    await t.tech('eis'); await p.setInputFiles('#file-input', b); await sheets(p, ['One', 'Two']); await p.locator('dialog h2', { hasText: '› One' }).waitFor(); await p.check('[id^="im-ack-formula:1:"]'); await p.check('#im-same'); await p.click('#im-ok:enabled');
+    await p.locator('dialog h2', { hasText: '› Two' }).waitFor(); assert.equal(await p.isEnabled('#im-ok'), false); await p.check('[id^="im-ack-formula:1:"]'); await p.click('#im-ok:enabled'); await status(p, /Imported 2 spectra/); assert.match(await report(p), /saved by Excel with formulas/);
+  });
+  await t.step('scan rates written as numbers and as formulas: one dataset for each value, with its rate', async () => {
+    const rows = Array.from({ length: 12 }, (_, i) => [i / 10, i < 6 ? 1 : -1, i % 6 ? f(`C${i + 2}`, i < 6 ? 10 : 20) : i < 6 ? 10 : 20]), b = file('rates.xlsx', await rawBook({ CV: rowsXml([['E (V)', 'I (A)', 'Scan rate (mV/s)'], ...rows]) }));
+    await t.tech('cv'); await p.setInputFiles('#file-input', b); await p.waitForSelector('#ds-group'); await p.selectOption('#ds-group', '2'); await p.waitForFunction(() => /listed when you have confirmed/.test(document.querySelector('dialog').textContent)); assert.equal(await p.isEnabled('#ds-ok'), false);
+    await p.check('[id^="ds-ack-formula:2:"]'); await p.waitForFunction(() => /2 datasets: 10, 20/.test(document.querySelector('dialog').textContent)); await t.shot('io-7-rates'); await p.click(ok); await status(p, /Imported 2 datasets/); assert.equal(await list.count(), 2); assert.match(await t.text('#datasets'), /10 mV\/s[\s\S]*20 mV\/s/);
+  });
+  await t.step('CSV export: dangerous text is literal, also names; a stale result is marked', async () => {
+    await t.tech('cat'); await p.setInputFiles('#file-input', file('=1+1.csv', 'E (V),I (A)\n0.1,-1\n0.2,2\n=HYPERLINK("http://example.invalid";"x"),3\n@SUM(1+1),4\n')); await p.selectOption('#ds-kind', 'iv'); await p.click(ok); await status(p, /Imported 1 dataset/);
+    await t.tech('ely'); await p.click('#demo'); await status(p, /Demo loaded/); await t.tech('ely', 'ely-cell'); await t.run(); const tick = await p.locator('#datasets li input[type=checkbox]').first(); await tick.click(); await t.tick();
+    for (const [fmt, name] of [['csv', 'safe.zip'], ['csvfr', 'safe-fr.zip']]) {
+      await p.click('#export-data'); await p.selectOption('#xd-scope', 'project'); await p.selectOption('#xd-format', fmt); const z = readFileSync(await t.save('#xd-ok', name)).toString('utf8');
+      assert.match(z, /'=HYPERLINK/); assert.match(z, /'@SUM/); assert.match(z, /'=1\+1\.csv/); assert.doesNotMatch(z, /(^|[\n,;"])[=@](1\+1|HYPER|SUM)/m); assert.match(z, fmt === 'csv' ? /\n0\.1,-1,/ : /\n0,1;-1;/); assert.match(z, /OUT OF DATE/); assert.match(z, /\[column C\] = 10/); assert.match(z, /confirmed: saved values of 10 formulas/);
+    }
+  });
+  await t.step('saved and opened again: nothing is asked again, nothing changes', async () => { const a = await t.save('#save', 'rev.kpa.json'); const q = await t.open(); await q.setInputFiles('#project-input', a); await status(q, /Opened rev/); assert.doesNotMatch(await t.text('#status'), /check the mapping/); const [x, y] = [a, await t.save('#save', 'rev-2.kpa.json')].map(n => { const d = JSON.parse(readFileSync(n)); delete d.savedAt; delete d.view; return d; }); assert.equal(x.version, 4); assert.deepEqual(y, x); });
 });
 
 await check('io: .mpr comparison', async t => {

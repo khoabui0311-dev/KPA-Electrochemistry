@@ -222,7 +222,7 @@ export function readTable(text, { delimiter, headerLine, sheet }) {
   // a worksheet has no short or long rows: cells are found by their column, also beside the table
   if (sheet !== undefined) { const n = records.reduce((m, r) => Math.max(m, r.cells.length), header.length); for (const l of [header, ...records.map(r => r.cells)]) while (l.length < n) l.push(''); }
   const r0 = records[0], look = sheet === undefined ? looksNumeric : c => looksNumeric(bare(c));
-  if (r0 && r0.cells.some(Boolean) && !r0.cells.some(look) && r0.cells.some(c => unitOf('f', c) || unitOf('re', c))) { units = r0.cells; r0.units = true; }
+  if (r0 && r0.cells.some(Boolean) && !r0.cells.some(look) && r0.cells.some(c => unitOf('f', c) || unitOf('re', c))) { units = sheet === undefined ? r0.cells : r0.cells.map(bare); r0.units = true; }
   for (const r of records) while (r.cells.length > header.length && r.cells[r.cells.length - 1] === '') r.cells.pop();
   const preamble = lines.slice(0, Math.max(0, headerLine - 1)), mpt = isMpt(lines);
   const started = (preamble.join('\n').match(/Acquisition started on\s*:\s*(.+)/i) || [])[1];
@@ -272,7 +272,7 @@ export function review(text, s) {
   const nCyc = t.roles.filter(r => r === 'cycle').length;
   if (nCyc > 1 && s.cycle.col === null) out.warnings.push(`${nCyc} columns look like a cycle number; none is used until you choose one.`);
 
-  if (s.sheet !== undefined) { const c = sheetChecks(t, used.filter(k => k < n)); out.confirms.push(...c.confirms); out.warnings.push(...c.warnings); }
+  if (s.sheet !== undefined) { const c = sheetChecks(t, used.filter(k => k < n), { sheet: s.sheet, ack: s.acknowledged }); out.confirms.push(...c.confirms); out.warnings.push(...c.warnings); }
 
   // rows
   const ready = !out.problems.length, pending = area ? 'area_normalized_not_ohm' : s.decimal ? null : 'ambiguous_numeric_locale';

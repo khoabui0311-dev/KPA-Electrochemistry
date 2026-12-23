@@ -1,11 +1,12 @@
 // Results as files: one CSV or JSON record with everything a result was made from, and its figures in the shared renderer.
 import { toCsv } from '../../lib/kpa_instrument_io.mjs';
+import { csvGuard } from '../io/cells.mjs';
 import { finishFigure, checkOptions } from '../export_figure.mjs';
 import { parseNum } from './workflow.mjs';
 
 /* a list of numbers starts with a sign without being a formula */
 const numbers = s => s.trim().split(/[;\s]+/).every(q => Number.isFinite(parseNum(q).v));
-const text = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !numbers(v) ? `'${v}` : v);
+const text = v => (typeof v === 'string' && numbers(v) ? v : csvGuard(v));
 /* settings are stored as typed; a typed number is written as a number */
 const setting = v => { const n = typeof v === 'string' ? parseNum(v).v : v; return Number.isFinite(n) ? n : say(v); };
 const say = v => (v === null || v === undefined || v === '' ? 'not given' : typeof v === 'object' ? JSON.stringify(v) : String(v));

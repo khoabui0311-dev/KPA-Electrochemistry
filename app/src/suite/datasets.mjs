@@ -3,8 +3,8 @@
 import { decodeBytes } from '../importer.mjs';
 import { sha256, id, stem, pruneFiles } from '../project.mjs';
 import { openSource, labelOf } from '../io/sources.mjs';
-import { bare } from '../io/cells.mjs';
-import { readColumns, groupsIn, statedMeta, KINDS } from './columns.mjs';
+import { isSheetTick } from '../io/cells.mjs';
+import { readColumns, groupsIn, curveOf, statedMeta, KINDS } from './columns.mjs';
 
 const cache = new WeakMap();                                                  // dataset -> {key, data}
 const texts = new WeakMap();                                                  // file -> its text, or one per sheet of a workbook
@@ -16,6 +16,17 @@ export function dataOf(p, d) {
   const data = readColumns(textOf(fileOf(p, d), d.mapping.sheet), d.mapping);
   cache.set(d, { key, data });
   return data;
+}
+/* the mapping of a saved dataset, applied to its file; null when it does not fit. Projects of the first draft of the Excel
+   import (#34, 40d8e45) may use values of formulas that nobody confirmed for that sheet, and name a curve as it was written in
+   the cell. They open with a note, and the changed mapping puts the results made from them out of date */
+export function readStored(file, d, notes) {
+  const m = d.mapping, text = textOf(file, m.sheet);
+  if (m.sheet !== undefined && m.group?.value !== undefined && !groupsIn(text, m).includes(m.group.value)) m.group = { ...m.group, value: curveOf(m.group.value, m) };
+  const r = readColumns(text, m), open = r.confirms.filter(c => !c.done);
+  if (r.problems.length || !open.every(c => isSheetTick(c.id))) return null;
+  if (open.length) { m.v = 2; notes.push(`${d.name}: check the mapping (Edit mapping…). ${open.map(c => c.text).join(' ')}`); }
+  return r;
 }
 const freeSlot = p => { const used = p.datasets.map(x => x.slot); let k = 0; while (used.includes(k)) k++; return k; };
 
@@ -31,7 +42,7 @@ export async function addDatasets(p, { name, bytes, source, mapping, tech, meta 
   return values.map(value => {
     const m = structuredClone(mapping);
     if (value !== undefined) m.group.value = value;
-    const d = { id: id(p, 'D'), fileId: file.id, name: value === undefined ? label : `${label} (${all.table.header[m.group.col]} ${mapping.sheet === undefined ? value : bare(value)})`, kind: m.kind, mapping: m, meta: {}, exclude: [], techs: { [tech]: true }, slot: freeSlot(p) };
+    const d = { id: id(p, 'D'), fileId: file.id, name: value === undefined ? label : `${label} (${all.table.header[m.group.col]} ${value})`, kind: m.kind, mapping: m, meta: {}, exclude: [], techs: { [tech]: true }, slot: freeSlot(p) };
     d.meta = { ...statedMeta(name, text, m).meta, ...(value === undefined ? meta : Object.fromEntries(Object.entries(meta).filter(([k]) => k !== 'rate' && k !== 'soc'))) };
     p.datasets.push(d);
     return d;

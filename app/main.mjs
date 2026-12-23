@@ -54,9 +54,10 @@ async function importSpectra(items, errors) {
   for (const [i, it] of items.entries()) {
     try {
       const text = decodeBytes(it.name, it.bytes, it.sheet), notes = notesOf(it.bytes, it.sheet), like = shared && settingsFor(shared.settings, it);
-      let settings = like && shared.columns === columnsOf(text, like) && review(text, like).ready ? like : null;
+      const again = like && shared.columns === columnsOf(text, like) ? review(text, like) : null, start = again && !again.ready && !again.problems.length ? like : null;
+      let settings = again?.ready ? like : null;
       if (!settings) {
-        const ans = await importDialog({ name: labelOf(it), text, batch: items.length - i - 1, sheet: it.sheet, notes });
+        const ans = await importDialog({ name: labelOf(it), text, batch: items.length - i - 1, settings: start, sheet: it.sheet, notes });
         if (ans?.stop) { for (const q of items.slice(i)) report.push({ label: labelOf(q), state: 'cancelled', text: '' }); cancelled += items.length - i; break; }
         if (!ans) { cancelled++; report.push({ label: labelOf(it), state: 'cancelled', text: '' }); continue; }
         settings = ans.settings;
@@ -64,7 +65,7 @@ async function importSpectra(items, errors) {
       }
       const got = await addImport(project, { ...it, settings }), ok = got.flatMap(x => x.rows).filter(r => r.status === 'ok').length;
       added.push(...got);
-      report.push({ label: labelOf(it), state: `imported: ${got.length} spectr${got.length === 1 ? 'um' : 'a'}`, text: [`${ok} rows used, ${got.flatMap(x => x.rows).length - ok} not usable.`, ...new Set([...notes, ...got.flatMap(x => x.warnings)])].join(' ') });
+      report.push({ label: labelOf(it), state: `imported: ${got.length} spectr${got.length === 1 ? 'um' : 'a'}`, text: [`${ok} rows used, ${got.flatMap(x => x.rows).length - ok} not usable.`, ...new Set([...notes, ...(it.sheet === undefined ? [] : review(text, settings).warnings.filter(w => /recalculated|stored as text/.test(w))), ...got.flatMap(x => x.warnings)])].join(' ') });
     } catch (e) { errors.push(e.message); report.push({ label: labelOf(it), state: 'refused', text: e.message }); }
   }
   if (added.length) { view.activeId = added[0].id; tab = 'data'; showAllPoints(); render(); }

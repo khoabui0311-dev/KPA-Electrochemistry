@@ -134,6 +134,8 @@ const quoted = s => (s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s);
 const looksNumeric = s => Number.isFinite(Instr.num(s)) && !/\d\s+\d/.test(s);
 const plain = s => s.replace(/_x([\da-f]{4})_/gi, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/[\s\u0000-\u001f\u0085]+/g, ' ').trim();
 const asText = s => { const t = plain(s); return looksNumeric(t) || /^['=~]/.test(t) ? `'${t}` : t; };
+/* the mark of a value that a formula gave (io/cells.mjs); text: the workbook says that it is text */
+const ofFormula = (s, text = !/^(~?[+-]?[.\d]|#|date |(TRUE|FALSE)$)/.test(s)) => (text && s[0] !== "'" ? `='${s}` : `=${s}`);
 
 function readSheet(xml, shared, kinds, d1904, lim, room) {
   const rows = [], arrays = [], n = { cells: 0, formulas: 0, empty: 0, dates: 0, errors: 0, hiddenRows: 0, hiddenCols: 0, merged: 0, cols: 0 };
@@ -150,7 +152,8 @@ function readSheet(xml, shared, kinds, d1904, lim, room) {
       const k = kinds[c.s] || '';
       if (k === 'date' || k === 'span') { s = clock(v, k, d1904); n.dates++; } else s = k === 'scaled' ? `~${v}` : v;
     }
-    if (c.f) { n.formulas++; if (!s && t !== 'str') { s = '='; n.empty++; } else if (/^~?[+-]?[.\d]/.test(s) && NUMBER.test(s.replace('~', ''))) s = `=${s}`; }
+    // whatever a formula gave keeps its origin; a formula that gave an empty text is an empty cell
+    if (c.f) { n.formulas++; if (!s && !(t === 'str' && c.hasV)) { s = '='; n.empty++; } else if (s) s = ofFormula(s, t === 'str' || t === 's' || t === 'inlineStr'); }
     if (s) { if (row[ci] !== undefined) damaged(`the cell in row ${ri + 1}, column ${ci + 1} occurs twice`); row[ci] = s; if (++n.cells > room.cells) no(`the workbook has more than ${lim.cells / 1e6} million filled cells`); if (ci + 1 > n.cols) n.cols = ci + 1; }
   }
   scan(xml, {
@@ -165,7 +168,7 @@ function readSheet(xml, shared, kinds, d1904, lim, room) {
     text(s, raw) { if (on) c[on] += raw ? s : unesc(s); },
   });
   // cells filled by one array formula carry no formula of their own
-  for (const ref of arrays) { const [a, b = a] = ref.split(':').map(column); for (let y = a[1]; y <= Math.min(b[1], rows.length - 1); y++) for (let x = a[0]; rows[y] && x <= Math.min(b[0], rows[y].length - 1); x++) if (NUMBER.test((rows[y][x] || '').replace('~', ''))) { rows[y][x] = `=${rows[y][x]}`; n.formulas++; } }
+  for (const ref of arrays) { const [a, b = a] = ref.split(':').map(column); for (let y = a[1]; y <= Math.min(b[1], rows.length - 1); y++) for (let x = a[0]; rows[y] && x <= Math.min(b[0], rows[y].length - 1); x++) if (rows[y][x] && rows[y][x][0] !== '=') { rows[y][x] = ofFormula(rows[y][x]); n.formulas++; } }
   room.cells -= n.cells;
   const line = r => (r ? Array.from(r, v => (v === undefined ? '' : quoted(v))).join('\t') : '');
   let last = rows.length; while (last && !rows[last - 1]?.length) last--;

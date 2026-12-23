@@ -20,7 +20,8 @@ Excel works for every technique: EIS, CV, charge–discharge, polarization/LSV, 
 
 - You choose the sheets. Each sheet then gets the same column, unit, sign and cycle questions as a text file. Several sheets or files go one after the other; one broken file does not stop the rest, and **Details…** lists what happened to each.
 - The line number is the Excel row number. An unusable row stays in the table with its reason and never becomes 0.
-- **Formulas** are not calculated. If a used column holds formulas, you must confirm that the number saved by Excel may be used. A formula without a saved number is not usable.
+- **Formulas** are not calculated. If a used column holds formulas, also ones that return text, you must confirm that the values saved by Excel may be used. The question names the column and the rows. It is asked again for every sheet and every file, also when you reuse a mapping for a batch. A formula without a saved value, or with an error, is not usable.
+- **Several curves in one sheet** are separated by value: `10`, a formula that gave `10` and `10` stored as text are one curve. Rows without a usable value there belong to no dataset and are named.
 - **Percent and "thousands" formats** show another number than the cell holds. The stored number is used, after you confirm it.
 - Dates, clock times, TRUE/FALSE and errors such as `#N/A` are not numbers. Numbers stored as text are read, with a remark. Merged cells: only the first has a value. Hidden sheets and rows are named.
 - The project keeps the original workbook once, with its SHA-256, and the sheet name of every dataset.
@@ -28,7 +29,7 @@ Excel works for every technique: EIS, CV, charge–discharge, polarization/LSV, 
 
 ## Export data…
 
-One workbook, CSV files, or CSV for French Excel; the shown technique or the whole project; data, results or both. Data are the values as used, not rounded, with the row of the original file and the state of each row. Cells of rows that are not used are kept as text. *Provenance* lists source file, SHA-256, sheet, columns, units, signs and confirmed choices. Text starting with `=`, `+`, `-` or `@` cannot run as a formula in CSV. An export can be imported again; to keep settings and results, use **Save**.
+One workbook, CSV files, or CSV for French Excel; the shown technique or the whole project; data, results or both. Data are the values as used, not rounded, with the row of the original file and the state of each row. Cells of rows that are not used are kept as text. *Provenance* lists source file, SHA-256, sheet, columns with their letter or number, units, signs, confirmed choices with their rows, and for each result the tool and its Library commit. In CSV files an apostrophe stands in front of text that a spreadsheet could run as a formula (`=`, `+`, `-`, `@` at the start, or after a comma, semicolon, tab or line break inside the text); numbers stay numbers. Workbooks need no apostrophe: there text is stored as text. An export can be imported again; to keep settings and results, use **Save**.
 
 ## `.mpr`: what the owner has to do
 
@@ -59,6 +60,28 @@ Use private files and do not commit them.
 
 ## For the integrator
 
-New code is in `app/src/io/`. It is connected in one commit ("Connect …"): `app/main.mjs`, `app/src/suite/studio.mjs`, `app/style.css` (one rule), `README.md` (one line). If another branch changed these files, take its version and add: `expandItems` before the import dialogs, `sheet` passed to `decodeBytes`, `dataExportDialog` behind the button, `.xlsx,.xlsm,.dta` in the file chooser.
+New code is in `app/src/io/`. Not integrated yet; checked by a trial merge with #32 at `604caf1` (holds #33) and #35 at `1eefedd`:
+
+| File | Conflict with | Keep |
+|---|---|---|
+| `app/src/project_file.mjs` | #32 | their `libraryPins: LIBRARY_PINS`, and here `VERSION = 4` with `version: … isWorkbook … ? VERSION : 3` |
+| `app/src/suite/output.mjs` | #32, #35 | all their rows (`twoCommits`, `libraryFile`, `asShown`, `mapRows`); the third parameter `cell = text`; the last line `cell(c ?? null)`; `text` with `csvGuard`. Field maps then go through the same guard |
+| `app/src/suite/persist.mjs` | #32, #35 | both sets of imports; here `readStored` replaces `readColumns(textOf(…))` |
+| `app/src/suite/studio.mjs` | #35 | their map view and buttons; here `importFiles` with `sheet`, `start` and the report, and the button `#result-xlsx` |
+| `.github/workflows/app.yml` | #35 | both steps, `simulation.mjs` and `io.mjs`, in both jobs |
+
+Changed here without a conflict: `app/main.mjs`, `app/style.css` (one rule), `README.md` (one line).
+
+Library pins, one per tool:
+
+| Tool | Commit | Where |
+|---|---|---|
+| all ten tools of rc.8 | `499e6c1` | `LIBRARY_COMMIT`, everywhere |
+| `kpa_piezo_eis.mjs` | `7fd9610` | #32: `LIBRARY_PINS` |
+| `kpa_pzsim_analysis.mjs` | `6b7188a` | #35: `SIM_LIBRARY_COMMIT` |
+
+#32 and #35 name their pins differently (`wf.library.commit` and `wf.library`): choose one form for `libraryOf` in `workflow.mjs`, and keep both entries under `pins` in `library.lock.json`. *Provenance* takes the commit from each stored result (`inputs.library`), so it is right for all of them without a change. Its first lines name `LIBRARY_COMMIT` only.
 
 Left for you: `app/src/version.mjs` (still 1.1.0-rc.8), `PLAN.md` and `FEATURES.md`. `app/lib/` and the calculations are unchanged.
+
+A project saved by the first draft (`40d8e45`) opens. Where values of formulas were never confirmed for that sheet, a note asks to check the mapping, and *Provenance* says NOT CONFIRMED. Technique results made from them are out of date; EIS results keep their state.
