@@ -127,6 +127,9 @@ export function thin(x, y, max = MAX) {
 }
 export class Result {
   constructor() { this.values = []; this.tables = []; this.figures = []; this.warnings = []; this.methods = []; this.maps = []; this.thinned = false; }
+  /* the voltage of this result cannot be used as a number: shown on the result, on its figures and in every file */
+  unresolved(why) { this.limit = why; this.warnings.unshift(why); return this; }
+  note(name, text) { const v = this.values.find(q => q.name === name); if (v) v.note = v.note ? `${v.note}; ${text}` : text; return this; }
   /* a value that cannot be given keeps its reason in `note` */
   value(name, value, unit = '', { se = null, note = '', of = '' } = {}) { this.values.push({ of, name, value: clean(value), unit, se: clean(se), note }); return this; }
   table(title, columns, rows, note = '') { this.tables.push({ title, columns, rows: clean(rows), note }); return this; }
@@ -143,7 +146,8 @@ export class Result {
   map(m) { this.maps.push(m); return this; }
   warn(...t) { for (const x of t.flat()) if (x && !this.warnings.includes(x)) this.warnings.push(x); return this; }
   method(...t) { for (const x of t.flat()) if (x) this.methods.push(x); return this; }
-  done() { const { values, tables, figures, warnings, methods, maps, thinned } = this; return { values, tables, figures, warnings, methods, thinned, ...(maps.length ? { maps } : {}) }; }
+  done() { if (this.limit) for (const v of this.values) if (v.unit === 'mV' && v.value !== null) v.note = v.note ? `${v.note}; voltage not resolved` : 'voltage not resolved';
+    const { values, tables, figures, warnings, methods, maps, thinned } = this; return { values, tables, figures, warnings, methods, thinned, ...(maps.length ? { maps } : {}), ...(this.limit ? { limit: this.limit } : {}) }; }
 }
 export const refuse = text => { throw new Error(text); };
 /* rows where all named columns are numbers: {role: array…, line, at (index in the dataset)} */

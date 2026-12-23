@@ -16,7 +16,7 @@
     "toolbox/kpa_pzsim_analysis.mjs"
   ],
   "pins": {
-    "toolbox/kpa_pzsim_analysis.mjs": "4592c21236bc0b3c218231d16dfd004399c26a93"
+    "toolbox/kpa_pzsim_analysis.mjs": "fcad8eab3256678be53954329910444ef457023b"
   },
   "note": "Copies are unchanged. Fix problems in the Library, then run tools/update_lib.sh. Thuan PHAM code used with his permission (owner, 2026-12-19).",
   "blobs": {
@@ -30,6 +30,6 @@
     "toolbox/kpa_echem_basic.mjs": "8aadea04b02cd880d318d45da619a51005f131ea",
     "toolbox/kpa_piezo.mjs": "236be4e9216a67350bb673d65a49872b7f470d0a",
     "toolbox/kpa_pzsim.mjs": "0c8985bfeadc2b81bfc2a2c90030abd0e9e3634f",
-    "toolbox/kpa_pzsim_analysis.mjs": "3e49d38d35eba6d78ba752c776d1a5b9b63a1880"
+    "toolbox/kpa_pzsim_analysis.mjs": "594d2e6dc8a906addd01b5f2f04df28703bc3623"
   }
 }

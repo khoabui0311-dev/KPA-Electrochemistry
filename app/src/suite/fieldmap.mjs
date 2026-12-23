@@ -10,15 +10,15 @@ const fin = Number.isFinite, p3 = v => (v === 0 ? '0' : String(+v.toPrecision(3)
 const r9 = v => +v.toPrecision(9);                                       // enough to give a single-precision value back exactly
 
 /* a section or kymograph of KPA-PZSIM-02 -> the stored map. scale: { lo, hi, from } in the unit of the solver */
-export function mapOf(s, { scale, marks = [], title }) {
+export function mapOf(s, { scale, marks = [], title, limit = '' }) {
   const small = Math.max(...s.y.edges) < 1e-4, len = (a, time) => (time ? { unit: 's', f: 1 } : small && Math.max(...a) < 1e-3 ? { unit: 'µm', f: 1e6 } : { unit: 'mm', f: 1e3 }), X = len(s.x.edges, s.view === 'time'), Y = len(s.y.edges, false);
-  return { title, field: s.field, name: s.name, unit: s.unit, kind: s.kind, view: s.view, plane: s.plane, time: s.t ?? null, step: s.step ?? null, load: s.q ?? null, voltage: s.V ?? null, mesh: s.mesh, scale,
+  return { ...(limit ? { limit } : {}), title, field: s.field, name: s.name, unit: s.unit, kind: s.kind, view: s.view, plane: s.plane, time: s.t ?? null, step: s.step ?? null, load: s.q ?? null, voltage: s.V ?? null, mesh: s.mesh, scale,
     x: { label: s.x.name, unit: X.unit, edges: Array.from(s.x.edges, v => r9(v * X.f)) }, y: { label: s.y.name, unit: Y.unit, edges: Array.from(s.y.edges, v => r9(v * Y.f)) }, values: Array.from(s.values, v => (fin(v) ? r9(v) : null)), cells: s.cells ? Array.from(s.cells) : null, marks: marks.map(m => ({ ...m, from: r9(m.from * X.f), to: r9(m.to * X.f) })) };
 }
 /* a map read from a file: every part it needs is there and fits together */
 export function isMap(m) {
   const text = v => typeof v === 'string', edges = a => a && text(a.label) && text(a.unit) && Array.isArray(a.edges) && a.edges.length > 1 && a.edges.every((v, i) => fin(v) && (!i || v > a.edges[i - 1]));
-  return !!m && text(m.title) && Object.hasOwn(FIELDS, m.field) && text(m.plane) && ['seq', 'div'].includes(m.kind) && edges(m.x) && edges(m.y) && Array.isArray(m.values) && m.values.length <= LIMIT.cells && m.values.length === (m.x.edges.length - 1) * (m.y.edges.length - 1) && m.values.every(v => v === null || fin(v))
+  return !!m && text(m.title) && (m.limit === undefined || text(m.limit)) && Object.hasOwn(FIELDS, m.field) && text(m.plane) && ['seq', 'div'].includes(m.kind) && edges(m.x) && edges(m.y) && Array.isArray(m.values) && m.values.length <= LIMIT.cells && m.values.length === (m.x.edges.length - 1) * (m.y.edges.length - 1) && m.values.every(v => v === null || fin(v))
     && !!m.scale && fin(m.scale.lo) && fin(m.scale.hi) && text(m.scale.from) && !!m.mesh && Array.isArray(m.mesh.counts) && Array.isArray(m.marks) && m.marks.every(k => ['top', 'bottom'].includes(k.side) && fin(k.from) && fin(k.to) && text(k.label));
 }
 
@@ -58,7 +58,7 @@ export function drawMap(m, o = {}) {
 }
 const g4 = v => String(+v.toPrecision(4));
 /* time and mesh, always on the figure */
-export const stamp = m => [m.time !== null && `t = ${g4(m.time)} s`, `mesh ${m.mesh.counts.filter((v, i) => v > 1 || i).join(' × ')}`, `simulated, exploratory`].filter(Boolean).join(' · ');
+export const stamp = m => [m.time !== null && `t = ${g4(m.time)} s`, `mesh ${m.mesh.counts.filter((v, i) => v > 1 || i).join(' × ')}`, m.limit && m.field === 'psi' ? `simulated, ${m.limit}` : 'simulated, exploratory'].filter(Boolean).join(' · ');
 /* one cell in words, with the value as the solver gave it */
 export function describeCell(m, k) {
   const nx = m.x.edges.length - 1, i = k % nx, j = (k - i) / nx, [unit, f] = showUnit(m.field), v = m.values[k];
@@ -70,6 +70,6 @@ export function stretch(m, o = {}) { if (m.view === 'time' || m.view === 'axis' 
 /* rows for a table file: every cell with its edges and the unrounded value in the unit of the solver */
 export function mapRows(m) {
   const nx = m.x.edges.length - 1, u = a => `${a.label} (${a.unit})`;
-  return [['Map', m.title], ['Quantity', m.name], ['Where', m.plane], ...(m.time === null ? [] : [['Time (s)', m.time], ['Load (Pa)', m.load], ['Voltage of the cell (V)', m.voltage]]), ['Mesh', m.mesh.counts.join(' x ')], ['Colour scale', `${m.scale.lo} to ${m.scale.hi} ${m.unit}`, m.scale.from], ['Data', 'SIMULATED; one row per cell of the solver, nothing interpolated'],
+  return [['Map', m.title], ['Quantity', m.name], ['Where', m.plane], ...(m.time === null ? [] : [['Time (s)', m.time], ['Load (Pa)', m.load], ['Voltage of the cell (V)', m.voltage, ...(m.limit ? [m.limit] : [])]]), ['Mesh', m.mesh.counts.join(' x ')], ['Colour scale', `${m.scale.lo} to ${m.scale.hi} ${m.unit}`, m.scale.from], ['Data', 'SIMULATED; one row per cell of the solver, nothing interpolated'],
     [`${u(m.x)} from`, 'to', `${u(m.y)} from`, 'to', `${m.name}${m.unit === '1' ? '' : ` (${m.unit})`}`, ...(m.cells ? ['Cell of the solver'] : [])], ...m.values.map((v, k) => { const i = k % nx, j = (k - i) / nx; return [m.x.edges[i], m.x.edges[i + 1], m.y.edges[j], m.y.edges[j + 1], v, ...(m.cells ? [m.cells[k]] : [])]; })];
 }

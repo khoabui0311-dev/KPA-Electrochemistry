@@ -3,6 +3,7 @@ import { toCsv } from '../../lib/kpa_instrument_io.mjs';
 import { finishFigure, checkOptions, provenance, FONTS } from '../export_figure.mjs';
 import { drawMap, mapRows, stretch } from './fieldmap.mjs';
 import { parseNum } from './workflow.mjs';
+import { asShown, NOT_RESOLVED } from './simulation.mjs';
 
 /* a list of numbers starts with a sign without being a formula */
 const numbers = s => s.trim().split(/[;\s]+/).every(q => Number.isFinite(parseNum(q).v));
@@ -10,9 +11,10 @@ const text = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !numbers(v
 /* settings are stored as typed; a typed number is written as a number */
 const setting = v => { const n = typeof v === 'string' ? parseNum(v).v : v; return Number.isFinite(n) ? n : say(v); };
 const say = v => (v === null || v === undefined || v === '' ? 'not given' : typeof v === 'object' ? JSON.stringify(v) : String(v));
-export function resultRowsOf(r, stale) {
+export function resultRowsOf(stored, stale) {
+  const r = asShown(stored);
   const files = r.inputs.datasets.map(d => [r.names[d.id] || d.id, d.sha256, Object.entries(d.meta).map(([k, v]) => `${k} = ${v}`).join('; '), d.exclude.length ? `left-out lines: ${d.exclude.join(' ')}` : '']);
-  const L = [['Result', r.title], ['Status', stale ? 'OUT OF DATE' : r.warnings.length ? 'check the warnings' : 'current'], ['Kind of data', r.simulated ? 'SIMULATED (model prediction, not a measurement)' : 'calculated from the listed datasets'], ['Qualification', 'exploratory: this software version is not qualified against real instrument data'],
+  const L = [['Result', r.title], ['Status', stale ? 'OUT OF DATE' : r.warnings.length ? 'check the warnings' : 'current'], ['Kind of data', r.simulated ? 'SIMULATED (model prediction, not a measurement)' : 'calculated from the listed datasets'], ['Qualification', 'exploratory: this software version is not qualified against real instrument data'], ...(r.limit ? [['Limit', 'VOLTAGE NOT RESOLVED: do not use it, or a number derived from it']] : []),
     ['Tool', r.tool], ['KPA Library commit', r.inputs.library], ['App', r.app], ['Calculated (UTC)', r.computedAt], [], ['Dataset', 'File SHA-256', 'Stated by the user', 'Left out'], ...files, [], ['Setting', 'Value'], ...Object.entries(r.inputs.params).map(([k, v]) => [k, setting(v)])];
   if (r.warnings.length) L.push([], ...r.warnings.map(w => ['Warning', w]));
   if (r.methods.length) L.push([], ...r.methods.map(w => ['Method', w]));
@@ -22,7 +24,7 @@ export function resultRowsOf(r, stale) {
   return L.map(l => l.map(c => text(c ?? null)));
 }
 export const resultCsv = (r, stale, sep = ',') => toCsv({ rows: resultRowsOf(r, stale) }, sep);
-export const resultRecord = (r, stale) => JSON.stringify({ format: 'kpa-electrochemistry-result', status: stale ? 'out of date' : 'current', ...r }, null, 1);
+export const resultRecord = (r, stale) => JSON.stringify({ format: 'kpa-electrochemistry-result', status: stale ? 'out of date' : 'current', ...asShown(r) }, null, 1);
 
 const tag = { measured: '', fit: '', simulated: ' (simulated)' };
 /* a stored figure -> panels of the shared renderer */
@@ -44,12 +46,13 @@ export function figureSource(figures) {
     build(o) {
       const f = figures[+o.kind.slice(1)], { errors } = checkOptions(o);
       if (errors.length) return { errors };
-      const r = f.result, notes = [];
+      const r = asShown(f.result), notes = [];
       if (r) { if (f.stale) notes.push('This result is OUT OF DATE.'); notes.push(...r.warnings); if (r.simulated) notes.push('Simulated: a model prediction, not a measurement.'); if (r.thinned) notes.push('Long curves are drawn with the lowest and highest point of each stretch.'); }
-      const info = { notes, title: f.name, sources: r ? r.inputs.datasets.map(d => ({ dataset: r.names[d.id], sha256: d.sha256, stated: d.meta })) : f.sources, about: r ? { scienceTools: `KPA Library ${r.inputs.library}`, tool: r.tool, workflow: r.workflow, simulated: !!r.simulated, parameters: r.inputs.params, methods: r.methods, calculated: r.computedAt } : { data: 'measured values as read from the files' } };
-      if (f.map) return finishMap(f.map, o, info);
+      const info = { notes, title: f.name, sources: r ? r.inputs.datasets.map(d => ({ dataset: r.names[d.id], sha256: d.sha256, stated: d.meta })) : f.sources, about: r ? { scienceTools: `KPA Library ${r.inputs.library}`, tool: r.tool, workflow: r.workflow, simulated: !!r.simulated, ...(r.limit ? { limit: r.limit } : {}), parameters: r.inputs.params, methods: r.methods, calculated: r.computedAt } : { data: 'measured values as read from the files' } };
+      if (f.map) return finishMap(r?.limit ? { ...f.map, limit: NOT_RESOLVED } : f.map, o, info);
       const panels = panelsOf(f.figure);
       if (!panels.some(p => p.series.some(s => s.points.length))) return { errors: ['There is nothing to draw.'] };
+      if (r?.limit) info.remarks = ['Voltage not resolved'];
       return finishFigure(panels, o, info);
     } };
 }

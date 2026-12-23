@@ -8,6 +8,7 @@ import { show } from '../scale.mjs';
 import { swatch } from '../sidebar.mjs';
 import { FitRunner } from '../fit_runner.mjs';
 import { TECHS, tech, workflow } from './registry.mjs';
+import { asShown } from './simulation.mjs';
 import { KINDS, readColumns } from './columns.mjs';
 import { datasetDialog, metaFields, workingUnit } from './dataset_dialog.mjs';
 import { addDatasets, removeDataset, remap, datasetsFor, dataOf, fileOf, textOf } from './datasets.mjs';
@@ -64,13 +65,13 @@ export function createStudio({ project, render, setStatus, download }) {
   const resultsOf = wf => P().results.filter(r => r.workflow === wf.id);
   function shownResult(wf) { const all = resultsOf(wf); return all.find(r => r.id === v.shown[wf.id]) || all.find(r => !r.kept) || all.at(-1) || null; }
   function resultView(wf) {
-    const all = resultsOf(wf), r = shownResult(wf); if (!r) return null;
+    const all = resultsOf(wf), stored = shownResult(wf), r = asShown(stored); if (!r) return null;
     const stale = isStale(P(), wf, r), name = `${P().name}_${r.title}`.replace(/[^\p{L}\p{N} ._-]+/gu, '_'), save = (ext, text, type) => { download(`${name}.${ext}`, text, type); setStatus(`Saved to your download folder.${stale ? ' The result is marked OUT OF DATE in the file.' : ''}`, stale ? 'warn' : 'info'); };
     const b = (id, label, fn, title) => h('button', { type: 'button', id, onclick: fn, title }, label);
     return h('div', { class: `result${stale ? ' stale' : ''}`, id: 'suite-result' },
-      h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), r.simulated && h('span', { class: 'chip sim' }, workflow(r.workflow)?.compares ? 'measured and simulated' : 'simulated, not measured'), h('span', { class: 'chip' }, 'exploratory'),
+      h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), r.simulated && h('span', { class: 'chip sim' }, workflow(r.workflow)?.compares ? 'measured and simulated' : 'simulated, not measured'), h('span', { class: 'chip' }, 'exploratory'), r.limit && h('span', { class: 'chip old', id: 'result-limit' }, 'voltage not resolved'),
         all.length > 1 && h('label', {}, 'Show ', h('select', { id: 'result-pick', value: r.id, onchange: e => { v.shown[wf.id] = e.target.value; render(); } }, all.map(q => h('option', { value: q.id }, `${q.kept ? q.label || 'kept' : 'latest'} · ${q.computedAt.slice(0, 19).replace('T', ' ')}`)))),
-        h('span', { class: 'gap' }), !r.kept ? b('result-keep', 'Keep', () => { r.kept = true; r.label = `kept ${all.filter(q => q.kept).length + 0}`; render(); setStatus('Kept. The next calculation is stored next to it.'); }, 'Keep this result next to the next calculation') : b('result-drop', 'Delete', () => { P().results = P().results.filter(q => q !== r); delete v.shown[wf.id]; render(); }),
+        h('span', { class: 'gap' }), !r.kept ? b('result-keep', 'Keep', () => { stored.kept = true; stored.label = `kept ${all.filter(q => q.kept).length + 0}`; render(); setStatus('Kept. The next calculation is stored next to it.'); }, 'Keep this result next to the next calculation') : b('result-drop', 'Delete', () => { P().results = P().results.filter(q => q !== stored); delete v.shown[wf.id]; render(); }),
         b('result-csv', 'CSV', () => save('csv', resultCsv(r, stale), 'text/csv'), 'Commas between cells, decimal points'), b('result-csv-semi', 'CSV (1,5 ;)', () => save('csv', resultCsv(r, stale, ';'), 'text/csv'), 'Semicolons and decimal commas'), b('result-json', 'Record', () => save('result.json', resultRecord(r, stale), 'application/json'), 'The complete record: inputs, settings, values, tables, figures')),
       h('p', { class: 'meta' }, `${r.tool} · ${r.computedAt.slice(0, 19).replace('T', ' ')} UTC${r.inputs.datasets.length ? ` · ${r.inputs.datasets.map(d => r.names[d.id] || d.id).join(', ')}` : ''}`),
       stale && h('p', { class: 'msg warn' }, 'Data or settings have changed since this was calculated. The values below are the old ones; press Calculate for new ones.'),
