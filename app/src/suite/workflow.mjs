@@ -56,20 +56,21 @@ function bounds(f, v) {
 export const defaults = wf => Object.fromEntries(wf.fields.filter(f => f.k).map(f => [f.k, f.def ?? (f.type === 'bool' ? false : f.type === 'grid' ? [] : '')]));
 export const formKey = wf => wf.form || wf.id;
 export const formOf = (p, wf) => ({ ...defaults(wf), ...p.forms[formKey(wf)] });
-export const shownFields = (wf, form) => wf.fields.filter(f => !f.show || f.show(form)).map(f => (typeof f.options === 'function' ? { ...f, options: f.options(form) } : f));
+export const shownFields = (wf, form, p) => wf.fields.filter(f => !f.show || f.show(form)).map(f => (typeof f.options === 'function' ? { ...f, options: f.options(form, p) } : f));
 
 /* ---------- a run: inputs checked, data collected ---------- */
 export function selection(p, wf) { return wf.kinds ? datasetsFor(p, wf.tech).filter(d => d.techs[wf.tech] && wf.kinds.includes(d.kind)) : []; }
-/* the inputs a result depends on; also the staleness key */
+/* the inputs a result depends on; also the staleness key. A workflow with `linked(p, form)` -> {errors, data, signature} also uses
+   other parts of the project that the user chose in its form (an EIS fit, a result); all other workflows are not affected */
 function inputsOf(p, wf, list, form) {
   const params = {}, linked = [];
-  for (const f of shownFields(wf, form)) if (f.k) { params[f.k] = form[f.k]; if (f.type === 'dataset' && form[f.k]) { const d = p.datasets.find(x => x.id === form[f.k]); if (d) linked.push(d); } }
+  for (const f of shownFields(wf, form, p)) if (f.k) { params[f.k] = form[f.k]; if (f.type === 'dataset' && form[f.k]) { const d = p.datasets.find(x => x.id === form[f.k]); if (d) linked.push(d); } }
   const seen = [...list, ...linked.filter(d => !list.includes(d))];
-  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: LIBRARY_COMMIT, params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])) }));
+  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: LIBRARY_COMMIT, params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])), ...(wf.linked ? { linked: wf.linked(p, form).signature } : {}) }));
 }
 export function prepareRun(p, wf) {
   const form = formOf(p, wf), errors = [], params = {}, list = selection(p, wf), extra = {};
-  for (const f of shownFields(wf, form)) if (f.k) {
+  for (const f of shownFields(wf, form, p)) if (f.k) {
     if (f.type === 'dataset') {
       const d = p.datasets.find(x => x.id === form[f.k] && f.kinds.includes(x.kind));
       if (!d && f.req) errors.push(`Choose: ${f.label}.`);
@@ -90,8 +91,9 @@ export function prepareRun(p, wf) {
     for (const k of wf.meta || []) { const f = META[k], x = checkField({ ...f, label: `${d.name}: ${f.label}`, req: (wf.metaReq || []).includes(k) }, d.meta[k]); if (x.bad) errors.push(x.bad); else q.m[k] = x.v; }
     data.push(q);
   }
+  const link = errors.length ? null : wf.linked?.(p, form); if (link) errors.push(...link.errors);
   if (errors.length) return { errors };
-  return { job: { id: wf.id, data, extra, params }, inputs: inputsOf(p, wf, list, form), names: Object.fromEntries([...data, ...Object.values(extra)].map(d => [d.id, d.name])) };
+  return { job: { id: wf.id, data, extra, params, ...(link ? { linked: link.data } : {}) }, inputs: inputsOf(p, wf, list, form), names: Object.fromEntries([...data, ...Object.values(extra)].map(d => [d.id, d.name])) };
 }
 export const sameInputs = (p, wf, inputs) => JSON.stringify(inputsOf(p, wf, selection(p, wf), formOf(p, wf))) === JSON.stringify(inputs);
 
@@ -101,6 +103,7 @@ export const digestOf = ({ digest, kept, label, ...r }) => sha256(new TextEncode
 export function isStale(p, wf, r) {
   if (!wf || r.inputs.library !== LIBRARY_COMMIT || r.inputs.version !== (wf.version || 1)) return true;
   if (!r.kept) return !sameInputs(p, wf, r.inputs);
+  if (wf.linked && JSON.stringify(wf.linked(p, r.inputs.params).signature) !== JSON.stringify(r.inputs.linked)) return true;
   return r.inputs.datasets.some(s => { const d = p.datasets.find(x => x.id === s.id); return !d || JSON.stringify(JSON.parse(JSON.stringify(signature(p, d, wf.meta || [])))) !== JSON.stringify(s); });
 }
 export async function storeResult(p, wf, { inputs, names }, result, now = new Date()) {
@@ -162,7 +165,7 @@ export function perSample(basis, per, amount, what) {
 }
 export async function execute(wf, job, progress = () => {}) {
   const R = new Result();
-  await wf.run({ data: job.data, extra: job.extra, progress }, job.params, R);
+  await wf.run({ data: job.data, extra: job.extra, linked: job.linked, progress }, job.params, R);
   for (const d of job.data) { if (d.dropped) R.warn(`${d.name}: ${d.dropped} unusable row${d.dropped > 1 ? 's' : ''} of the file left out.`); if (d.excluded) R.warn(`${d.name}: ${d.excluded} row${d.excluded > 1 ? 's' : ''} left out by you.`); }
   return clean(R.done());
 }
