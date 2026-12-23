@@ -4,14 +4,17 @@
 import { impedanceTransport, transientDiffusivity, ionDiffusivities, LIMITS } from '../../lib/kpa_piezo_eis.mjs';
 import { isStale, refuse } from './workflow.mjs';
 import { isFitStale } from '../fit.mjs';
+import { LIBRARY_PINS } from '../version.mjs';
 import { checksum, isEdited, doubtOf } from '../integrity.mjs';
 
-export const PIEZO_EIS_COMMIT = '2f13b9fcee8d1749a0cb19cf1e27ff0538343938';     // must equal "pins" of library.lock.json (tested)
-const TOOL = `PIEZO-EIS-01, KPA Library ${PIEZO_EIS_COMMIT.slice(0, 7)}`, fin = Number.isFinite;
+const FILE = 'toolbox/kpa_piezo_eis.mjs', PIN = LIBRARY_PINS[FILE];
+const TOOL = `PIEZO-EIS-01, KPA Library ${PIN.commit.slice(0, 7)}`, fin = Number.isFinite;
 const cap = t => `${t[0].toUpperCase()}${t.slice(1)}`, at = t => t.slice(0, 19).replace('T', ' ');
 const fitOf = (p, form) => p?.spectra.find(x => x.id === form.fit && x.fitResult) || null;
 const names = (r, re) => [...new Set((r?.params || []).map(q => q.key.split('.')[0]))].filter(n => re.test(n)).map(n => [n, n]);
 const TIMES = { taud: 'Decay time τ_d', taur: 'Rise time τ_r' }, timeIn = (r, k) => r.values.find(v => v.name === TIMES[k] && fin(v.value) && v.value > 0);
+/* EIS judges the match of a fit; its own limit is asked again because a circuit with every value fixed gets no remark there */
+const misses = f => !f.quality.ok || !(f.chi <= f.limit);
 /* the text a confirmation stands for: another value, fit or role gives another one */
 const fitToken = (x, form) => (x && form.model && form.Rb && form.Q && (form.model !== 'interface' || form.Rp) ? `fit-${checksum(JSON.stringify([x.id, x.fitResult, form.model, form.Rb, form.model === 'interface' ? form.Rp : '', form.Q]))}` : null);
 /* 'name (remark)' of the tool -> both parts, so that the remark stands beside the value */
@@ -21,11 +24,11 @@ const isTau = f => f.tauFrom === 'result', arc = f => f.model === 'interface';
 export const impedanceWorkflow = sources => {
   const timed = p => (p?.results || []).filter(r => sources.some(w => w.id === r.workflow) && (timeIn(r, 'taud') || timeIn(r, 'taur'))), resultOf = (p, form) => timed(p).find(r => r.id === form.tau) || null, tauToken = r => (r ? `tau-${r.id}-${r.digest.slice(0, 16)}` : null);
   return {
-    id: 'pz-eis', title: 'Impedance: time scales, transport', tool: TOOL, verb: 'Calculate',
+    id: 'pz-eis', title: 'Impedance: time scales, transport', tool: TOOL, library: { file: FILE, ...PIN }, verb: 'Calculate',
     about: 'What a circuit fit of the impedance says about the cell: conductivity, double layer, interface and voltmeter time constants, and, with further statements, diffusion coefficients. Make the fit under EIS first.',
     fields: [
       { type: 'head', label: 'Circuit fit' },
-      { k: 'fit', label: 'Fit of the spectrum', type: 'select', req: true, def: '', options: (f, p) => (p?.spectra || []).filter(x => x.fitResult).map(x => [x.id, `${x.id} · ${x.name} · ${x.fitResult.circuit}${isFitStale(p, x) ? ' (cannot be used: out of date)' : ''}`]), help: 'Fits of this project, made under EIS.' },
+      { k: 'fit', label: 'Fit of the spectrum', type: 'select', req: true, def: '', options: (f, p) => (p?.spectra || []).filter(x => x.fitResult).map(x => [x.id, `${x.id} · ${x.name} · ${x.fitResult.circuit}${isFitStale(p, x) ? ' (cannot be used: out of date)' : misses(x.fitResult) ? ' (cannot be used: the curve misses the points)' : ''}`]), help: 'Fits of this project, made under EIS.' },
       { k: 'model', label: 'Model of the cell', type: 'select', req: true, def: '', options: [['interface', 'gel in series with an interface arc'], ['blocking', 'gel in series with blocking electrodes']] },
       { k: 'Rb', label: 'Resistance of the gel', type: 'select', req: true, def: '', options: (f, p) => names(fitOf(p, f)?.fitResult, /^R\d/) },
       { k: 'Rp', label: 'Resistance of the interface', type: 'select', req: true, def: '', options: (f, p) => names(fitOf(p, f)?.fitResult, /^R\d/), show: arc },
@@ -54,12 +57,13 @@ export const impedanceWorkflow = sources => {
       if (!x) errors.push('The chosen fit is no longer in the project.');
       else if (isFitStale(p, x)) errors.push(isEdited(p, `${x.id}.fitResult`, x.fitResult) ? `The saved fit of ${x.name} is not verified: fit again under EIS.` : `The fit of ${x.name} is out of date: fit again under EIS.`);
       else if (!x.fitResult.search.ok) errors.push(`The fit of ${x.name} did not end well: ${x.fitResult.search.notes.join(' ')}`);
+      else if (misses(x.fitResult)) errors.push(`The fit of ${x.name} does not match its points: ${x.fitResult.quality.notes.join('; ') || `rms residual ${(100 * x.fitResult.chi).toPrecision(3)} % of |Z|, limit ${(100 * x.fitResult.limit).toPrecision(2)} %`}. Nothing is derived from it. The fit stays under EIS: look at the residuals there; the circuit, the frequency range and the points left out are your choice.`);
       const w = r && sources.find(q => q.id === r.workflow), old = r && isStale(p, w, r);
       if (isTau(form) && !r) errors.push('The chosen result is no longer in the project.'); else if (old) errors.push(`The result ${r.id} (${r.title}) is out of date: calculate it again.`);
       const f = x?.fitResult, time = k => { const v = r && timeIn(r, k); return v ? { value: v.value, se: v.se ?? null, note: v.note } : null; };
       return { errors,
-        data: { fit: f && { id: x.id, name: x.name, file: file?.name, sha256: file?.sha256, at: f.computedAt, tool: f.tool, circuit: f.circuit, params: f.params, window: f.window, notes: [...f.quality.notes, ...f.ident.notes, ...(f.quality.passed || []), ...(doubtOf(p, `${x.id}.fitResult`, f)?.why || [])] },
-          tau: r && { id: r.id, title: r.title, tool: r.tool, at: r.computedAt, digest: r.digest, files: r.inputs.datasets.map(d => [d.id, r.names[d.id], d.sha256]), warnings: r.warnings.length, taud: time('taud'), taur: time('taur') } },
+        data: { fit: f && { id: x.id, name: x.name, file: file?.name, sha256: file?.sha256, at: f.computedAt, tool: f.tool, library: f.inputs.library, matches: !misses(f), circuit: f.circuit, params: f.params, window: f.window, notes: [...f.quality.notes, ...f.ident.notes, ...(f.quality.passed || []), ...(doubtOf(p, `${x.id}.fitResult`, f)?.why || [])] },
+          tau: r && { id: r.id, title: r.title, tool: r.tool, library: r.inputs.library, at: r.computedAt, digest: r.digest, files: r.inputs.datasets.map(d => [d.id, r.names[d.id], d.sha256]), warnings: r.warnings.length, taud: time('taud'), taur: time('taur') } },
         signature: { fit: x ? { id: x.id, at: f.computedAt, sum: checksum(JSON.stringify(f)), sha256: file?.sha256 ?? null, usable: !isFitStale(p, x) } : null, tau: r ? { id: r.id, digest: r.digest, usable: !old } : null } };
     },
     run({ linked: { fit, tau } }, p, R) {
@@ -67,7 +71,7 @@ export const impedanceWorkflow = sources => {
       if (T !== null && !(T > 0)) refuse('The temperature must be above −273.15 °C.');
       if (stack && !p.A) refuse('Enter Area of one electrode: it is the cross-section of the gel.');
       const k = stack ? cm(p.L) / p.A : plane ? cm(p.d) / (cm(p.w) * cm(p.L)) : null, spacing = stack ? cm(p.L) : plane ? cm(p.d) : null;
-      const r = impedanceTransport({ circuit: fit.circuit, params: Object.fromEntries(fit.params.map(q => [q.key, q])), model: p.model, roles: { Rb: p.Rb, Rp: p.Rp || '', Q: p.Q }, fmin: fit.window.fLow, fmax: fit.window.fHigh, cell: p.cell, k, ukRel: fin(p.uk) ? p.uk / 100 : null, Rin: fin(p.Rin) ? p.Rin * 1e6 : null, Ae: p.A, n: p.n ?? null, T, c: fin(p.c) ? p.c * 1e-6 : null, couple: p.couple || '', spacing });
+      const r = impedanceTransport({ circuit: fit.circuit, params: Object.fromEntries(fit.params.map(q => [q.key, q])), model: p.model, roles: { Rb: p.Rb, Rp: p.Rp || '', Q: p.Q }, fit: { matches: fit.matches, notes: fit.notes }, fmin: fit.window.fLow, fmax: fit.window.fHigh, cell: p.cell, k, ukRel: fin(p.uk) ? p.uk / 100 : null, Rin: fin(p.Rin) ? p.Rin * 1e6 : null, Ae: p.A, n: p.n ?? null, T, c: fin(p.c) ? p.c * 1e-6 : null, couple: p.couple || '', spacing });
       if (r.error) refuse(`${cap(r.error)}.`);
       R.warn(fit.notes.map(t => `Fit ${fit.id}: ${t}`), r.warnings);
       const groups = [['spectrum', r.items]], none = r.withheld.map(q => [q.label, cap(q.reason)]), put = (from, list) => { for (const q of list) R.value(labelOf(q.label)[0], q.value, q.unit, { of: from, se: q.seKind === 'standard-error' ? q.se : null, note: `${q.basis}${labelOf(q.label)[1] && `: ${labelOf(q.label)[1]}`}${q.seKind === 'upper-bound' ? `; ± at most ${+q.se.toPrecision(3)}` : ''}` }); };
@@ -97,8 +101,8 @@ export const impedanceWorkflow = sources => {
       if ((td || tr) && times.length) R.table('Time constants side by side', ['Time constant of the cell', 'Value (s)', 'Divided by τ_d', 'Divided by τ_r'], times.map(q => [q.label, q.value, over(q, td), over(q, tr)]), 'A ratio near 1 does not show the mechanism: change the thickness, the electrodes or the voltmeter and see which time follows.');
       if (none.length) R.table('Not given', ['Quantity', 'Why'], none);
       R.table('Not offered by this method', ['What', 'Why'], LIMITS.map(([a, b]) => [a, cap(b)]));
-      R.table('Sources', ['What', 'ID', 'Name', 'Calculated (UTC)', 'Tool', 'File', 'File SHA-256'], [['circuit fit', fit.id, fit.name, fit.at, fit.tool, fit.file, fit.sha256], ...(tau ? tau.files.map(([d, n, h]) => ['transient', `${tau.id} (${d})`, n, tau.at, tau.tool, null, h]) : [])]);
-      R.method(`Tool: PIEZO-EIS-01 of KPA Library commit ${PIEZO_EIS_COMMIT}, from code of Thuan PHAM, used with permission.`, `Circuit ${fit.circuit}, fitted from ${+fit.window.fLow.toPrecision(3)} to ${+fit.window.fHigh.toPrecision(3)} Hz; the user stated ${p.Rb} as the gel${p.Rp ? `, ${p.Rp} as the interface` : ''} and ${p.Q} as the double layers.`,
+      R.table('Sources', ['What', 'ID', 'Name', 'Calculated (UTC)', 'Tool', 'KPA Library commit', 'File', 'File SHA-256'], [['circuit fit', fit.id, fit.name, fit.at, fit.tool, fit.library, fit.file, fit.sha256], ...(tau ? tau.files.map(([d, n, h]) => ['transient', `${tau.id} (${d})`, n, tau.at, tau.tool, tau.library, null, h]) : [])]);
+      R.method(`Tool: PIEZO-EIS-01 of KPA Library commit ${PIN.commit} (${FILE}, git hash ${PIN.blob}), from code of Thuan PHAM, used with permission.`, `Circuit ${fit.circuit}, fitted from ${+fit.window.fLow.toPrecision(3)} to ${+fit.window.fHigh.toPrecision(3)} Hz; the user stated ${p.Rb} as the gel${p.Rp ? `, ${p.Rp} as the interface` : ''} and ${p.Q} as the double layers.`,
         p.cell === 'symmetric' && 'Two equal electrodes in series: each has half of the interface resistance and twice the capacitance of the cell.', '± from the fit: with one fitted parameter its standard error; with several, an upper limit, because the fit does not give their correlations. Errors of the electrode area, the concentrations and the ionicity are not included.', 'Checked with calculated data only; not compared with a real piezoionic cell.');
     },
   };

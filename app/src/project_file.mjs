@@ -9,7 +9,7 @@ import { conductivity } from '../lib/kpa_membrane.mjs';
 import { suiteState, saveSuite, openSuite } from './suite/persist.mjs';
 import { doubtsOf, sealsOf } from './integrity.mjs';
 import { verify } from './verify.mjs';
-import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
+import { APP_VERSION, LIBRARY_COMMIT, LIBRARY_PINS } from './version.mjs';
 
 export const FORMAT = 'kpa-electrochemistry-project', VERSION = 3, EXTENSION = '.kpa.json';
 
@@ -20,7 +20,7 @@ const fromBase64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 export const stateText = p => JSON.stringify([p.name, p.files.map(f => [f.id, f.sha256]), p.imports, p.spectra, p.series, suiteState(p)]);
 
 export function saveProject(p, view = {}, now = new Date()) {
-  return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), app: APP_VERSION, library: LIBRARY_COMMIT, name: p.name, nextId: p.nextId,
+  return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), app: APP_VERSION, library: LIBRARY_COMMIT, libraryPins: LIBRARY_PINS, name: p.name, nextId: p.nextId,
     files: p.files.map(({ bytes, ...f }) => ({ ...f, size: bytes.length, base64: toBase64(bytes) })), imports: p.imports, spectra: p.spectra, series: p.series, doubts: doubtsOf(p), seals: sealsOf(p), ...saveSuite(p), view }, null, 1);
 }
 

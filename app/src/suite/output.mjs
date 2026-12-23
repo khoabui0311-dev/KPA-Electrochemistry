@@ -9,10 +9,12 @@ const text = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !numbers(v
 /* settings are stored as typed; a typed number is written as a number */
 const setting = v => { const n = typeof v === 'string' ? parseNum(v).v : v; return Number.isFinite(n) ? n : say(v); };
 const say = v => (v === null || v === undefined || v === '' ? 'not given' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+/* results of 1.1.0-rc.8+piezo-eis.1 name one commit under Tool and another as Library commit; the record stays as it was saved */
+const twoCommits = r => { const m = String(r.tool).match(/KPA Library ([0-9a-f]{7,40})/); return m && r.inputs.library && !r.inputs.library.startsWith(m[1]) ? `This saved result names two Library commits. The tool that calculated it is in ${m[1]} (see Tool), not in ${r.inputs.library.slice(0, 7)}.` : null; };
 export function resultRowsOf(r, stale) {
   const files = r.inputs.datasets.map(d => [r.names[d.id] || d.id, d.sha256, Object.entries(d.meta).map(([k, v]) => `${k} = ${v}`).join('; '), d.exclude.length ? `left-out lines: ${d.exclude.join(' ')}` : '']);
   const L = [['Result', r.title], ['Status', stale ? 'OUT OF DATE' : r.warnings.length ? 'check the warnings' : 'current'], ['Kind of data', r.simulated ? 'SIMULATED (model prediction, not a measurement)' : 'calculated from the listed datasets'], ['Qualification', 'exploratory: this software version is not qualified against real instrument data'],
-    ['Tool', r.tool], ['KPA Library commit', r.inputs.library], ['App', r.app], ['Calculated (UTC)', r.computedAt], [], ['Dataset', 'File SHA-256', 'Stated by the user', 'Left out'], ...files, [], ['Setting', 'Value'], ...Object.entries(r.inputs.params).map(([k, v]) => [k, setting(v)])];
+    ['Tool', r.tool], ['KPA Library commit', r.inputs.library], ...(r.inputs.libraryFile ? [['Library file', r.inputs.libraryFile.file], ['Git hash of the file', r.inputs.libraryFile.blob]] : []), ...(twoCommits(r) ? [['Remark', twoCommits(r)]] : []), ['App', r.app], ['Calculated (UTC)', r.computedAt], [], ['Dataset', 'File SHA-256', 'Stated by the user', 'Left out'], ...files, [], ['Setting', 'Value'], ...Object.entries(r.inputs.params).map(([k, v]) => [k, setting(v)])];
   if (r.warnings.length) L.push([], ...r.warnings.map(w => ['Warning', w]));
   if (r.methods.length) L.push([], ...r.methods.map(w => ['Method', w]));
   if (r.values.length) L.push([], ['Quantity', 'Value', 'Standard error', 'Unit', 'Remark', 'Of'], ...r.values.map(v => [v.name, v.value, v.se, v.unit, v.note, v.of]));
@@ -20,7 +22,7 @@ export function resultRowsOf(r, stale) {
   return L.map(l => l.map(c => text(c ?? null)));
 }
 export const resultCsv = (r, stale, sep = ',') => toCsv({ rows: resultRowsOf(r, stale) }, sep);
-export const resultRecord = (r, stale) => JSON.stringify({ format: 'kpa-electrochemistry-result', status: stale ? 'out of date' : 'current', ...r }, null, 1);
+export const resultRecord = (r, stale) => JSON.stringify({ format: 'kpa-electrochemistry-result', status: stale ? 'out of date' : 'current', ...(twoCommits(r) ? { remark: twoCommits(r) } : {}), ...r }, null, 1);
 
 const tag = { measured: '', fit: '', simulated: ' (simulated)' };
 /* a stored figure -> panels of the shared renderer */
@@ -37,6 +39,6 @@ export function figureSource(figures) {
       if (r) { if (f.stale) notes.push('This result is OUT OF DATE.'); notes.push(...r.warnings); if (r.simulated) notes.push('Simulated: a model prediction, not a measurement.'); if (r.thinned) notes.push('Long curves are drawn with the lowest and highest point of each stretch.'); }
       const panels = panelsOf(f.figure);
       if (!panels.some(p => p.series.some(s => s.points.length))) return { errors: ['There is nothing to draw.'] };
-      return finishFigure(panels, o, { notes, title: f.name, sources: r ? r.inputs.datasets.map(d => ({ dataset: r.names[d.id], sha256: d.sha256, stated: d.meta })) : f.sources, about: r ? { tool: r.tool, workflow: r.workflow, simulated: !!r.simulated, parameters: r.inputs.params, methods: r.methods, calculated: r.computedAt } : { data: 'measured values as read from the files' } });
+      return finishFigure(panels, o, { notes, title: f.name, sources: r ? r.inputs.datasets.map(d => ({ dataset: r.names[d.id], sha256: d.sha256, stated: d.meta })) : f.sources, about: r ? { scienceTools: `KPA Library ${r.inputs.library}`, tool: r.tool, workflow: r.workflow, simulated: !!r.simulated, parameters: r.inputs.params, methods: r.methods, calculated: r.computedAt } : { data: 'measured values as read from the files' } });
     } };
 }

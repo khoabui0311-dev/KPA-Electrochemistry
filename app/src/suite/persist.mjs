@@ -1,10 +1,9 @@
 // The technique part of a project file. Datasets are stored as file + mapping, never as numbers; results exactly as they
 // were calculated, with a checksum, so a value changed outside the app is not shown as a calculated one.
-import { digestOf } from './workflow.mjs';
+import { digestOf, libraryOf } from './workflow.mjs';
 import { readColumns, KINDS } from './columns.mjs';
 import { textOf } from './datasets.mjs';
 import { workflow } from './registry.mjs';
-import { LIBRARY_COMMIT } from '../version.mjs';
 
 export const suiteState = p => [p.datasets, p.forms, p.results.map(r => [r.id, r.computedAt, r.kept, r.label])];
 export const saveSuite = p => ({ datasets: p.datasets, forms: p.forms, results: p.results });
@@ -25,6 +24,6 @@ export async function openSuite(d, files, notes, check) {
     if (!workflow(r.workflow)) notes.push(`The result "${r.title}" belongs to a calculation this version does not have. It is shown as saved.`);
     results.push(r);
   }
-  if (results.some(r => r.inputs.library !== LIBRARY_COMMIT)) notes.push('Some technique results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
+  if (results.some(r => r.inputs.library !== libraryOf(workflow(r.workflow)))) notes.push('Some technique results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
   return { datasets, forms: obj(d.forms) ? d.forms : {}, results };
 }

@@ -1,6 +1,7 @@
 // Impedance transport under Piezoionic: hand-written formulas, the original code, and every way a link can become invalid.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { add, run, val, col, newProject } from './suite_util.mjs';
 import { freqs, csv as eisCsv } from './synthetic.mjs';
@@ -11,13 +12,14 @@ import { saveProject, openProject } from '../src/project_file.mjs';
 import { storeResult, isStale, formKey, prepareRun, digestOf } from '../src/suite/workflow.mjs';
 import { workflow, workflows } from '../src/suite/registry.mjs';
 import { demoPiezo } from '../src/suite/piezo.mjs';
-import { resultCsv, resultRecord } from '../src/suite/output.mjs';
-import { PIEZO_EIS_COMMIT, labelOf } from '../src/suite/piezo_eis.mjs';
+import { resultCsv, resultRecord, figureSource } from '../src/suite/output.mjs';
+import { labelOf } from '../src/suite/piezo_eis.mjs';
+import { LIBRARY_COMMIT, LIBRARY_PINS } from '../src/version.mjs';
 import { Piezo } from '../lib/kpa_piezo.mjs';
 import * as Tool from '../lib/kpa_piezo_eis.mjs';
 
 const near = (a, b, tol, m = '') => assert.ok(Math.abs(a / b - 1) <= tol, `${m} ${a} vs ${b}`), wf = workflow('pz-eis'), F = 96485.33212, Rg = 8.314462618;
-const Rb = 50, Rp = 1000, Q = 1e-5, n = 0.9, C = 'R1-p(R2,CPE1)', w = f => 2 * Math.PI * f;
+const Rb = 50, Rp = 1000, Q = 1e-5, n = 0.9, FILE = 'toolbox/kpa_piezo_eis.mjs', PIEZO_EIS_COMMIT = LIBRARY_PINS[FILE].commit, C = 'R1-p(R2,CPE1)', w = f => 2 * Math.PI * f;
 const cell = f => { const a = 1 / Rp + Q * w(f) ** n * Math.cos(n * Math.PI / 2), b = Q * w(f) ** n * Math.sin(n * Math.PI / 2), d = a * a + b * b; return [Rb + a / d, -b / d]; };
 const noisy = (z, e, seed) => { const r = () => (seed = seed * 16807 % 2147483647) / 2147483647, g = () => Math.sqrt(-2 * Math.log(r())) * Math.cos(2 * Math.PI * r()); return f => { const v = z(f), m = Math.hypot(...v); return v.map(q => q + e * m * g()); }; };
 async function spectrum(p, z = cell, circuit = C, more = {}, F0 = freqs(1e6, 0.1, 10), name = 'gel.csv') {
@@ -32,19 +34,20 @@ const full = { geo: 'stack', L: '2', A: '4', Rin: '10', T: '25', n: '1', c: '10'
 async function store(p, id, form) { const r = await run(p, id, form); assert.equal(r.errors, undefined, r.errors?.join()); const { prepared, ...x } = r; return storeResult(p, workflow(id), prepared, x); }
 const tauResult = async p => { for (const f of demoPiezo().filter(f => /steps/.test(f.name))) await add(p, 'piezo', f.kind, f.name, f.text, f.meta); return store(p, 'pz-events', { model: 'rd' }); };
 
-test('the Library commit in the results is the pinned one', () => {
-  const lock = JSON.parse(readFileSync(new URL('../../library.lock.json', import.meta.url), 'utf8')); assert.equal(lock.pins['toolbox/kpa_piezo_eis.mjs'], PIEZO_EIS_COMMIT); assert.notEqual(lock.commit, PIEZO_EIS_COMMIT);
+test('the pin: lock file, version file and the bytes of the copy agree', () => {
+  const lock = JSON.parse(readFileSync(new URL('../../library.lock.json', import.meta.url), 'utf8')), bytes = readFileSync(new URL('../lib/kpa_piezo_eis.mjs', import.meta.url)), blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+  assert.deepEqual(Object.fromEntries(Object.entries(LIBRARY_PINS).map(([k, v]) => [k, v.commit])), lock.pins); assert.equal(LIBRARY_PINS[FILE].blob, blob); assert.equal(lock.blobs[FILE], blob); assert.notEqual(lock.commit, PIEZO_EIS_COMMIT);
 });
 test('every value against formulas written out here, and against the original code', async () => {
   const p = newProject(), x = await spectrum(p), r = await run(p, 'pz-eis', confirmed(p, { ...base(x), ...full })); assert.equal(r.errors, undefined, r.errors?.join());
   const T = 298.15, k = 0.2 / 4, par = 1 / (1 / Rb + 1 / Rp), cap = R => Q ** (1 / n) * R ** ((1 - n) / n), rct = Rp / 2 * 4, j0 = Rg * T / (F * rct), all = r.tables.find(t => t.title === 'How each value was obtained').rows, by = id => all.find(q => q[0] === id);
-  const items = Tool.impedanceTransport({ circuit: C, params: Object.fromEntries(x.fitResult.params.map(q => [q.key, q])), model: 'interface', roles: { Rb: 'R1', Rp: 'R2', Q: 'CPE1' }, fmin: 0.1, fmax: 1e6, cell: 'symmetric', k, Rin: 1e7, Ae: 4, n: 1, T, c: 1e-5, couple: 'redox', spacing: 0.2 }).items, label = id => labelOf(items.find(q => q.id === id).label)[0]; assert.equal(new Set(items.map(q => labelOf(q.label)[0])).size, items.length, 'no two values share a name');
+  const items = Tool.impedanceTransport({ circuit: C, params: Object.fromEntries(x.fitResult.params.map(q => [q.key, q])), model: 'interface', roles: { Rb: 'R1', Rp: 'R2', Q: 'CPE1' }, fit: { matches: true }, fmin: 0.1, fmax: 1e6, cell: 'symmetric', k, Rin: 1e7, Ae: 4, n: 1, T, c: 1e-5, couple: 'redox', spacing: 0.2 }).items, label = id => labelOf(items.find(q => q.id === id).label)[0]; assert.equal(new Set(items.map(q => labelOf(q.label)[0])).size, items.length, 'no two values share a name');
   const hand = { sigma: k / Rb, Cint: cap(Rp), Cdl: cap(par), tauInt: (Rp * Q) ** (1 / n), tauCell: Rb * cap(par), CdlA: 2 * cap(Rp) / 4, rct, j0, k0: j0 / (F * 1e-5) };
   const P = { R1: Rb, R2: Rp, 'CPE1.Q': Q, 'CPE1.n': n }, o = Piezo.interfaceOf(P, { Rb: 'R1', Rp: 'R2', Q: 'CPE1' }, [], { Ae: 4, k, n: 1, c: 1e-5, T, couple: 'redox', half: 0.1, fmin: 0.1, Rin: 1e7 });
   for (const [id, v] of Object.entries(hand)) { near(items.find(q => q.id === id).value, val(r, label(id)), 1e-12, id); near(val(r, label(id)), v, 1e-5, `${id} by hand`); near(val(r, label(id)), o[id], 1e-5, `${id} original`); assert.ok(['derived', 'exploratory'].includes(by(label(id))[2])); }
   assert.deepEqual(col(r, 'Taken from the fit', 'Parameter'), ['R1', 'R2', 'CPE1.Q', 'CPE1.n']); assert.deepEqual(col(r, 'Taken from the fit', 'Stated as'), ['gel', 'interface', 'double layers', 'double layers']);
   const measured = new Set(col(r, 'Taken from the fit', 'Value')); for (const q of all) assert.ok(!measured.has(q[3]), 'inputs and derived values are separate');
-  assert.equal(r.tables.find(t => t.title === 'Not offered by this method').rows.length, Tool.LIMITS.length); assert.equal(r.tables.find(t => t.title === 'Sources').rows[0][6], p.files[0].sha256);
+  assert.equal(r.tables.find(t => t.title === 'Not offered by this method').rows.length, Tool.LIMITS.length); assert.equal(r.tables.find(t => t.title === 'Sources').rows[0][7], p.files[0].sha256);
 });
 test('blocking electrodes, a strip, and what is not stated is withheld with a reason', async () => {
   const z = f => [80 , -1 / (w(f) * 2e-6)], p = newProject(), x = await spectrum(p, z, 'R1-C1'), form = { fit: x.id, model: 'blocking', Rb: 'R1', Q: 'C1', cell: 'other', geo: 'plane', L: '1', d: '5', w: '10' }, r = await run(p, 'pz-eis', confirmed(p, form));
@@ -91,4 +94,38 @@ test('save and reopen; an edited fit, an edited result and a removed spectrum', 
 test('all other calculations keep their inputs: no link, no new field', async () => {
   const p = newProject(), t = await tauResult(p); assert.equal('linked' in t.inputs, false); assert.deepEqual(Object.keys(t.inputs), ['workflow', 'version', 'tool', 'library', 'params', 'use', 'datasets']); assert.deepEqual(workflows.filter(w => w.linked).map(w => w.id), ['pz-eis']);
   assert.equal(formKey(wf), 'pz-eis');
+});
+/* ---------- independent review of 807cebe ---------- */
+const rc = (R, Cd) => f => { const x = w(f) * R * Cd; return [R / (1 + x * x), -R * x / (1 + x * x)]; }, plus = (R, ...z) => f => z.map(q => q(f)).reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [R, 0]);
+const k0 = R => 0.05 / R, FIG = { widthMm: 80, heightMm: 60, dpi: 300, fontPt: 8, linePt: 1, markerPt: 2, font: 'Arial', xLabel: '', yLabel: '', y2Label: '', xMin: '', xMax: '', yMin: '', yMax: '' }, twoArcs = plus(50, rc(200, 1e-6), rc(5000, 2e-5)), WIDE = freqs(1e6, 0.01, 10), geo = { geo: 'stack', L: '2', A: '4', T: '25', n: '1', c: '10', couple: 'redox' };
+test('review 1: two arcs fitted with one give no value; the fit stays as it is', async () => {
+  const p = newProject(), x = await spectrum(p, twoArcs, C, {}, WIDE, 'two.csv'), was = JSON.stringify([x.fit, x.fitResult]), P = Object.fromEntries(x.fitResult.params.map(q => [q.key, q.value]));
+  near(k0(P.R1), 1.018e-3, 1e-3, 'the wrong value of the review'); assert.equal(x.fitResult.search.ok, true); assert.equal(x.fitResult.quality.ok, false);
+  const form = confirmed(p, { ...base(x), ...geo }), r = await run(p, 'pz-eis', form); assert.equal(r.values, undefined); assert.match(r.errors.join(' '), /does not match its points.*20\.3 %.*Nothing is derived.*your choice/); assert.equal(JSON.stringify([x.fit, x.fitResult]), was, 'nothing is changed or chosen for the user');
+  const typed = await run(p, 'pz-eis', { ...form, tauFrom: 'typed', taud: '5', Lion: '2', salt: '1:1', cs: '0.1', x: '1', bulk: true }); assert.match(typed.errors.join(' '), /does not match/, 'nothing downstream either'); assert.match(wf.fields[1].options(form, p)[0][1], /cannot be used: the curve misses/);
+});
+test('review 1: a wrong circuit with every value fixed gets no remark from EIS and is refused by the same limit', async () => {
+  const p = newProject(), pars = Object.fromEntries([['R1', '10'], ['R2', '50'], ['CPE1.Q', '1e-5'], ['CPE1.n', '0.9']].map(([k, init]) => [k, { init, fix: true }])), x = await spectrum(p, twoArcs, C, { pars }, WIDE); assert.equal(x.fitResult.quality.ok, true); assert.match((await run(p, 'pz-eis', confirmed(p, base(x)))).errors.join(' '), /does not match its points.*limit/);
+});
+test('review 1, controls: good fits pass, exact and with noise, dense and sparse', async () => {
+  const one = plus(200, rc(5000, 2e-5)); let p = newProject(), x = await spectrum(p, one, C, {}, WIDE), r = await run(p, 'pz-eis', confirmed(p, { ...base(x), ...geo })); near(val(r, 'Ionic conductivity σ'), 2.5e-4, 1e-9); near(val(r, 'Resistance of one interface times its area'), 1e4, 1e-9);
+  for (const per of [5, 10]) for (const e of [0.002, 0.01, 0.03]) for (const seed of [11, 222, 3333, 44444]) { p = newProject(); x = await spectrum(p, noisy(one, e, seed), 'R1-p(R2,C1)', {}, freqs(1e6, 0.01, per)); r = await run(p, 'pz-eis', confirmed(p, { ...base(x), ...geo, Q: 'C1' })); assert.equal(r.errors, undefined, `${per} ${e} ${seed}: ${r.errors}`); const v = r.values.find(q => /σ/.test(q.name)); assert.ok(Math.abs(v.value - 2.5e-4) < 5 * v.se, `${per} ${e} ${seed}`); }
+});
+test('review 2: CSV, record, figure and project name the commit and hash of the tool that ran; other tools keep theirs', async () => {
+  const p = newProject(), x = await spectrum(p), t = await tauResult(p), r = await store(p, 'pz-eis', confirmed(p, { ...base(x), ...full, tauFrom: 'result', tau: t.id, Lion: '2' })), blob = LIBRARY_PINS[FILE].blob;
+  assert.equal(r.inputs.library, PIEZO_EIS_COMMIT); assert.deepEqual(r.inputs.libraryFile, { file: FILE, blob }); assert.equal(t.inputs.library, LIBRARY_COMMIT); assert.equal('libraryFile' in t.inputs, false);
+  const head = resultCsv(r, false).split('Setting,Value')[0]; assert.match(head, new RegExp(`KPA Library commit,${PIEZO_EIS_COMMIT}`)); assert.ok(head.includes(blob)); assert.ok(!head.includes(LIBRARY_COMMIT)); assert.match(resultCsv(t, false), new RegExp(`KPA Library commit,${LIBRARY_COMMIT}`)); assert.equal(JSON.parse(resultRecord(r, false)).inputs.library, PIEZO_EIS_COMMIT);
+  const S = r.tables.find(q => q.title === 'Sources'), k = S.columns.indexOf('KPA Library commit'); assert.deepEqual(S.rows.map(q => q[k]), [LIBRARY_COMMIT, LIBRARY_COMMIT], 'the fit and the recording were calculated by the other tools');
+  const o = JSON.parse(saveProject(p)); assert.equal(o.library, LIBRARY_COMMIT); assert.deepEqual(o.libraryPins, LIBRARY_PINS); const q = await openProject(JSON.stringify(o)); assert.deepEqual(q.notes.filter(z => /another version/.test(z)), []); for (const z of q.project.results) assert.equal(isStale(q.project, workflow(z.workflow), z), false, z.workflow);
+  const fig = figureSource([{ name: 'a', figure: t.figures[0], result: { ...t, inputs: { ...t.inputs, library: 'f'.repeat(40) } } }]).build({ ...FIG, kind: 'r0' }); assert.equal(fig.metadata.scienceTools, `KPA Library ${'f'.repeat(40)}`, 'a figure of an old result names the commit of that result');
+});
+test('review 2: a project of 1.1.0-rc.8+piezo-eis.1 opens unchanged, out of date; its exports say which commit is meant', async () => {
+  const text = readFileSync(new URL('../../fixtures/synthetic/project/saved_by_pz_eis_1.kpa.json', import.meta.url), 'utf8'), { project: p, notes } = await openProject(text), old = JSON.parse(text).results; assert.deepEqual(p.results, old); assert.match(notes.join(' '), /another version/); assert.equal(p.results.length, 2);
+  for (const r of p.results) { assert.equal(isStale(p, wf, r), true); assert.equal(await digestOf(r), r.digest); const c = resultCsv(r, true); assert.match(c, /OUT OF DATE/); assert.match(c, /Remark,.*is in 2f13b9f \(see Tool\), not in 499e6c1/); const j = JSON.parse(resultRecord(r, true)); assert.match(j.remark, /2f13b9f/); assert.equal(j.inputs.library, LIBRARY_COMMIT, 'as saved'); }
+  assert.deepEqual(JSON.parse(saveProject(p)).results, old, 'saved again without a change'); const kept = p.results.find(r => r.kept); near(kept.values[0].value, 1.018e-3, 1e-3);
+  p.forms['pz-eis'] = confirmed(p, { ...kept.inputs.params }); assert.match(prepareRun(p, wf).errors.join(' '), /does not match its points/);
+});
+test('review 3 and 4: the other reading and a corner outside of the window are said', async () => {
+  const p = newProject(), x = await spectrum(p), r = await run(p, 'pz-eis', confirmed(p, { ...base(x), ...full })); assert.ok(r.warnings.some(q => /is your statement/.test(q) && /permittivity/.test(q)));
+  const y = await spectrum(p, f => [100, -1 / (w(f) * 1e-6)], 'R1-C1', {}, freqs(100, 0.01, 10), 'low.csv'), s = await run(p, 'pz-eis', confirmed(p, { ...geo, fit: y.id, model: 'blocking', Rb: 'R1', Q: 'C1', cell: 'symmetric' })); assert.equal(s.errors, undefined, s.errors?.join()); assert.ok(s.warnings.some(q => /corner.*above the highest/.test(q))); assert.match(s.values.find(q => /σ/.test(q.name)).note, /^exploratory/);
 });

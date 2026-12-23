@@ -60,13 +60,15 @@ export const shownFields = (wf, form, p) => wf.fields.filter(f => !f.show || f.s
 
 /* ---------- a run: inputs checked, data collected ---------- */
 export function selection(p, wf) { return wf.kinds ? datasetsFor(p, wf.tech).filter(d => d.techs[wf.tech] && wf.kinds.includes(d.kind)) : []; }
+/* the Library commit of the tool that a calculation calls: its own pin, wf.library = {file, commit, blob}, or that of all other tools */
+export const libraryOf = wf => wf?.library?.commit || LIBRARY_COMMIT;
 /* the inputs a result depends on; also the staleness key. A workflow with `linked(p, form)` -> {errors, data, signature} also uses
    other parts of the project that the user chose in its form (an EIS fit, a result); all other workflows are not affected */
 function inputsOf(p, wf, list, form) {
   const params = {}, linked = [];
   for (const f of shownFields(wf, form, p)) if (f.k) { params[f.k] = form[f.k]; if (f.type === 'dataset' && form[f.k]) { const d = p.datasets.find(x => x.id === form[f.k]); if (d) linked.push(d); } }
   const seen = [...list, ...linked.filter(d => !list.includes(d))];
-  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: LIBRARY_COMMIT, params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])), ...(wf.linked ? { linked: wf.linked(p, form).signature } : {}) }));
+  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: libraryOf(wf), ...(wf.library ? { libraryFile: { file: wf.library.file, blob: wf.library.blob } } : {}), params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])), ...(wf.linked ? { linked: wf.linked(p, form).signature } : {}) }));
 }
 export function prepareRun(p, wf) {
   const form = formOf(p, wf), errors = [], params = {}, list = selection(p, wf), extra = {};
@@ -101,7 +103,7 @@ export const sameInputs = (p, wf, inputs) => JSON.stringify(inputsOf(p, wf, sele
 export const digestOf = ({ digest, kept, label, ...r }) => sha256(new TextEncoder().encode(JSON.stringify(r)));
 /* the current result of a workflow follows the form; a kept one is a record of its own settings and only follows its data */
 export function isStale(p, wf, r) {
-  if (!wf || r.inputs.library !== LIBRARY_COMMIT || r.inputs.version !== (wf.version || 1)) return true;
+  if (!wf || r.inputs.library !== libraryOf(wf) || r.inputs.version !== (wf.version || 1)) return true;
   if (!r.kept) return !sameInputs(p, wf, r.inputs);
   if (wf.linked && JSON.stringify(wf.linked(p, r.inputs.params).signature) !== JSON.stringify(r.inputs.linked)) return true;
   return r.inputs.datasets.some(s => { const d = p.datasets.find(x => x.id === s.id); return !d || JSON.stringify(JSON.parse(JSON.stringify(signature(p, d, wf.meta || [])))) !== JSON.stringify(s); });
