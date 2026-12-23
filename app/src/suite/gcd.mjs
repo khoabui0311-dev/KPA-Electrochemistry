@@ -111,7 +111,7 @@ const pickSome = n => [...new Set([0, 1, Math.floor(n / 4), Math.floor(n / 2), M
 const TYPE = { k: 'type', label: 'Type of cell', type: 'select', req: true, def: '', options: [['cap', 'capacitor (linear discharge)'], ['bat', 'battery (plateaus)']], help: 'A battery is described by its capacity; no capacitance is given.' };
 const TWO = { k: 'setup', label: 'Electrodes', type: 'select', req: true, def: '', options: [['2E', 'full cell (two electrodes)'], ['3E', 'three electrodes']], help: 'Energy, power and energy efficiency belong to a full cell.' };
 const rate = {
-  id: 'gcd-rate', version: 5, title: 'Capacity, capacitance, ESR, Ragone', tool: TOOL, kinds: ['gcd'], meta: ['current', 'currentUnit'],
+  id: 'gcd-rate', version: 6, title: 'Capacity, capacitance, ESR, Ragone', tool: TOOL, kinds: ['gcd'], meta: ['current', 'currentUnit'],
   about: 'One cycle (or the average) of each ticked file: charge and discharge capacity, capacitance, IR drop, ESR, energy, power and efficiencies against the current.',
   fields: [TYPE, TWO, ...CONV, ...CHOICE, ...PER, { k: 'cmode', label: 'Capacitance from', type: 'select', req: true, def: 'slope', options: [['slope', 'I·Δt/ΔV after the IR drop'], ['int', 'the energy integral']], show: f => f.type === 'cap' }, { k: 'emode', label: 'Energy', type: 'select', req: true, def: 'int', options: [['int', '∫U·I dt of the discharge'], ['half', '½·C·ΔV²']], show: f => f.type === 'cap' && f.setup === '2E' }],
   run({ data }, p, R) {
@@ -120,7 +120,8 @@ const rate = {
     if (r.error) refuse(`${r.error} Check "During charge the voltage".`);
     report(r, R); const z = r.rows.map((x, i) => { const u = r.pairs[i].used, g = (k, v) => quantity(k, v, u); return { Q: g('Q', x.Q), Qch: g('Qch', x.Qch), CE: g('CE', x.CE), C: u.every(l => l.exact.d) ? x.C : u.reduce((a, l) => a + l.C, 0) / u.length, dVir: g('dVir', x.dVir), ESR: g('ESR', x.ESR), dV: g('dV', x.dV), tdis: g('tdis', x.tdis), E: g('E', x.E), P: g('P', x.P), EE: g('EE', x.EE), Vc: g('Vc', x.VavgCh), Vd: g('Vd', x.VavgDis) }; });
     above(R, z.map(x => x.CE)); z.forEach((x, i) => { if (!fin(x.dVir.hi) && !r.pairs[i].used.some(l => l.why)) R.warn(`${r.rows[i].label}: no IR drop can be read: the voltage does not fall where the discharge starts, or the lines do not show it. No ESR is given.`); });
-    if (!bat && r.r2 < 0.99) R.warn(`The discharge at the lowest current is not a straight line (R² ${r.r2.toFixed(4)}): a single capacitance does not describe this cell. Consider "battery".`);
+    /* R² of the tool belongs to the last used cycle of the first file (lowest current) */
+    if (!bat && r.pairs[0].used.at(-1).line && r.r2 < 0.99) R.warn(`The discharge at the lowest current is not a straight line (R² ${r.r2.toFixed(4)}): a single capacitance does not describe this cell. Consider "battery".`);
     if (r.rows.length > 1) {
       /* line through zero of the drops against the current steps: with positive steps its limits are those of the drops */
       const ok = z.map((x, i) => ({ d: x.dVir, w: r.pairs[i].used.reduce((a, l) => a + l.dI, 0) / r.pairs[i].used.length })).filter(x => fin(x.d.hi) && x.w > 0), xx = ok.reduce((a, x) => a + x.w * x.w, 0), line = k => (xx ? ok.reduce((a, x) => a + x.w * x.d[k], 0) / xx : NaN);

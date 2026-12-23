@@ -90,7 +90,9 @@ export function limitsOf(q, m, o, prev, next) {
   exact.cd = exact.c && exact.d;
   const R = Object.fromEntries(KEYS.map(k => [k, [Infinity, -Infinity]])), put = (k, ...v) => { for (const y of v) { if (Number.isNaN(y)) { R[k] = [NaN, NaN]; return; } R[k][0] = Math.min(R[k][0], y); R[k][1] = Math.max(R[k][1], y); } };
   const why = de <= ds ? 'few' : unresolved(q, x, exact, o, down, prev, next);
-  if (why) return { ...x, why, exact: { s: false, d: false, c: false, cd: false }, C: NaN, R: Object.fromEntries(KEYS.map(k => [k, [NaN, NaN]])) };
+  /* a straight line of the voltage against time can be judged only for a resolved discharge without a pause */
+  let line = !why; if (A) for (let i = ds; i <= de; i++) if (x.way(i) === 0) line = false;
+  if (why) return { ...x, why, line, exact: { s: false, d: false, c: false, cd: false }, C: NaN, R: Object.fromEntries(KEYS.map(k => [k, [NaN, NaN]])) };
 
   /* relaxation right after the switch, which the tool counts to the drop */
   let kr = ds; while (kr < de - 1 && t[kr] - t[m.i0] < m.tIR - 1e-12) kr++;
@@ -124,7 +126,7 @@ export function limitsOf(q, m, o, prev, next) {
     if (S.ds.either) { lo = 0; hi = Math.max(hi, before(dt - w) + down * (V[i0] - V[S.ds.a])); }
     R.dVir = fin(lo) && fin(hi) ? [lo, hi] : [NaN, NaN]; R.ESR = dI > 0 ? R.dVir.map(v => v / dI) : [NaN, NaN];
   }
-  return { ...x, exact, C, R, dI };
+  return { ...x, line, exact, C, R, dI };
 }
 /* median slope of the middle half of the discharge, as the tool uses it for the drop */
 function slope({ t, V }, m) { const s = []; for (let k = m.i0 + 1; k <= m.i1; k++) if (t[k] > t[k - 1]) s.push(Math.abs((V[k] - V[k - 1]) / (t[k] - t[k - 1]))); const a = Math.floor(s.length * 0.25), h = s.slice(a, Math.max(a + 1, Math.floor(s.length * 0.75))).sort((x, y) => x - y); return h[h.length >> 1] ?? 0; }
