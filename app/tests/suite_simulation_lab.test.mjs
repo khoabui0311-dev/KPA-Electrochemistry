@@ -129,3 +129,10 @@ test('only the new file comes from the new commit, so results of other technique
   const lock = JSON.parse(readFileSync(new URL('../../library.lock.json', import.meta.url), 'utf8')); assert.deepEqual(lock.pins, { 'toolbox/kpa_pzsim_analysis.mjs': SIM_LIBRARY_COMMIT }); assert.equal(lock.commit, LIBRARY_COMMIT); assert.ok(LAB.every(w => w.simulated && w.library === SIM_LIBRARY_COMMIT));
   assert.equal(workflow('cv-kinetics').library, undefined); assert.equal(toCase({ geo: '3d', model: 'pnp', levels: [1] }).model, 'thin');
 });
+test('a voltage fit says when the mesh is too coarse for the drained layer, in the words of the simulation, and that its values take up the error', async () => {
+  const cell = { dim: '1d', levels: '10', rest0: 0, ramp: 0.3, hold: 5, rest: 2 }, drain = { side: false, free: false, top: true, bottom: false }, F = { ...LAYER, nz: '40', rest0: '0', ramp: '0.3', hold: '5', rest: '2', mshift: '0', fit_kap: true }, layer = r => r.warnings.filter(w => /drains a layer/.test(w)), taken = r => r.warnings.some(w => /fitted values take up this error/.test(w));
+  const o = raw('charged', { ...cell, nz: 320, drain }), p = newProject(); await add(p, 'sim', 'piezo', 'fine.csv', csv(['Time (s)', 'Voltage (mV)'], Array.from(o.t), Array.from(o.V, v => v * 1e3)));
+  const f = ok(await run(p, 'sim-volt', F)), k = f.values.find(v => /Permeability/.test(v.name)).value; assert.ok(k > 1.1e-15, `the recording was made with 1e-15; on 40 cells the fit gives ${k}`); assert.ok(taken(f)); assert.equal(layer(f).length, 1);
+  const same = ok(await run(newProject(), 'sim-run', { ...F, kap: String(k.toPrecision(4)) })); assert.deepEqual(layer(f), layer(same));
+  for (const over of [{ ramp: '30' }, { c_flow: false, c_baro: true, c_compact: false, lkind: 'gradient', fit_kap: false, fit_dp: true }]) { const r = await run(p, 'sim-volt', { ...F, ...over }); ok(r); assert.equal(layer(r).length, 0); assert.ok(!taken(r)); }
+});

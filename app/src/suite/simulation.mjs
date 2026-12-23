@@ -77,6 +77,11 @@ export function asShown(r) {
 export function accuracy(R, q, s) {
   const u = unresolved(q), d = drainageLayer(s); if (u) R.unresolved(u); meshLimit(R, q); if (d && d.cells < 5) R.warn(drained(d, !q.kc && !q.sp)); return u;
 }
+/* the same for a fit, which returns its parameters but no simulation: cell and mesh are built, nothing is run */
+export function fitAccuracy(R, q) {
+  const s = PzSim.create(engineParams(q)), sim = { ...s, mech: () => s.needMech }, d = drainageLayer(sim); accuracy(R, q, sim);
+  if (d && d.cells < 5) R.warn('The fitted values take up this error of the mesh, and their ± does not contain it. Repeat the fit with more cells: values that change are not settled.');
+}
 /* what the model leaves out, and how large that is in these inputs. No limit is given and nothing is corrected */
 export function oneWay(R, q) {
   const f = feedback(engineParams(q)); if (f.N === 0 || (f.N === null && /does not flow/.test(f.why))) return;
@@ -124,7 +129,7 @@ const mech = {
 };
 const FITK = { dp: () => true, dm: () => true, op: f => f.c_baro, om: f => f.c_baro, hp: f => mechOn(f) && f.c_flow, hm: f => mechOn(f) && f.c_flow, cf: f => f.zf === '-1' || f.zf === '1', kap: f => mechOn(f) && (f.c_flow || f.c_compact), cdl: thin, rp: leak, sc: leak, sp: leak, kc: thin, u0: f => thin(f) && +String(f.kc || 0).replace(',', '.') !== 0 };
 const volt = {
-  id: 'sim-volt', version: 3, library: SIM_LIBRARY_COMMIT, form: 'sim', title: 'Fit parameters to a voltage', tool: TOOL, kinds: ['piezo', 'timeE'], max: 1, verb: 'Fit', about: 'Adjusts one to five parameters you choose until the simulated voltage follows a measured one. All other inputs stay as typed.',
+  id: 'sim-volt', version: 4, library: SIM_LIBRARY_COMMIT, form: 'sim', title: 'Fit parameters to a voltage', tool: TOOL, kinds: ['piezo', 'timeE'], max: 1, verb: 'Fit', about: 'Adjusts one to five parameters you choose until the simulated voltage follows a measured one. All other inputs stay as typed.',
   fields: [{ type: 'head', label: 'Fitted parameters (1 to 5)' }, ...FIT_PARAMS.map(q => ({ k: `fit_${q.key}`, label: q.name.replace('Copper potential', 'Electrode potential'), type: 'bool', show: FITK[q.key] })), { type: 'note', label: 'The typed value below is the start; a parameter that is not ticked is held fixed.' }, { k: 'mshift', label: 'Time added to the recording', unit: 's', type: 'num', req: true, def: '0', help: 'Puts it on the clock of the simulated load.' }, { k: 'drift', label: 'Also fit a linear drift', type: 'bool', help: 'A constant offset is always fitted.' }, { k: 'fast', label: 'Start on a coarse mesh (faster)', type: 'bool', def: true }, ...CELL],
   async run({ data, extra, progress }, p, R) {
     const keys = FIT_PARAMS.map(q => q.key).filter(k => p[`fit_${k}`]); if (!keys.length || keys.length > 5) refuse('Tick one to five parameters to fit.'); const q0 = toCase(p, extra), bad = unresolved({ ...q0, kc: q0.kc || +keys.includes('kc'), sp: q0.sp || +keys.includes('sp') }), d = data[0], c = increasing(d, complete(d, ['t', d.kind === 'piezo' ? 'V' : 'y'])), V = c.V || c.y; if (bad) refuse(`Not fitted: parameters taken from this voltage would be wrong. ${bad}`); let r;
@@ -133,7 +138,7 @@ const volt = {
     for (const [a, b, k] of r.pairs) R.warn(`${names(a)} and ${names(b)} cannot be separated by this recording (correlation ${k.toFixed(3)}).`); R.value('Residual (rms)', r.rms * 1e3, 'mV', { note: `R² ${r.R2.toFixed(5)}; at the start ${(r.rms0 * 1e3).toPrecision(3)} mV` }).value('Simulations run', r.runs); if (r.R2 < 0.95) R.warn(`The model does not follow the voltage (R² ${r.R2.toFixed(3)}).`); if (r.failed) R.warn(`${r.failed} simulation${r.failed > 1 ? 's' : ''} did not converge during the fit.`); R.warn('Values from a fit are effective parameters of this model. A good fit does not prove the mechanism.');
     if (r.corr) R.table('Correlation of the parameters', ['', ...r.params.map(x => names(x.key))], r.corr.map((row, i) => [names(r.params[i].key), ...row]));
     const t = Array.from(r.t), fitted = Array.from(r.Vd, (v, i) => v), res = Array.from(r.resid), sm = fitted.map((v, i) => v - res[i]); R.figure('Measured and fitted voltage', { x: { label: 'Time (s)' }, y: { label: 'Voltage (mV)' }, series: [{ name: `${d.name} (measured)`, slot: d.slot, ds: d.id, line: false, x: c.t.map(x => x + p.mshift), y: V.map(v => v * 1e3), row: c.line }, { name: 'simulated with the fitted values, offset added', slot: 1, color: '#444444', kind: 'simulated', markers: false, line: true, x: t, y: sm.map(v => v * 1e3) }] }, { x: { label: 'Time (s)' }, y: { label: 'Residual (mV)' }, zero: true, series: [{ name: 'measured − fit', slot: d.slot, markers: false, x: t, y: res.map(v => v * 1e3) }] });
-    meshLimit(R, r.p); oneWay(R, r.p); timesTable(R, r.p); inputsTable(R, p); R.method(...METHOD, 'Levenberg–Marquardt over whole simulations; a constant offset of the voltage (and a drift, if ticked) is taken out.', '± is a standard error widened for the correlation of neighbouring points; it does not contain the uncertainty of the fixed inputs.', 'The fitted values are not put into the simulation by themselves.');
+    fitAccuracy(R, r.p); oneWay(R, r.p); timesTable(R, r.p); inputsTable(R, p); R.method(...METHOD, 'Levenberg–Marquardt over whole simulations; a constant offset of the voltage (and a drift, if ticked) is taken out.', '± is a standard error widened for the correlation of neighbouring points; it does not contain the uncertainty of the fixed inputs.', 'The fitted values are not put into the simulation by themselves.');
   },
 };
 export const SIM = [model, mech, volt];
