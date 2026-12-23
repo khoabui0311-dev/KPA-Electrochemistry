@@ -1,6 +1,6 @@
 // The "Temperature" sheet: which spectrum was measured at which temperature, and the fits of one series.
 import { h } from './dom.mjs';
-import { SOURCES, groupsOf, temperature, TK, temperaturePanel, arrheniusAt, vtfAt, deviation, TEMP_FIGURES, arcJumps, CONFIRM } from './series.mjs';
+import { SOURCES, groupsOf, temperature, TK, temperaturePanel, arrheniusAt, vtfAt, deviation, TEMP_FIGURES, arcJumps, oneArcNote, CONFIRM } from './series.mjs';
 import { figure } from './figure.mjs';
 import { svgNode } from './fit_view.mjs';
 import { show } from './scale.mjs';
@@ -32,16 +32,16 @@ export function seriesSheet(project, { group, series: o, stale, edited, state, e
         h('div', { class: 'line' }, h('label', {}, 'Arrhenius ', sel('temp-arr', 'arrForm', [['lnS', 'ln σ = ln σ₀ − Ea/RT'], ['sT', 'ln σT = ln σ₀ − Ea/RT']])), h('label', {}, 'VTF ', sel('temp-vtf', 'vtfForm', [['sqrt', 'σ = A·T^−½·exp(−B/(T−T₀))'], ['none', 'σ = A·exp(−B/(T−T₀))']]))),
         h('div', { class: 'line' }, h('label', {}, 'T₀ ', sel('temp-t0mode', 't0Mode', [['free', 'fitted'], ['fixed', 'fixed value'], ['tg', 'Tg minus offset']])), s.t0Mode === 'fixed' && [num('temp-t0', 't0'), 'K'], s.t0Mode === 'tg' && ['Tg', num('temp-tg', 'tg'), '°C, offset', num('temp-offset', 'offset'), 'K']),
         h('details', {}, h('summary', {}, 'Repeated temperatures'), h('div', { class: 'line' }, 'Neighbours within', num('temp-tol', 'tolT'), '°C are one point; three or more are used only if they scatter and drift less than', num('temp-scatter', 'scatter'), '%')),
-        jumps.length > 0 && h('div', { class: 'msg warn', id: 'temp-arcs' }, h('strong', {}, CONFIRM), jumps.map(j => h('div', {}, j.text)), h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'temp-arcs-ok', checked: s.arcsOk === jumps.key, onchange: e => on.set('arcsOk', e.target.checked ? jumps.key : '') }), 'I looked at these fits: the chosen arcs are the membrane at each temperature. The series then says so.')),
+        jumps.length > 0 && h('div', { class: 'msg warn', id: 'temp-arcs' }, h('strong', {}, CONFIRM), jumps.map(j => h('div', {}, j.text)), h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'temp-arcs-ok', checked: s.arcsOk === jumps.key, onchange: e => on.set('arcsOk', e.target.checked ? jumps.key : '') }), `I looked at these fits: the chosen ${jumps.some(j => j.unresolved) ? 'resistors' : 'arcs'} are the membrane at each temperature. The series then says so.`)),
         h('p', { class: 'actions' }, h('button', { type: 'button', id: 'temp-run', class: 'primary', onclick: on.calculate }, 'Calculate series')),
         errors && h('div', { class: 'msg error', id: 'temp-errors' }, errors.map(e => h('div', {}, e))),
-        r && resultCard(r, stale, edited, state, names)) : h('p', { class: 'help' }, 'Type the same series name for spectra of one sample under one set of conditions, and the temperature of each. Temperatures are what you declare; the app does not read them from the instrument.')),
+        r && resultCard(r, stale, edited, state, names, oneArcNote(project, group))) : h('p', { class: 'help' }, 'Type the same series name for spectra of one sample under one set of conditions, and the temperature of each. Temperatures are what you declare; the app does not read them from the instrument.')),
     r && h('div', { class: `figs figure${stale ? ' oldfig' : ''}`, id: 'temp-figures' }, Object.keys(TEMP_FIGURES).map(kind => {
       const { panel, missing } = temperaturePanel(kind, [{ group, slot: 0, result: r, edited }]);
       return h('div', { 'data-figure': kind }, h('h3', {}, TEMP_FIGURES[kind]), panel?.series.some(q => q.points.length) ? svgNode(figure({ id: `t-${kind}`, panels: [panel] }, { widthMm: 110, heightMm: 78, font: 'system-ui, sans-serif', grid: true }).svg) : null, panel && !panel.series.length && h('p', { class: 'help' }, missing.join(' ')));
     })));
 }
-function resultCard(r, stale, edited, state, names) {
+function resultCard(r, stale, edited, state, names, note) {
   const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)], a = r.arr, v = r.vtf;
   return h('section', { class: `card${stale ? ' stale' : ''}`, id: 'temp-result' }, state && h('p', { class: 'msg warn', id: 'temp-stale' }, h('strong', {}, state[0]), state[1]),
     h('table', { id: 'temp-points' }, h('thead', {}, h('tr', {}, ['T (°C)', 'T (K)', 'σ (S/cm)', 'σ (S/m)', '± geometry, repeats', 'Arrhenius −fit', 'VTF −fit', ''].map(t => h('th', {}, t)))),
@@ -51,6 +51,6 @@ function resultCard(r, stale, edited, state, names) {
       a.withheld ? line('Arrhenius', h('span', { id: 'arr-withheld' }, `not given: ${a.withheld}.`)) : line('Arrhenius', [h('strong', { id: 'arr-ea' }, `Ea = ${pm(a.Ea / 1000, a.seEa && a.seEa / 1000)} kJ/mol`), ` = ${pm(a.EaEV, a.seEaEV)} eV; σ₀ = ${sci(a.s0)} ${a.form === 'sT' ? 'S K/cm' : 'S/cm'}; r² = ${a.r2.toFixed(5)}`]),
       v.withheld ? line('VTF', h('span', { id: 'vtf-withheld' }, `not given: ${v.withheld}.`)) : line('VTF', [h('strong', { id: 'vtf-b' }, `B = ${pm(v.B, v.seB)} K`), `; T₀ = ${pm(v.T0, v.seT0)} K${v.free ? '' : ' (fixed)'}; A = ${sci(v.A)} ${v.form === 'sqrt' ? 'S K^½/cm' : 'S/cm'}; r² = ${v.r2.toFixed(5)}. B is not an activation energy.`])),
     r.evidence && (r.evidence.arr !== null || r.evidence.vtf !== null) && h('p', { class: 'meta', id: 'temp-evidence' }, `Evidence (AICc, lower is better): Arrhenius ${r.evidence.arr === null ? '–' : r.evidence.arr.toFixed(1)}, VTF ${r.evidence.vtf === null ? '–' : r.evidence.vtf.toFixed(1)}. The app shows both fits and chooses neither.`),
-    r.warnings.map(t => h('p', { class: 'msg warn' }, t)),
+    r.warnings.map(t => h('p', { class: 'msg warn' }, t)), note && h('p', { class: 'msg', id: 'temp-one-arc' }, h('strong', {}, 'Interpretation. '), note),
     h('p', { class: 'help' }, `Least squares on ln σ, every temperature with the same weight. Arrhenius assumes one constant activation energy; VTF assumes motion coupled to the polymer above T₀. ± is one standard error of the fit and does not contain the errors of R, geometry or temperature. Curves are drawn only between the fitted temperatures. ${r.tool}.`));
 }

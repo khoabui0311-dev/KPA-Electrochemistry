@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { check, file, near, read } from './driver.mjs';
+import path from 'node:path';
+import { check, file, near, out, read } from './driver.mjs';
 import { freqs, csv } from '../tests/synthetic.mjs';
 
 // one membrane at five temperatures: R_s = 5 ohm, sigma(T) = 40 exp(-Ea / RT) S/cm with Ea = 25 kJ/mol; 50 um, 1 cm2
@@ -52,7 +53,7 @@ await check('v1.0', async t => {
     await p.click('#temp-names'); await tick(); await p.click('#temp-run'); assert.match(await text('#temp-errors'), /Choose which conductivity/);
     await p.selectOption('#temp-source', 'fit'); await tick(); await p.click('#temp-run'); await p.waitForSelector('#temp-result');
     const ea = await text('#arr-ea'); near(+ea.match(/Ea = ([\d.]+)/)[1], 25, 1e-3, 'Ea'); assert.match(await text('#temp-result'), /= 0\.2591.* eV/); assert.match(await text('#vtf-withheld'), /not given/);
-    await t.shot('v1-2-temperature');
+    assert.match(await text('#temp-one-arc'), /cannot establish whether the observed arc is the membrane or the electrode.*membrane_30C: R2 \(/s); assert.doesNotMatch(await text('#temp-one-arc'), /R3/); await t.shot('v1-2-temperature');
   });
   await step('a changed temperature marks the series out of date; invalid temperatures are refused', async () => {
     const cell = p.locator('#temp-members tbody tr').first().locator('input.num'), was = await text('#arr-ea');
@@ -66,13 +67,13 @@ await check('v1.0', async t => {
     for (const kind of ['arrhenius', 'sigma', 'tempres', 'nyquist', 'bode', 'fitres']) {
       await p.selectOption('#exp-kind', kind); await p.fill('#exp-widthMm', '100'); await p.fill('#exp-dpi', '300');
       const s = readFileSync(await t.save('#exp-svg', `v1-${kind}.svg`), 'utf8'), [w0, h0, len] = pngSize(await t.save('#exp-png', `v1-${kind}.png`));
-      assert.match(s, /^<\?xml[^>]*>\s*<svg [^>]*width="100mm" height="70mm"/); assert.deepEqual([w0, h0], [1181, 827], kind); assert.ok(len > 5000, `${kind} is not empty`);
+      assert.match(s, /^<\?xml[^>]*>\s*<svg [^>]*width="100mm" height="70mm"/); assert.equal(/class="remark"[^>]*>One arc in the fit/.test(s), ['arrhenius', 'sigma', 'tempres'].includes(kind), kind); assert.deepEqual([w0, h0], [1181, 827], kind); assert.ok(len > 5000, `${kind} is not empty`);
       assert.equal(await p.evaluate(x => new DOMParser().parseFromString(x, 'image/svg+xml').querySelectorAll('parsererror').length, s), 0);
       assert.equal((s.match(/data-series=/g) || []).length, { arrhenius: 2, sigma: 2, tempres: 1, nyquist: 10, bode: 20, fitres: 10 }[kind], kind);
     }
     await p.selectOption('#exp-kind', 'nyquist'); await p.fill('#exp-xMax', '0.006'); assert.match(await text('#exp-notes'), /outside the axis limits/);
-    await t.shot('v1-3-export'); await p.fill('#exp-widthMm', ''); assert.equal(await p.isEnabled('#exp-svg'), false); await p.click('#exp-close');
-    assert.match(readFileSync(await t.save('#temp-csv', 'v1-series.csv'), 'utf8'), /Ea,2[45]\.\d+,[\d.e-]+,kJ\/mol/);
+    await t.shot('v1-3-export'); await p.fill('#exp-widthMm', ''); assert.equal(await p.isEnabled('#exp-svg'), false); await p.click('#exp-close'); await t.save('#temp-csv', 'v1-series.csv');
+    assert.match(readFileSync(path.join(out, 'v1-series.csv'), 'utf8'), /Interpretation,.*cannot establish/); assert.match(readFileSync(path.join(out, 'v1-series.csv'), 'utf8'), /Ea,2[45]\.\d+,[\d.e-]+,kJ\/mol/);
   });
   await step('a .mpr file is refused with the reason; the comparison page answers', async () => {
     await p.setInputFiles('#file-input', { name: 'x.mpr', mimeType: 'application/octet-stream', buffer: Buffer.from('BIO-LOGIC MODULAR FILE') });
@@ -162,5 +163,35 @@ await check('eis series and exports', async t => {
     p = await t.open(); await p.setInputFiles('#project-input', file('delta-series.kpa.json', JSON.stringify(d))); await p.waitForSelector('#datasets li'); await p.click('#tab-temp'); await p.waitForSelector('#temp-stale'); assert.match(await text('#temp-stale'), /Not verified/); assert.match(await text('#arr-ea'), new RegExp(`Ea = ${String(Math.trunc(d.series[0].result.arr.Ea / 1000))}`));
     const c = readFileSync(await t.save('#temp-csv', 'delta-series.csv'), 'utf8'); assert.match(c, /M,"?NOT VERIFIED/); assert.match(c, /The fit columns are empty/);
     await p.click('#figure'); for (const kind of ['arrhenius', 'sigma', 'vtf', 'tempres']) { await p.selectOption('#exp-kind', kind); assert.match(await text('#exp-notes'), /NOT VERIFIED, so no figure/); assert.equal(await p.isEnabled('#exp-svg'), false); assert.equal(await p.isEnabled('#exp-png'), false); } await t.shot('delta-4-series');
+  });
+});
+
+// the two findings of the second review of #30: the electrode as a Randles block, and a value removed from a saved fit
+await check('eis identity and missing values', async t => {
+  const { step, text } = t; let p = t.p; const root = new URL('../../fixtures/synthetic/project/saved_by_rc3.kpa.json', import.meta.url), picture = f => readFileSync(f, 'utf8').replace(/<metadata>.*<\/metadata>/s, '');
+  const draw = async (kind, name) => { await p.click('#figure'); await p.selectOption('#exp-kind', kind); await p.fill('#exp-widthMm', '150'); await p.fill('#exp-heightMm', '100'); const s = picture(await t.save('#exp-svg', `${name}.svg`)); await t.save('#exp-png', `${name}.png`); await p.click('#exp-close'); return s; };
+  await step('500 Ω of a Randles block at 50 °C, saved without a warning: out of date, not calculated without a decision', async () => {
+    await p.setInputFiles('#project-input', fileURLToPath(root)); await p.waitForSelector('#datasets li'); await p.click('#tab-temp'); await p.waitForSelector('#temp-stale'); assert.match(await text('#temp-points'), /2\.000e−5/);
+    assert.match(await text('#temp-arcs'), /unresolved between T35 and T50.*block with W1.*unresolved between T50 and T65/s); await p.click('#temp-run'); assert.match(await text('#temp-errors'), /while the identity of the membrane is unresolved/); await t.shot('identity-1-refused');
+    assert.match(await draw('arrhenius', 'identity-stale'), /OUT OF DATE \(the identity of the membrane/);
+  });
+  await step('confirmed: calculated and said in SVG and CSV; the confirmation goes when the fit is repeated', async () => {
+    await p.check('#temp-arcs-ok'); await p.click('#temp-run'); await p.waitForSelector('#temp-stale', { state: 'detached' }); assert.match(await draw('arrhenius', 'identity-confirmed'), /resistors confirmed by the user/); assert.match(readFileSync(await t.save('#temp-csv', 'identity.csv'), 'utf8'), /Warning,.*You confirmed that the chosen resistors/);
+    await t.pick('T50'); await p.click('#tab-fit'); await p.click('#fit-run'); await p.locator('#status', { hasText: 'fit finished' }).waitFor(); await p.click('#fit-sigma'); await p.click('#tab-temp'); await p.waitForSelector('#temp-stale'); assert.equal(await p.isChecked('#temp-arcs-ok'), false);
+  });
+  await step('the membrane resistor ticked at 50 °C: the correct series, no question', async () => {
+    await p.click('#tab-fit'); await p.uncheck('[id="use-R3"]'); await p.check('[id="use-R2"]'); await p.click('#fit-run'); await p.waitForSelector('#fit-stale', { state: 'detached' }); await p.click('#fit-sigma'); near(read(await text('#fit-result-out-scm')), 0.01 / 41, 1e-3, 'S/cm');
+    await p.click('#tab-temp'); assert.equal(await p.locator('#temp-arcs').count(), 0); await p.click('#temp-run'); await p.waitForSelector('#temp-stale', { state: 'detached' }); assert.doesNotMatch(await draw('arrhenius', 'identity-resolved'), /class="remark"[^>]*>[^<]*(identity|confirmed)/);
+  });
+  for (const [name, value] of [['removed', null], ['1e160', 1e160]]) await step(`R1 ${name} without checksums, beside a CPE without a value: points only, no curve, no residual`, async () => {
+    const d = JSON.parse(readFileSync(new URL('../../fixtures/synthetic/project/runaway_cpe_rc3.kpa.json', import.meta.url), 'utf8')); delete d.seals;
+    for (const edit of [false, true]) {
+      if (edit) { const q = d.spectra[0].fitResult.params.find(o => o.key === 'R1'); q.value = value; q.se = null; }
+      p = await t.open(); await p.setInputFiles('#project-input', file(`missing-${name}-${edit}.kpa.json`, JSON.stringify(d))); await p.waitForSelector('#datasets li'); await p.click('#tab-fit');
+      assert.equal(await p.locator('.fitline').count() > 0, !edit); assert.equal(await p.locator('#fit-residuals').count(), edit ? 0 : 1); assert.equal(/-fit"/.test(await draw('nyquist', `missing-${name}-${edit}`)), !edit);
+      if (!edit) continue;
+      assert.match(await text('#status'), /NOT VERIFIED/); assert.match(await text('#fit-stale'), value ? /no finite residual/ : /R1 has no finite value/); if (!value) assert.equal(await text('#fit-R1'), 'no finite value');
+      await p.click('#figure'); await p.selectOption('#exp-kind', 'fitres'); assert.equal(await p.isEnabled('#exp-svg'), false); assert.equal(await p.isEnabled('#exp-png'), false); await p.click('#exp-close'); await t.shot(`missing-${name}`);
+    }
   });
 });

@@ -108,8 +108,10 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | R4 | AICc of both models, weak T₀, mixed units, missing σ said (CP3-A, CP4-B) | S | G2 | Text in result and CSV | **built** |
 | R5 | Review of #30: the membrane arc is compared over temperature also beside fixed values, one-arc fits and sums; no series until it is resolved or confirmed | M | R2 | Mixed fixed/free series is refused | **built** |
 | R6 | Review of #30: no curve, residual or fit column from results that are not verified; warnings of usable results stand in the picture | M | R3 | Edited fit gives no new figure | **built** |
+| R7 | Second review of #30: every ticked resistor counts in a series (Randles, nested, sums, series resistance); the limit of one-arc fits is said | M | R5 | Unresolved identity needs a decision | **built** |
+| R8 | Second review of #30: missing, infinite and overflowing values of a saved fit are not verified | S | R3, R6 | Nothing is calculated from them | **built** |
 
-R1 to R4 were reviewed on #30; R5 and R6 need an independent review of the change.
+R1 to R4 were reviewed on #30; R5 to R8 need an independent review of the change.
 
 **For the owner to decide** (the app only says what it does now):
 - a second arc at lower frequency: warned; refuse instead?

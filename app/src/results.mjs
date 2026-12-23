@@ -4,7 +4,7 @@ import { isStale, usedName, methodName, GEOMETRY } from './analysis.mjs';
 import { isSigmaStale } from './fit.mjs';
 import { stateOf } from './integrity.mjs';
 import { placeName } from './arcs.mjs';
-import { TK, SOURCES, isSeriesStale, arrheniusAt, vtfAt } from './series.mjs';
+import { TK, SOURCES, isSeriesStale, oneArcNote, arrheniusAt, vtfAt } from './series.mjs';
 
 // a text cell that a spreadsheet would run as a formula gets a leading apostrophe
 const text = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
@@ -53,6 +53,7 @@ export function seriesRows(project) {
     for (const w of state.why) pars.push([o.group, st, state.edited ? 'Not verified' : 'Saved without checksum', w]);
     if (blank) pars.push([o.group, st, 'Not verified', 'The fit columns are empty: nothing is calculated from parameters that are not verified.']);
     for (const w of r.warnings) pars.push([o.group, st, 'Warning', w]);
+    const note = oneArcNote(project, o.group); if (note) pars.push([o.group, st, 'Interpretation', note]);
   }
   return [...rows, [], ...pars].map(l => l.map(c => text(c ?? null)));
 }

@@ -2,7 +2,7 @@
 import { points, curvePoints } from './plots.mjs';
 import { curve, residuals, isFitStale } from './fit.mjs';
 import { isEdited, stateOf } from './integrity.mjs';
-import { TEMP_FIGURES, temperaturePanel, isSeriesStale, isArcOpen } from './series.mjs';
+import { TEMP_FIGURES, temperaturePanel, isSeriesStale, isArcOpen, arcJumps, oneArcNote } from './series.mjs';
 import { ohmUnit } from './scale.mjs';
 import { figure, STYLE } from './figure.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
@@ -22,7 +22,7 @@ function remarksOf() {
   return { add: (text, name) => by.set(text, [...(by.get(text) || []), name]), list: () => [...by].map(([text, n]) => `${text}: ${n.slice(0, 6).join(', ')}${n.length > 6 ? ` and ${n.length - 6} more (named in the notes of the file)` : ''}`) };
 }
 const fitReasons = r => [!r.search.ok && 'the search ended at a limit', !r.quality.ok && 'the curve does not match the points', !r.ident.ok && 'parameters not determined', r.identity?.ok === false && 'membrane arc not stated', r.identity?.check && 'membrane arc uncertain', r.quality.passed?.length && 'residual larger than the scatter'].filter(Boolean);
-const BRIEF = [[/^The membrane arc may change/, 'the membrane arc may not be the same at all temperatures'], [/^You confirmed that the chosen arcs/, 'arcs confirmed by the user'], [/marked "check"/, 'a resistance is marked "check"'], [/same geometry/, 'different geometries'], [/in °C and in K/, 'temperatures in °C and in K'], [/different methods/, 'resistances from different methods'], [/not used\.$/, 'some values not used'], [/two values differ/, 'repeated values differ'],
+const BRIEF = [[/^The membrane arc may change/, 'the membrane arc may not be the same at all temperatures'], [/^The identity of the membrane/, 'the identity of the membrane resistance is unresolved'], [/^You confirmed that the chosen arcs/, 'arcs confirmed by the user'], [/^You confirmed that the chosen resistors/, 'resistors confirmed by the user'], [/marked "check"/, 'a resistance is marked "check"'], [/same geometry/, 'different geometries'], [/in °C and in K/, 'temperatures in °C and in K'], [/different methods/, 'resistances from different methods'], [/not used\.$/, 'some values not used'], [/two values differ/, 'repeated values differ'],
   [/same temperature occurs/, 'a temperature occurs more than once'], [/already describes these points exactly|do not support VTF/, 'VTF not supported over Arrhenius'], [/too few to compare/, 'too few points to compare Arrhenius and VTF'], [/favours VTF/, 'VTF favoured over Arrhenius, Ea is an average'], [/weakly identified/, 'T₀ weakly identified']];
 const seriesReasons = r => [...new Set(r.warnings.map(w => BRIEF.find(([re]) => re.test(w))?.[1] || (w.length > 90 ? `${w.slice(0, 89)}…` : w)))];
 
@@ -45,10 +45,11 @@ export function buildFigure(project, o, now = new Date()) {
     for (const q of list) {
       if (q.edited) { remarks.add('Left out, saved series NOT VERIFIED', q.group); sources.push({ series: q.group, status: q.state.csv, drawn: false, why: q.state.why, calculated: q.result.computedAt }); continue; }
       const doubt = project.spectra.some(x => x.group === q.group && x.temp.use && ['result', 'fitSigma'].some(k => (k === 'fitSigma') === (q.result.inputs.settings.source === 'fit') && isEdited(project, `${x.id}.${k}`, x[k])));
-      if (q.stale) { const why = doubt ? ' (a conductivity is not verified)' : isArcOpen(project, q.group) ? ' (the chosen arcs do not belong together)' : ''; notes.push(`${q.group}: the series result is OUT OF DATE${why}.`); remarks.add(`Series OUT OF DATE${why}`, q.group); }
+      if (q.stale) { const why = doubt ? ' (a conductivity is not verified)' : isArcOpen(project, q.group) ? arcJumps(project, q.group).some(j => j.unresolved) ? ' (the identity of the membrane resistance is unresolved)' : ' (the chosen arcs do not belong together)' : ''; notes.push(`${q.group}: the series result is OUT OF DATE${why}.`); remarks.add(`Series OUT OF DATE${why}`, q.group); }
       if (/without checksum/.test(q.state.csv)) { notes.push(`${q.group}: ${q.state.why.join(' ')}`); remarks.add('Series saved without checksum', q.group); }
       for (const w of seriesReasons(q.result)) remarks.add(`Check: ${w}`, q.group);
       if (q.result.warnings.length) notes.push(`${q.group}: ${q.result.warnings.join(' ')}`);
+      const note = oneArcNote(project, q.group); if (note) { notes.push(`${q.group}: ${note}`); remarks.add('One arc in the fit: membrane or electrode is the user\'s assignment, the fit cannot establish it', q.group); }
       const open = q.result.points.filter(p => p.sigma !== null && !p.used).length;
       if (open) notes.push(`${q.group}: ${open} point${open > 1 ? 's' : ''} outside the fit ${o.kind === 'tempres' ? 'left out' : 'drawn open'}.`);
       sources.push({ series: q.group, status: q.state.csv, stale: q.stale, arrhenius: q.result.arr, vtf: q.result.vtf, points: q.result.points.length, calculated: q.result.computedAt });

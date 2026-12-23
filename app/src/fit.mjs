@@ -142,6 +142,9 @@ export function fitNow(project, x, now) {
   return r.error ? { errors: [r.error] } : { result: finish(p, r, now) };
 }
 
+/* the only parameters whose stored value may be infinite: a free capacitance (C, or Q of a CPE) without a standard error. It
+   is a short circuit then, which the points can leave open. An infinite or missing R, L, W, τ or n is never accepted from a file */
+export const runsAway = (c, q) => { const p = c.params.find(o => o.key === q.key); return q.value === Infinity && q.se === null && q.fixed === false && (p.el === 'C' || (p.el === 'CPE' && !p.n)); };
 /* the values for the model, which takes finite numbers only: a parameter that ran away to infinity (an electrode CPE that the
    points do not show; the fit says "not determined") is used as 1e300, which gives the same impedance to the last digit */
 const valuesOf = result => Object.fromEntries(result.params.map(p => [p.key, p.value === Infinity ? 1e300 : p.value]));
@@ -175,7 +178,7 @@ export function fitConductivity(project, x, now = new Date()) {
   if (isFitStale(project, x)) return { errors: [isEdited(project, `${x.id}.fitResult`, x.fitResult) ? 'The saved fit is not verified: fit again first.' : 'The fit is out of date: fit again first.'] };
   if (!r.use.length) return { errors: ['Tick which resistor (or resistors) of the circuit represent the membrane, then fit again.'] };
   if (r.identity && !r.identity.ok) return { errors: r.identity.notes };
-  if (!(r.R > 0)) return { errors: ['The chosen resistance is not more than zero.'] };
+  if (!(r.R > 0 && r.R < Infinity)) return { errors: [r.R > 0 ? 'The chosen resistance has no finite value.' : 'The chosen resistance is not more than zero.'] };
   const names = r.use.join(' + '), warnings = [...r.search.notes, ...r.quality.notes, ...(r.quality.passed || []), ...r.ident.notes, ...(r.identity?.doubts || [])];
   const out = { inputs: JSON.parse(JSON.stringify(sigmaInputs(project, x))), computedAt: now.toISOString(), app: APP_VERSION, tool: `${r.tool}, MEMBRANE-01`,
     R: r.R, Rse: r.Rse, quantity: 'circuit', used: 'circuit', kind: r.search.evaluated ? 'fixed by the user' : 'fitted', note: `${names} of ${r.circuit}, residual ${(100 * r.chi).toPrecision(3)} % of |Z|${arcNote(r)}`,

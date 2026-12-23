@@ -2,7 +2,7 @@
 // the settings and the results as they were calculated. Opening checks the data and never recalculates a result.
 import { sha256 } from './project.mjs';
 import { decodeBytes, review, IMPORTER_VERSION } from './importer.mjs';
-import { newFit, readCircuit } from './fit.mjs';
+import { newFit, readCircuit, runsAway } from './fit.mjs';
 import { newTemp, newSettings } from './series.mjs';
 import { newAnalysis, METHODS, GEOMETRY, CHECKS } from './analysis.mjs';
 import { conductivity } from '../lib/kpa_membrane.mjs';
@@ -70,10 +70,10 @@ export async function openProject(text) {
     check(METHODS[analysis.method], `the settings of "${x.name}" cannot be read`);
     const fit = { ...newFit(), ...x.fit };
     check(isText(fit.circuit) && fit.place && typeof fit.place === 'object' && [fit.use, fit.exclude].every(l => Array.isArray(l) && l.every(isText)) && fit.pars && typeof fit.pars === 'object', `the fit settings of "${x.name}" cannot be read`);
-    // JSON has no Infinity: a free parameter that ran away (an electrode CPE that the points do not show) is stored as null.
-    // Read back as it was; the misfit checked in verify() tells if a value was removed instead
-    if (Array.isArray(x.fitResult?.params)) for (const q of x.fitResult.params) if (q && q.value === null && q.se === null && q.fixed === false) q.value = Infinity;
     if (x.fitResult) check(fitOk(x.fitResult, isText), `the circuit fit of "${x.name}" cannot be read`);
+    // JSON has no Infinity: a free capacitance that ran away (an electrode CPE that the points do not show) is stored as null and
+    // read back as it was. Any other missing value stays missing: verify() marks the fit, and nothing is calculated from it
+    if (x.fitResult) { const c = readCircuit(x.fitResult.circuit); for (const q of x.fitResult.params) if (q.value === null && runsAway(c, { ...q, value: Infinity })) q.value = Infinity; }
     if (x.fitSigma) checkResult(x.fitSigma, ok => check(ok && x.fitSigma.inputs.fit && Array.isArray(x.fitSigma.use) && num(x.fitSigma.Rse), `the result of "${x.name}" cannot be read`), num, isText);
     if (x.result) checkResult(x.result, ok => check(ok, `the result of "${x.name}" cannot be read`), num, isText);
     return { ...x, visible: !!x.visible, analysis, result: x.result || null, fit, fitResult: x.fitResult || null, fitSigma: x.fitSigma || null, group: isText(x.group) ? x.group : '', temp: { ...newTemp(), ...x.temp } };
@@ -94,7 +94,7 @@ const seriesOk = r => {
 };
 const fitOk = (r, isText) => {
   const c = isText(r.circuit) ? readCircuit(r.circuit) : { error: 1 }, fin = Number.isFinite;
-  return !c.error && r.inputs?.data && Array.isArray(r.params) && c.params.length === r.params.length && c.params.every((p, i) => r.params[i].key === p.key && (fin(r.params[i].value) || r.params[i].value === Infinity) && r.params[i].value > 0 && (r.params[i].se === null || fin(r.params[i].se)))
+  return !c.error && r.inputs?.data && Array.isArray(r.params) && c.params.length === r.params.length && c.params.every((p, i) => r.params[i].key === p.key && (r.params[i].value === null && r.params[i].se === null && r.params[i].fixed === false || r.params[i].value > 0 && typeof r.params[i].value === 'number') && (r.params[i].se === null || fin(r.params[i].se)))
     && Array.isArray(r.rows) && r.rows.every(isText) && [r.chi, r.limit, r.window?.fLow, r.window?.fHigh].every(fin) && [r.search, r.quality, r.ident].every(v => v && Array.isArray(v.notes) && v.notes.every(isText)) && Array.isArray(r.use) && (r.R === null || fin(r.R)) && isText(r.computedAt) && isText(r.tool);
 };
 function checkResult(r, check, num, isText) {

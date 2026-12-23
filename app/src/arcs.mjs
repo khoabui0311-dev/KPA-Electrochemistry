@@ -68,6 +68,41 @@ export function identityOf(c, inputs, results) {
   for (const a of results) if (inputs.use.includes(a.R) && !a.inside) doubts.push(`The top of the arc ${a.R} (${hz(a.f)}) lies outside the measured frequencies: its size is extrapolated.`);
   return { ok: !notes.length, notes, doubts, check };
 }
+/* every resistance of a circuit, for the comparison between temperatures: [{R, kind, what, value, f}]
+   series: in series with everything; arc: R beside C or CPE; Randles: R and Warburg beside C or CPE; Warburg: the R of Wo, Ws;
+   nested: any other place, for which no R and frequency of its own can be given.
+   f = 1/(2π(RQ)^(1/n)), for Wo and Ws 1/(2πτ): the block's own parameters, not a top seen in the spectrum */
+export function partsOf(c, params) {
+  const P = new Map(params.map(p => [p.key, p.value])), name = n => c.params.find(p => p.u === n.u).name, out = [], isC = n => n.k === 'C' || n.k === 'CPE';
+  const walk = (n, inParallel, C) => {
+    if (n.t === 'e') {
+      const R = name(n);
+      if (n.k === 'Wo' || n.k === 'Ws') out.push({ R, kind: 'Warburg', what: `R of ${R}`, value: P.get(`${R}.R`), f: 1 / (2 * Math.PI * P.get(`${R}.τ`)) });
+      else if (n.k === 'R' && !inParallel) out.push({ R, kind: 'series', what: 'in series', value: P.get(R), f: null });
+      else if (n.k === 'R') { const k = C && name(C.of), f = C && topFrequency(P.get(R), P.get(C.of.k === 'CPE' ? `${k}.Q` : k), C.of.k === 'CPE' ? P.get(`${k}.n`) : 1); out.push({ R, kind: C ? C.kind : 'nested', what: C ? (C.kind === 'arc' ? `arc with ${k}` : `block with ${C.with.join(', ')} and ${k}`) : 'inside a nested part', value: P.get(R), f: C ? f : null }); }
+      return;
+    }
+    if (n.t === 's') { n.c.forEach(q => walk(q, inParallel, C)); return; }
+    const of = n.c.length === 2 && n.c.find(isC), b = of && n.c.find(q => q !== of), chain = b ? (b.t === 's' ? b.c : [b]) : [];
+    const own = chain.filter(q => q.k === 'R').length === 1 && chain.every(q => q.t === 'e' && ['R', 'W', 'Wo', 'Ws', 'L'].includes(q.k)), more = chain.filter(q => q.k !== 'R').map(q => (q.t === 'e' ? name(q) : ''));
+    n.c.forEach(q => walk(q, true, own && q === b ? { of, kind: more.length ? 'Randles' : 'arc', with: more } : null));
+  };
+  walk(c.tree, false, null);
+  return out;
+}
+const usable = a => a.value > 0 && a.value < Infinity && (a.f === null || (a.f > 0 && a.f < Infinity));
+/* why the chosen resistances of two fits cannot be compared, or null. s: {circuit, use, parts}. Every ticked resistor counts */
+export function unresolved(p, q) {
+  const on = s => s.parts.filter(a => s.use.includes(a.R)), off = s => s.parts.filter(a => !s.use.includes(a.R)), A = on(p), B = on(q), kinds = l => [...new Set(l.map(a => a.kind))].sort().join();
+  const same = p.circuit === q.circuit && [...p.use].sort().join() === [...q.use].sort().join(), count = (s, k) => s.parts.filter(a => (a.kind === 'series') === k).length, series = l => l.filter(a => a.kind === 'series').length;
+  if (A.length !== p.use.length || B.length !== q.use.length || ![...A, ...B].every(usable)) return 'a chosen resistor has no usable value or frequency';
+  if (kinds(A) !== kinds(B)) return 'the chosen resistors stand in different places of the circuit';
+  // a series resistance has no frequency: it is the same quantity only beside the same number of other parts
+  if (series(A) && (series(A) !== series(B) || count(p, true) !== count(q, true) || count(p, false) !== count(q, false))) return 'the chosen series resistance stands beside different other parts';
+  // a nested resistor cannot be placed. That matters unless the same whole is chosen both times, so that nothing is left to confuse
+  const nested = [...p.parts, ...q.parts].some(a => a.kind === 'nested'), whole = same && [p, q].every(s => off(s).every(a => a.kind === 'series'));
+  return nested && !whole && [...A, ...B].some(a => a.kind !== 'series') ? 'the circuit holds a nested resistor that has no frequency of its own' : null;
+}
 /* the cheapest pairing of two lists of arcs (cost(i, j)); of the longer list some stay alone. Small lists: at most ten arcs */
 function pairing(n, m, cost) {
   let best = new Map([[0, 0]]);                                                // set of the used j -> least cost, n <= m

@@ -5,7 +5,7 @@ import { Memb, temperatureSeries } from '../lib/kpa_membrane.mjs';
 import { typed, isStale } from './analysis.mjs';
 import { isSigmaStale, readCircuit } from './fit.mjs';
 import { isEdited } from './integrity.mjs';
-import { swaps, arcResults } from './arcs.mjs';
+import { swaps, partsOf, unresolved } from './arcs.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
 
 const CHECKS = 2;                                                           // version of the checks below; older series are marked out of date
@@ -33,17 +33,29 @@ const members = (project, group) => project.spectra.filter(x => x.group === grou
 const chosen = (x, source) => (source === 'fit' ? x.fitSigma : source === 'graph' ? x.result : null);
 const staleOf = (project, x, source) => (source === 'fit' ? isSigmaStale(project, x) : isStale(project, x));
 export const CONFIRM = 'Membrane arc over temperature';
-/* the arcs of the fit behind a conductivity, named here from its saved values: fits of older versions stored no arcs */
-const arcsBehind = (project, x) => { const f = x.fitResult; return f && f.computedAt === x.fitSigma.inputs.fitAt && !isEdited(project, `${x.id}.fitResult`, f) ? arcResults(readCircuit(f.circuit), f.inputs, f.params, f.window).filter(a => a.f > 0 && a.f < Infinity && a.value > 0 && a.value < Infinity) : null; };
-const arcText = a => `${a.R} (${+a.value.toPrecision(3)} Ω, top ${+a.f.toPrecision(3)} Hz)`;
+/* the fits behind the conductivities in order of temperature, with every resistance named from the saved values: fits of older
+   versions stored no arcs. A fit that is missing or not verified is left out here; its conductivity is refused by itself */
+const behind = (project, group) => members(project, group).filter(x => x.fitSigma).map(x => ({ x, f: x.fitResult, C: temperature(x.temp).C, use: x.fitSigma.use }))
+  .filter(q => q.C !== undefined && q.f && q.f.computedAt === q.x.fitSigma.inputs.fitAt && !isEdited(project, `${q.x.id}.fitResult`, q.f)).map(q => { const parts = partsOf(readCircuit(q.f.circuit), q.f.params); return { ...q, circuit: q.f.circuit, parts, arcs: parts.filter(a => a.f > 0 && a.f < Infinity && a.value > 0 && a.value < Infinity) }; }).sort((p, q) => p.C - q.C);
+const arcText = a => `${a.R} (${+a.value.toPrecision(3)} Ω, ${a.kind === 'arc' ? `top ${+a.f.toPrecision(3)} Hz` : `${a.what}${a.f ? `, ${+a.f.toPrecision(3)} Hz` : ''}`})`;
+const picked = q => q.use.map(u => { const a = q.parts.find(o => o.R === u); return a ? arcText(a) : u; }).join(' + ');
 /* where the chosen arc of one temperature does not continue as the chosen arc of the next: [{a, b (names), text}] with .key,
    which stands for exactly these fits. The user's confirmation is this key, so it lapses when one of the fits changes */
 export function arcJumps(project, group) {
   if (seriesOf(project, group).settings.source !== 'fit') return Object.assign([], { key: '' });
-  const list = members(project, group).filter(x => x.fitSigma).map(x => ({ x, C: temperature(x.temp).C, use: x.fitSigma.use, arcs: arcsBehind(project, x) })).filter(q => q.C !== undefined).sort((p, q) => p.C - q.C);
-  const out = swaps(list).map(([p, q, A, B, next]) => { const other = next.filter(a => !q.use.includes(a.R)); return { a: p.x.name, b: q.x.name, ids: [p, q].map(o => [o.x.id, o.x.fitSigma.inputs.fitAt, o.use]),
+  const list = behind(project, group), out = list.slice(1).flatMap((q, i) => {
+    const p = list[i], why = unresolved(p, q), pair = { a: p.x.name, b: q.x.name, ids: [p, q].map(o => [o.x.id, o.x.fitSigma.inputs.fitAt, o.use]) };
+    return why ? [{ ...pair, unresolved: true, text: `The identity of the membrane resistance is unresolved between ${p.x.name} and ${q.x.name}: ${picked(p)} and ${picked(q)} cannot be compared, because ${why}. Check which resistor is the membrane at each temperature.` }] : swaps([p, q]).map(([, , A, B, next]) => { const other = next.filter(a => !q.use.includes(a.R)); return { ...pair,
     text: `The membrane arc may change its identity between ${p.x.name} and ${q.x.name}: ${A.map(arcText).join(' + ')} ${other.length ? `continues more closely as ${other.map(arcText).join(' + ')} than` : 'does not continue'} as the chosen ${B.map(arcText).join(' + ')}. Check which arc is the membrane at each temperature.` }; });
+  });
   return Object.assign(out, { key: out.length ? JSON.stringify(out.map(o => o.ids)) : '' });
+}
+/* what no check here can tell: a fit with one arc holds nothing to compare it with. Said beside every series that rests on such
+   fits, with the user's own choice at each temperature; it changes no value and no status. -> text or '' */
+export function oneArcNote(project, group) {
+  if (seriesOf(project, group).settings.source !== 'fit') return '';
+  const list = behind(project, group).filter(q => { const blocks = q.parts.filter(a => !['series', 'Warburg'].includes(a.kind)); return blocks.length === 1 && q.use.includes(blocks[0].R); });
+  return list.length ? `One arc in the fit: the fit alone cannot establish whether the observed arc is the membrane or the electrode, and a wrong assignment is not noticed here. The assignment is the user's: ${list.map(q => `${q.x.name}: ${picked(q)} of ${q.circuit}, fit of ${q.f.computedAt}`).join('; ')}.` : '';
 }
 export function seriesInputs(project, group) {
   const { settings: s } = seriesOf(project, group);
@@ -86,8 +98,8 @@ export function calculateSeries(project, group, now = new Date()) {
   const units = list.reduce((m, x) => ({ ...m, [x.temp.unit]: [...(m[x.temp.unit] || []), `${x.name} (${String(x.temp.value).trim()})`] }), {});
   if (units.C && units.K) { const few = units.K.length <= units.C.length ? 'K' : 'C'; warnings.push(`Temperatures are given in °C and in K. ${few === 'K' ? 'In K' : 'In °C'}: ${units[few].join(', ')}. Check that no unit was left unchanged by mistake.`); }
   const jumps = arcJumps(project, group);
-  if (jumps.length && s.arcsOk !== jumps.key) return { errors: [...jumps.map(q => q.text), `No series is calculated from different arcs. Tick the arc of the membrane at each temperature and fit again, leave a temperature out, or, if the choice is right, confirm it under "${CONFIRM}".`] };
-  if (jumps.length) warnings.push(...jumps.map(q => q.text), 'You confirmed that the chosen arcs are nevertheless the membrane at every temperature.');
+  if (jumps.length && s.arcsOk !== jumps.key) return { errors: [...jumps.map(q => q.text), `${jumps.some(q => q.unresolved) ? 'No series is calculated while the identity of the membrane is unresolved' : 'No series is calculated from different arcs'}. Tick the ${jumps.some(q => q.unresolved) ? 'resistor' : 'arc'} of the membrane at each temperature and fit again, leave a temperature out, or, if the choice is right, confirm it under "${CONFIRM}".`] };
+  if (jumps.length) warnings.push(...jumps.map(q => q.text), `You confirmed that the chosen ${jumps.some(q => q.unresolved) ? 'resistors' : 'arcs'} are nevertheless the membrane at every temperature.`);
   if (new Set(pts.map(p => p.r.inputs.method)).size > 1) warnings.push('The resistances were found with different methods.');
 
   const meas = pts.map((p, i) => ({ x: i, T: p.C, sig: p.r.sigma, fixed: true, key: p.x.id }));

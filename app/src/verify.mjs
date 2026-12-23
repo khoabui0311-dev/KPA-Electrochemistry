@@ -1,15 +1,16 @@
 // Checks on opening: do the stored results still say what was calculated? Compares, never replaces a value.
 import { typed, calculate, isStale } from './analysis.mjs';
-import { readCircuit, residuals, fitConductivity, isFitStale, isSigmaStale } from './fit.mjs';
+import { readCircuit, runsAway, residuals, fitConductivity, isFitStale, isSigmaStale } from './fit.mjs';
 import { arcResults, identityOf } from './arcs.mjs';
 import { calculateSeries, seriesInputs, isSeriesStale, temperature, RG, KB } from './series.mjs';
 import { storedResults, sealOf, isEdited } from './integrity.mjs';
 
-const close = (a, b, tol = 1e-9) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b))), show = v => (typeof v === 'number' ? +v.toPrecision(4) : 'none');
+// a number that is not finite equals nothing here: a tolerance taken from it would be infinite too, and let every value pass
+const fin = Number.isFinite, close = (a, b, tol = 1e-9) => (typeof a === 'number' || typeof b === 'number' ? fin(a) && fin(b) && (a === b || Math.abs(a - b) <= tol * Math.max(Math.abs(a), Math.abs(b))) : a === b), show = v => (typeof v === 'number' ? +v.toPrecision(4) : 'none');
 /* equal content, numbers within 1e-6 (other browsers round the last digits differently) */
 const alike = (a, b) => (typeof a === 'number' && typeof b === 'number' ? close(a, b, 1e-6) : a && b && typeof a === 'object' && typeof b === 'object' ? Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => alike(a[k], b[k])) : a === b);
 /* the stored result against the same calculation repeated */
-const compare = (r, again, keys) => { if (!again) return ['Its settings give no result.']; const k = keys.find(q => !alike(JSON.parse(JSON.stringify(r[q] ?? null)), JSON.parse(JSON.stringify(again[q] ?? null)))); return k ? [`Its own settings give another ${NAMES[k] || k}${typeof again[k] === 'number' ? ` (${show(again[k])}, stored ${show(r[k])})` : ''}.`] : []; };
+const compare = (r, again, keys) => { if (!again) return ['Its settings give no result.']; const k = keys.find(q => [again[q]].flat().some(v => typeof v === 'number' && !fin(v)) || !alike(JSON.parse(JSON.stringify(r[q] ?? null)), JSON.parse(JSON.stringify(again[q] ?? null)))); return k ? [`Its own settings give another ${NAMES[k] || k}${typeof again[k] === 'number' ? ` (${show(again[k])}, stored ${show(r[k])})` : ''}.`] : []; };
 const NAMES = { R: 'resistance', sigma: 'conductivity', uRel: 'uncertainty', flagged: 'verdict', warnings: 'list of warnings', points: 'list of points', arr: 'Arrhenius fit', vtf: 'VTF fit', evidence: 'model comparison', Rse: 'error of the resistance', used: 'method' };
 const RESULT = ['R', 'sigma', 'uRel', 'used', 'kind', 'quantity', 'note', 'flagged', 'warnings', 'sigmaError'];
 
@@ -29,9 +30,13 @@ function fit(p, x, r) {
   if (readCircuit(i.circuit || '').text !== r.circuit || JSON.stringify(i.use) !== JSON.stringify([...r.use].sort())) why.push('The circuit or the ticked resistors are not those of its settings.');
   if (r.use.length ? !close(r.R, sum) : r.R !== null) why.push(`The resistance (${show(r.R)} Ω) is not the sum of the ticked resistors (${show(sum)} Ω).`);
   for (const q of r.params) { const s = i.pars?.[q.key]; if (!!s?.fix !== q.fixed || (q.fixed && !close(q.value, +s.init))) why.push(`${q.key} is not what its settings fix.`); }
+  // without a value the model accepts there is no misfit to compare: say so, and calculate nothing
+  for (const q of r.params) if (!(q.value > 0 && fin(q.value)) && !runsAway(c, q)) why.push(`${q.key} has no finite value.`); else if (q.value > 1 && c.params.find(o => o.key === q.key).n) why.push(`${q.key} is above 1.`);
+  if (why.length) return why;
   const res = residuals(r, x), chi = Math.sqrt(res.reduce((s, q) => s + q.re ** 2 + q.im ** 2, 0) / (2 * res.length)) / 100;
   // the data rows were checked before; the same parameters must give the same misfit
-  if (res.length !== r.rows.length || res.length !== r.window.points || !(Math.abs(chi - r.chi) <= 1e-6 * Math.max(chi, r.chi) + 1e-9)) why.push(`These parameters give a residual of ${show(100 * chi)} %, not the stored ${show(100 * r.chi)} %.`);
+  if (!res.every(q => fin(q.re) && fin(q.im)) || !fin(chi)) why.push('These parameters give no finite residual.');
+  else if (res.length !== r.rows.length || res.length !== r.window.points || !(Math.abs(chi - r.chi) <= 1e-6 * Math.max(chi, r.chi) + 1e-9)) why.push(`These parameters give a residual of ${show(100 * chi)} %, not the stored ${show(100 * r.chi)} %.`);
   if (!close(r.limit, 3 * Math.max(r.noise ?? 0, 0.002))) why.push('The limit of the residual does not follow from the scatter.');
   const isN = new Set(c.params.filter(q => q.n).map(q => q.key)), open = r.params.some(q => !q.fixed && (q.se === null || q.se > 0.5 * q.value) && !(isN.has(q.key) && q.value > 0.9999));
   if ((r.quality.ok && r.chi > r.limit * (1 + 1e-6)) || (r.ident.ok && open) || r.flagged !== !(r.search.ok && r.quality.ok && r.ident.ok && r.identity?.ok !== false && !r.identity?.check) || (!r.quality.ok && !r.quality.notes.length) || (!r.ident.ok && !r.ident.notes.length)) why.push('The verdicts or warnings do not follow from the values.');
