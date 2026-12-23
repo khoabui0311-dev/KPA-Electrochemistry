@@ -117,14 +117,16 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | R7 | Second review of #30: every ticked resistor counts in a series (Randles, nested, sums, series resistance); the limit of one-arc fits is said | M | R5 | Unresolved identity needs a decision | **built** |
 | R8 | Second review of #30: missing, infinite and overflowing values of a saved fit are not verified | S | R3, R6 | Nothing is calculated from them | **built** |
 
-R1 to R4 were reviewed on #30; R5 to R8 need an independent review of the change.
+R1 to R8 were accepted in the independent review of #30 (d194b72).
 
 ### T — Findings of the technique review (comment on #29)
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| T1 | D1–D10: Dunn limit, electrode basis, charge at a switch, sharp peaks, temperature range, CSV numbers, CE, quasi-reversible bias, n for the flux, mixed signs | L | S1–S6 | Reported inputs give the expected value, a warning or a refusal | **built**, needs an independent review |
-| T3 | Second review of T1: limits for unknown switch times, one definition per peak, phase and range of E_rev and E_tn, every CE above 100 %, no ranked cause of a falling k⁰ | L | T1 | Each reported input gives limits that hold the true value, a stated definition or a refusal | **built**, needs an independent review |
+| T1 | D1–D10: Dunn limit, electrode basis, charge at a switch, sharp peaks, temperature range, CSV numbers, CE, quasi-reversible bias, n for the flux, mixed signs | L | S1–S6 | Reported inputs give the expected value, a warning or a refusal | **done**, accepted on #31 (6225941) |
+| T3 | Second review of T1: limits for unknown switch times, one definition per peak, phase and range of E_rev and E_tn, every CE above 100 %, no ranked cause of a falling k⁰ | L | T1 | Each reported input gives limits that hold the true value, a stated definition or a refusal | **done**, accepted on #31 (6225941) |
 | T2 | Convergence study of the 2D and 3D voltage at the edge of the press | M | S6 | Absolute voltages stop changing with the mesh | **open**; until then the app calls them exploratory |
+
+Open from the review of #31: a recorded current step inside a discharge (20 → 5 mA) gives a straight cell a low R² against time and the advice "battery"; R² against charge would avoid it.
 
 **For the owner to decide** (the app only says what it does now):
 - a second arc at lower frequency: warned; refuse instead?

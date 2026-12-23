@@ -52,6 +52,14 @@ Limits:
 
 `python tools/build_windows.py` makes `dist/KPA-Electrochemistry-…-windows-x64.zip`: extract, double-click `KPA Electrochemistry.cmd`; no Python needed. For the owner's test only, not for passing on. It is not signed, so Windows may warn.
 
+### Owner test with real files
+
+Not done yet; it decides whether the beta can be used for real work. Keep the files private and out of this repository.
+
+1. **`.mpt` against EC-Lab Z Fit:** take 5 to 10 EIS files, also a leaking or cut-off one. Import each `.mpt`; compare the number of points, first and last frequency, and the sign of −Im(Z) with EC-Lab. Fit the same circuit over the same frequency range with the same weighting in both; the app weighs by |Z|. Compare each R, Q, n and its error, then σ with your old Excel value. Note every difference; no limit for "equal" is set in the app, you decide it.
+2. **`.mpr`:** import stays off. In the running app open `/mpr_check.html` and choose an `.mpr` and the `.mpt` exported from it. The report holds no measured values and no file names; send it. Import is switched on for a file version only after real pairs of that version agree.
+3. **Other techniques:** open one real file of each kind you use and compare with your usual evaluation. For charge–discharge, record the current and a line on both sides of each switch if the instrument can.
+
 ## Tests
 
 `node --test "app/tests/*.test.mjs"` and, with Playwright available, `node app/e2e/acceptance.mjs`, `node app/e2e/v1.mjs` and `node app/e2e/suite.mjs` (drive the real app). `node app/e2e/package.mjs <folder>` checks the extracted Windows version.
