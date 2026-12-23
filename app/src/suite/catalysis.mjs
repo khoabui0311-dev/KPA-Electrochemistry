@@ -113,7 +113,7 @@ function cellOf(p) {
   z.setTemperature(p.T); if (p.Erev !== null && p.Erev !== undefined) z.setErev(p.Erev); if (p.n) z.setN(p.n); if (p.M) z.setM(p.M); return z.setFE('cat', p.feC).setFE('an', p.feA);
 }
 const full = {
-  id: 'ely-cell', version: 2, form: 'ely', title: 'Full cell: losses, efficiency, energy', tool: TOOL, kinds: ['iv'], meta: ['hfr', 'fe'],
+  id: 'ely-cell', version: 3, form: 'ely', title: 'Full cell: losses, efficiency, energy', tool: TOOL, kinds: ['iv'], meta: ['hfr', 'fe'],
   about: 'Polarization curves of an electrolyzer: losses, energy efficiency, energy per kg of product, production rate, feed conversion, and the saving against a reference cell.',
   fields: [...SYSTEM, { k: 'area', label: 'Active area', unit: 'cm²', type: 'num', pos: true, help: 'Needed when the file holds currents, and for the feed conversion.' }, { k: 'jT', label: 'Compare at j =', unit: 'A/cm²', type: 'nums', pos: true, req: true, def: '' }, { k: 'uT', label: 'and at U =', unit: 'V', type: 'nums', pos: true },
     { k: 'lo', label: 'Kinetic line from', unit: 'A/cm²', type: 'num', pos: true, ph: 'automatic' }, { k: 'hi', label: 'Kinetic line to', unit: 'A/cm²', type: 'num', pos: true, ph: 'automatic', help: 'Automatic: up to 0.1 A/cm² or 10 % of the highest current. The range used is in the result.' },
@@ -122,6 +122,7 @@ const full = {
   run({ data, extra }, p, R) {
     const own = p.Erev !== null && p.Erev !== undefined;
     if (p.T > 100 && !own) refuse('The voltages of the tool are for liquid water, up to 100 °C; at this temperature E_rev and E_tn would be wrong. For steam choose the custom product and type the reversible voltage of your cell.');
+    if (p.T < 0 && !own) refuse('The voltages of the tool are for liquid water; below 0 °C no phase is stated and E_rev and E_tn are not known here. For a cell below 0 °C choose the custom product and type the reversible voltage of your cell.');
     const z = cellOf(p); if ((p.lo === null) !== (p.hi === null)) refuse('Give both ends of the kinetic line, or none.'); if (p.lo !== null && !(p.hi > p.lo)) refuse('The kinetic line is empty.');
     z.setArea(p.area).setRange(p.lo, p.hi).setTargets({ j: p.jT, U: p.uT || [] }).setFeed('cat', { flow: p.flowC, conc: p.concC }).setFeed('an', { flow: p.flowA, conc: p.concA });
     /* the tool drops the sign of the current */
@@ -131,23 +132,25 @@ const full = {
     for (const d of inc) byId.set(load(d, d.m).id, d);
     if (ref) { const h = data.find(d => d.id === ref.id)?.m.hfr ?? null; z.setReference(load(ref, { hfr: h }).id); } else if (p.refK === 'const' && p.Uref) z.setUref(p.Uref).setReference('const');
     const o = z.analyze(); if (o.error) refuse(o.error); for (const x of o.res) if (x.r.error) R.warn(`${x.d.name}: ${x.r.error}.`); if (!o.ok.length) refuse('No curve could be evaluated.');
-    const g = o.g, m = o.merits, d = x => byId.get(x.d.id), nm = g.tg.name;
-    R.value('Reversible voltage E_rev', g.Erev, 'V', { note: own ? 'given by you' : g.Etn === null && p.T !== 25 ? `value at 25 °C, not corrected to ${p.T} °C` : `at ${p.T} °C` }).value('Thermoneutral voltage E_tn', g.Etn, 'V', { note: g.Etn === null ? 'not tabulated for this pair' : '' }).value('Energy counted for', nm, '', { note: `n = ${g.n}, M = ${g.M} g/mol` });
+    const g = o.g, m = o.merits, d = x => byId.get(x.d.id), nm = g.tg.name, water = p.type === 'water' || (sideR(p, 'cat') === 'HER' && p.catP === 'H2' && sideR(p, 'an') === 'OER' && p.anP === 'O2'), warm = p.T !== 25;
+    const phase = water ? 'liquid water, gases at 1 bar, standard states' : 'the tool does not state the phases of this pair', eRev = own ? 'given by you; its phase and temperature are your statement' : g.Etn === null && warm ? `value at 25 °C, not corrected to ${p.T} °C; ${phase}` : warm ? `at ${p.T} °C, from 25 °C with constant ΔH and ΔS; ${phase}; for 0 to 100 °C` : `at 25 °C; ${phase}`, eTn = g.Etn === null ? 'not tabulated for this pair' : warm ? `value at 25 °C, used at ${p.T} °C as if ΔH were constant; ${phase}; for 0 to 100 °C` : `at 25 °C; ${phase}`;
+    if (!own && g.Etn !== null && warm) R.warn(`E_tn and its efficiency use the 25 °C value at ${p.T} °C, and E_rev assumes the same constant ΔH and ΔS. This is an approximation${water ? ': for liquid water the heat capacities lower E_tn by about 0.16 mV per °C above 25 °C' : ''}.`);
+    R.value('Reversible voltage E_rev', g.Erev, 'V', { note: eRev }).value('Thermoneutral voltage E_tn', g.Etn, 'V', { note: eTn }).value('Energy counted for', nm, '', { note: `n = ${g.n}, M = ${g.M} g/mol` });
     for (const x of o.ok) { if (!x.r.hfr) R.warn(`${x.d.name}: no high-frequency resistance: the ohmic loss is contained in the kinetic and transport parts.`); if (!x.r.tafel) R.warn(`${x.d.name}: no kinetic line; the losses are not split.`); else if (x.r.tafel.r2 < 0.98) R.warn(`${x.d.name}: the kinetic line is poor (R² ${x.r.tafel.r2.toFixed(3)}).`); if (x.r.U[0] < g.Erev && g.Erev > 0) R.warn(`${x.d.name}: voltages below E_rev; check temperature, products and units.`); for (const j of p.jT) if (!fin(x.r.Uat(j))) R.warn(`${x.d.name}: ${j} A/cm² lies outside the measured currents.`); }
     if (!own && g.Etn === null && p.T !== 25) R.warn(`E_rev of this pair is known at 25 °C only and is not corrected to ${p.T} °C; the losses and the efficiency on E_rev use the 25 °C value.`);
     if ([p.feC, p.feA].includes(100) && !data.some(q => q.m.fe)) R.warn('Faradaic efficiency 100 % is your statement; energy per kg and efficiencies scale with it.');
     R.table('At the chosen currents', ['Dataset', 'j (A/cm²)', 'U (V)', 'Kinetic loss (V)', 'Ohmic loss (V)', 'Rest (transport) (V)', 'Faradaic efficiency (%)', 'Energy efficiency, E_rev (%)', 'Energy efficiency, E_tn (%)', `Energy (kWh/kg ${nm})`, `${nm} (mmol/(h·cm²))`, 'Saving against the reference (%)', ...m.feeds.filter(s => s.feed.ph !== 'water').map(s => `Conversion of ${s.feed.name} (%)`)],
-      o.ok.flatMap(x => p.jT.map(j => { const q = x.r.parts(j), U = x.r.Uat(j); return [x.d.name, j, U, q.kin, q.ohm, q.mt, x.fe * 100, m.effG(U, x.fe), m.effH(U, x.fe), m.kwh(U, x.fe), fin(U) ? m.rate(j, x.fe) : null, m.save(x, j), ...m.feeds.filter(s => s.feed.ph !== 'water').map(s => (fin(U) ? m.spc(x, s, j) : null))]; })));
+      o.ok.flatMap(x => p.jT.map(j => { const q = x.r.parts(j), U = x.r.Uat(j); return [x.d.name, j, U, q.kin, q.ohm, q.mt, x.fe * 100, m.effG(U, x.fe), m.effH(U, x.fe), m.kwh(U, x.fe), fin(U) ? m.rate(j, x.fe) : null, m.save(x, j), ...m.feeds.filter(s => s.feed.ph !== 'water').map(s => (fin(U) ? m.spc(x, s, j) : null))]; })), `Efficiency on E_rev: ${eRev}. Efficiency on E_tn: ${eTn}.`);
     if (p.uT.length) R.table('At the chosen voltages', ['Dataset', 'U (V)', 'j (A/cm²)'], o.ok.flatMap(x => p.uT.map(u => [x.d.name, u, x.r.jAt(u)])));
     R.table('Kinetic lines', ['Dataset', 'Slope (mV/decade)', 'R²', 'from (A/cm²)', 'to (A/cm²)', 'Points', 'High-frequency resistance (Ω·cm²)'], o.ok.map(x => [x.d.name, x.r.tafel ? x.r.tafel.b * 1e3 : null, x.r.tafel?.r2, x.r.tafel?.lo, x.r.tafel?.hi, x.r.tafel?.n, x.r.hfr || null]));
-    if (o.table.length && o.columns.length) R.table(`All figures of merit at ${o.j1} A/cm²`, ['Dataset', ...o.columns], o.table.map(t => [t.name, ...t.values]));
+    if (o.table.length && o.columns.length) R.table(`All figures of merit at ${o.j1} A/cm²`, ['Dataset', ...o.columns], o.table.map(t => [t.name, ...t.values]), `E_rev: ${eRev}. E_tn: ${eTn}.`);
     for (const x of o.ok) for (const s of m.feeds) { const c = m.spc(x, s, o.j1); if (c > 100) R.warn(`${x.d.name}: the conversion of ${s.feed.name} is above 100 %: the feed cannot supply this current.`); }
     const J = { label: 'j (A/cm²)' };
     R.figure('Polarization', { x: J, y: { label: 'Cell voltage (V)' }, series: [...o.ok.flatMap(x => [{ name: x.d.name, slot: d(x).slot, x: x.r.j, y: x.r.U }, x.r.hfr > 0 && { name: `${x.d.name} without ohmic loss`, slot: d(x).slot, kind: 'fit', markers: false, line: true, dash: '5 3', x: x.r.j, y: x.r.Uf }]), o.ref?.r && { name: `reference: ${o.ref.name}`, slot: 7, x: o.ref.r.j, y: o.ref.r.U }] });
     R.figure('Efficiency and energy', { x: J, y: { label: 'Energy efficiency on E_rev (%)' }, series: o.ok.map(x => ({ name: x.d.name, slot: d(x).slot, x: x.r.j, y: x.r.U.map(u => m.effG(u, x.fe)) })) }, { x: J, y: { label: `kWh/kg ${nm}` }, series: o.ok.map(x => ({ name: x.d.name, slot: d(x).slot, x: x.r.j, y: x.r.U.map(u => m.kwh(u, x.fe)) })) });
     const x = o.ok[0], P = x.r.j.map(j => x.r.parts(j)), up = k => P.map(q => q.Erev + (k > 0 ? q.kin : 0) + (k > 1 ? q.ohm : 0) + (k > 2 ? q.mt : 0));
     if (x.r.tafel) R.figure(`Losses of ${x.d.name}`, { x: J, y: { label: 'Voltage (V)' }, series: ['E_rev', '+ kinetic', '+ ohmic', '+ rest (transport)'].map((n, k) => ({ name: n, slot: k, kind: 'fit', markers: false, line: true, dash: null, x: x.r.j, y: up(k) })) });
-    R.method(...o.equations);
+    R.method(...o.equations, `E_rev: ${eRev}.`, `E_tn: ${eTn}.`);
   },
 };
 const dur = {
