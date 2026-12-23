@@ -8,18 +8,25 @@ import { addDatasets } from '../src/suite/datasets.mjs';
 import { suggestMapping } from '../src/suite/columns.mjs';
 import { prepareRun, execute, storeResult, isStale, formKey } from '../src/suite/workflow.mjs';
 import { TECHS, workflow, workflows } from '../src/suite/registry.mjs';
+import { suggest } from '../src/importer.mjs';
+import { addImport } from '../src/project.mjs';
+import { setCircuit, fitNow } from '../src/fit.mjs';
+import { freqs, arc, csv } from './synthetic.mjs';
 import { resultCsv, resultRecord } from '../src/suite/output.mjs';
 
 const old = readFileSync(new URL('../../fixtures/synthetic/project/saved_by_m1.kpa.json', import.meta.url), 'utf8');
 
 test('every calculation of every technique runs on its example data in one project with old impedance results, which reopens unchanged', async () => {
-  const { project: p } = await openProject(old), eis = JSON.stringify(p.spectra); assert.ok(p.spectra.some(s => s.result));
+  const { project: p } = await openProject(old), arcs = csv(freqs(1e6, 1, 10), arc(50, 1000, 1e-5)), [x] = await addImport(p, { name: 'gel.csv', bytes: new TextEncoder().encode(arcs), source: 'file', settings: suggest(arcs) });
+  setCircuit(x.fit, 'R1-p(R2,C1)'); x.fitResult = fitNow(p, x).result; const eis = JSON.stringify(p.spectra); assert.ok(p.spectra.some(s => s.result));
   for (const T of TECHS) {
     for (const f of T.demo()) await addDatasets(p, { name: f.name, bytes: new TextEncoder().encode(f.text), source: 'demo', mapping: suggestMapping(f.text, f.kind), tech: T.id, meta: f.meta || {} });
     for (const [k, form] of Object.entries(T.demoForms)) p.forms[workflow(k) ? formKey(workflow(k)) : k] ||= structuredClone(form);
   }
   // what the user has to choose: a model, the load log, and a recording taken over from another technique
   p.forms['cv-kinetics'].model = 'rev'; p.forms.pzlog = { ...p.forms.pzlog, log: p.datasets.find(d => d.techs.piezo && d.kind === 'load').id }; p.datasets.find(d => d.techs.rfb && d.kind === 'timeE').techs.gcd = true;
+  // the impedance calculation needs a fit that the user confirms
+  { const w = workflow('pz-eis'), f = p.forms['pz-eis'] = { fit: x.id, model: 'interface', Rb: 'R1', Rp: 'R2', Q: 'C1', cell: 'symmetric' }; f.okFit = w.fields.find(q => q.k === 'okFit').options(f, p)[0][0]; }
   const failed = [], done = [];
   for (const wf of workflows) {
     // a calculation of one dataset: the first example that it accepts; the ticks stay as they were

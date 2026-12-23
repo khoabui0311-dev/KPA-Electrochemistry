@@ -8,6 +8,7 @@ import { demoGcd, demoRfb } from '../src/suite/gcd.mjs';
 import { demoPiezo } from '../src/suite/piezo.mjs';
 import { demoSim, demoSimForm } from '../src/suite/simulation.mjs';
 import { demoCat, demoEly } from '../src/suite/catalysis.mjs';
+import { freqs, csv } from '../tests/synthetic.mjs';
 
 /* every technique: its own example files through the import dialog, with the facts a user has to state typed in the dialog */
 const files = demo => demo().map(f => file(f.name, f.text));
@@ -83,6 +84,33 @@ await check('suite: piezoionic', async t => {
   await step('load log 5 s off: found, then typed by the user', async () => { await p.click('#tab-pz-align'); await only(t, /nolog/); log = await p.locator('#f-log option').last().getAttribute('value'); await form({ log }); await run(); near(await value('Time shift of the log'), 5, 0.01); await p.click('#tab-pz-events'); await form({ loadFrom: 'log', log, shift: '5' }); await run(); assert.equal((await cells('Events', 'Type')).length, 6); });
   await step('Butler–Volmer and CV series', async () => { await p.click('#tab-pz-bv'); await only(t, /polarization/); await form({ cfg: 'three', Ae: '1', n: '1' }); await run(); near(await value('Exchange current density j₀'), 0.1, 1e-3); await p.click('#tab-pz-cv'); await only(t, /redox/); await form({ cfg: 'three', A: '1', n: '1', c: '1', Ru: '0' }); await run(); near(await value('Rate constant k⁰'), 0.01, 0.05); });
   await step('save and reopen', () => reopen(t, 'piezo.kpa.json'));
+});
+
+await check('suite: piezoionic impedance', async t => {
+  const { step, tech, bring, form, run, value, cells, text, shot, save } = t; let p = t.p, f; const w = q => 2 * Math.PI * q, state = () => text('#result-state');
+  // a gel of 50 ohm in series with 1000 ohm parallel to a CPE (1e-5, 0.9): sigma = 0.05 / 50 S/cm, tau = (1000 * 1e-5)^(1 / 0.9) s
+  const z = q => { const a = 1e-3 + 1e-5 * w(q) ** 0.9 * Math.cos(0.45 * Math.PI), b = 1e-5 * w(q) ** 0.9 * Math.sin(0.45 * Math.PI), d = a * a + b * b; return [50 + a / d, -b / d]; };
+  const refit = async () => { await p.click('#fit-run'); await p.waitForFunction(() => document.querySelector('#fit-verdicts') && !document.querySelector('#fit-stale') && !document.querySelector('#fit-cancel')); };
+  const confirm = async k => p.locator(`#f-${k}`).selectOption({ index: 1 }), refused = async re => { await p.click('#run'); await p.waitForSelector('#panel .msg.error'); assert.match((await p.locator('#panel .msg.error').allInnerTexts()).join(' '), re); };
+  const cell = { model: 'interface', Rb: 'R1', Rp: 'R2', Q: 'CPE1', cell: 'symmetric', geo: 'stack', L: '2', A: '4', Rin: '10', T: '25', n: '1', c: '10', couple: 'redox' };
+  await step('a fit made under EIS is listed, not chosen; nothing is calculated without a choice', async () => {
+    await t.load([file('gel_cell.csv', csv(freqs(1e6, 0.1, 10), z))]); await p.click('#tab-fit'); await t.set('#fit-circuit', 'R1-p(R2,CPE1)'); await refit();
+    await tech('piezo', 'pz-eis'); for (const k of ['fit', 'model', 'Rb', 'Q', 'okFit']) assert.equal(await p.locator(`#f-${k}`).inputValue(), '', k); await refused(/Choose: Fit of the spectrum/); });
+  await step('chosen but not confirmed: refused; confirmed: the values written down above', async () => {
+    await p.locator('#f-fit').selectOption({ index: 1 }); await form(cell); await refused(/I confirm this fit/); await confirm('okFit'); await t.tick(); await run();
+    const col = async k => (await cells('How each value was obtained', k)), names = await col('Quantity'); near(await value(names[0]), 1e-3, 1e-4); assert.ok((await col('Value')).some(v => Math.abs(+v / 0.01 ** (1 / 0.9) - 1) < 1e-3)); assert.deepEqual(await cells('Taken from the fit', 'Parameter'), ['R1', 'R2', 'CPE1.Q', 'CPE1.n']); await shot('pz-eis'); });
+  await step('another role voids the confirmation', async () => { await form({ Q: '' }); await form({ Q: 'CPE1' }); assert.notEqual(await p.locator('#f-okFit').inputValue(), ''); await form({ Rb: 'R2' }); assert.equal(await p.locator('#f-okFit').inputValue(), ''); assert.equal(await state(), 'out of date'); await form({ Rb: 'R1' }); assert.equal(await state(), 'current'); });
+  await step('a time from a recording: chosen and confirmed by the user', async () => {
+    await bring(files(demoPiezo).filter(q => /steps/.test(q)), facts(t, demoPiezo)); await p.click('#tab-pz-events'); await form({ model: 'rd' }); await run(); const td = await value('Decay time τ_d'); await p.click('#tab-pz-eis'); await t.tick();
+    await form({ tauFrom: 'result' }); await p.locator('#f-tau').selectOption({ index: 1 }); await t.tick(); await form({ Lion: '2' }); await refused(/belongs to this cell/); await confirm('okTau'); await t.tick(); await run();
+    const from = await cells('How each value was obtained', 'From'), v = await cells('How each value was obtained', 'Value'); near(+v[from.indexOf('transient')], 4e-6 / (Math.PI ** 2 * td), 1e-3); await shot('pz-eis-tau'); });
+  await step('CSV and record name the fit, the file and the Library commit', async () => { const c = readFileSync(await save('#result-csv', 'pz_eis.csv'), 'utf8'); assert.match(c, /2f13b9fcee8d1749a0cb19cf1e27ff0538343938/); assert.match(c, /gel_cell/); assert.match(c, /upper limit for any correlation/); const j = JSON.parse(readFileSync(await save('#result-json', 'pz_eis.json'), 'utf8')); assert.equal(j.status, 'current'); assert.ok(j.inputs.linked.fit.sha256 && j.inputs.linked.tau.digest); });
+  await step('save and reopen', async () => { await reopen(t, 'pz_eis.kpa.json'); f = `${process.env.E2E_OUT || fileURLToPath(new URL('../../e2e-output', import.meta.url))}/pz_eis.kpa.json`; });
+  await step('a new fit under EIS: out of date, and it has to be confirmed again', async () => { await tech('eis'); await p.click('#tab-fit'); await t.set('#fit-fmin', '1'); await tech('piezo', 'pz-eis'); assert.equal(await state(), 'out of date'); await refused(/out of date/); await tech('eis'); await refit(); await tech('piezo', 'pz-eis'); assert.equal(await state(), 'out of date'); await refused(/I confirm this fit/); await confirm('okFit'); await t.tick(); await run(); assert.equal(await state(), 'current'); });
+  await step('a fit changed in the project file is not used; a changed result is not opened', async () => {
+    const o = JSON.parse(readFileSync(f, 'utf8')); o.spectra[0].fitResult.params[0].value *= 2; p = await t.open(); await p.setInputFiles('#project-input', file('pz_eis_fit.kpa.json', JSON.stringify(o))); await p.waitForFunction(() => /Opened/.test(document.querySelector('#status').textContent)); await tech('piezo', 'pz-eis'); assert.equal(await state(), 'out of date'); await confirm('okFit'); await t.tick(); await refused(/not verified/); await shot('pz-eis-edited');
+    const b = JSON.parse(readFileSync(f, 'utf8')); b.results.find(r => r.workflow === 'pz-eis').values[0].value *= 2; p = await t.open(); await p.setInputFiles('#project-input', file('pz_eis_result.kpa.json', JSON.stringify(b))); await p.waitForFunction(() => /changed outside the app/.test(document.body.textContent)); });
+  await step('the spectrum removed: the result stays, out of date', async () => { p = await t.open(); await p.setInputFiles('#project-input', f); await p.waitForFunction(() => /Opened/.test(document.querySelector('#status').textContent)); await tech('eis'); await p.click('#remove'); await p.locator('dialog button', { hasText: /^Remove/ }).last().click(); await tech('piezo', 'pz-eis'); assert.equal(await state(), 'out of date'); await refused(/Choose: Fit of the spectrum/); });
 });
 
 await check('suite: piezoionic simulation', async t => {

@@ -10,7 +10,7 @@ Local app for electrochemistry in seven techniques next to impedance, all in one
 | **Electrocatalysis** | LSV with RHE and ohmic correction, Tafel, C_dl/ECSA, stability, Faradaic efficiency |
 | **Electrolyzer** | Losses, efficiency, kWh/kg, durability |
 | **Flow battery** | Cycling, polarization (ASR, peak power), OCV/Nernst, pseudo-OCV, crossover |
-| **Piezoionic** | Rise and decay times, sensitivity, lock-in, load-log alignment, Butler–Volmer, D and k⁰ |
+| **Piezoionic** | Rise and decay times, sensitivity, lock-in, load-log alignment, Butler–Volmer, D and k⁰; time scales and transport from a circuit fit that you confirm |
 | **Piezoionic simulation** | Voltage of a gel under load (1D, 2D, 3D); E, permeability and up to five parameters from measurements |
 
 Status: **candidate**, not a release: tested with calculated data only. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.

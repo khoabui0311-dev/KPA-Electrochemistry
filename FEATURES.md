@@ -49,7 +49,16 @@
 | `cvRateSeries` | D and k⁰ from CVs at several scan rates | integrated |
 | `PzGlobal`, `stepProgram` | whole-recording fit; example data | integrated through the rows above |
 | `readRecording` | the app's own importer does this | not used, to avoid a second parser |
-| `Piezo.eisTimes`, `apparent`, `interfaceOf`, `ionPair` (time scales and transport from an impedance fit) | none | **blocked**: the Library exports them but states that they are not wrapped or tested there |
+| `Piezo.eisTimes`, `apparent`, `interfaceOf`, `ionPair` (time scales and transport from an impedance fit) | not called here: see KPA-PIEZO-EIS-01 | integrated through KPA-PIEZO-EIS-01 |
+
+## KPA-PIEZO-EIS-01 (`app/lib/kpa_piezo_eis.mjs`, own Library commit under `pins` in `library.lock.json`): technique Piezoionic
+| Library function | In the app | State |
+|---|---|---|
+| `impedanceTransport` | Impedance: time scales, transport. σ, double layer, τ of interface, cell and voltmeter; r_ct, j₀, k⁰, D from a Warburg element. The user chooses and confirms the fit and says what its elements are | integrated, exploratory; checked with calculated data only |
+| `transientDiffusivity` | D from τ_d or τ_r of a confirmed result, or typed | exploratory: the mechanism is an assumption |
+| `ionDiffusivities` | D₊, D₋ and transport numbers of one 1:1 salt; which value is the cation is not known | exploratory: also needs the statement that the decay is diffusion of the salt |
+| `LIMITS` | table "Not offered by this method" | **blocked**: the reasons are in the table and in `docs/PIEZO-EIS-01.md` of the Library |
+| `circuitRoles`, `cpeC`, `eisTimes`, `apparent`, `interfaceOf`, `ionPair` | used by the functions above | integrated through them |
 
 ## KPA-PZSIM-01 (`app/lib/kpa_pzsim.mjs`): technique Piezoionic simulation
 Every curve and record of a simulation is marked "simulated, not measured".

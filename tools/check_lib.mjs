@@ -14,7 +14,7 @@ for (const f of lock.files) {
   if (process.argv.includes('--write')) { lock.blobs[f] = id; continue; }
   let same = id === lock.blobs[f];
   if (!process.argv.includes('--offline')) {
-    const r = await fetch(`https://raw.githubusercontent.com/${lock.repository}/${lock.commit}/${f}`);
+    const r = await fetch(`https://raw.githubusercontent.com/${lock.repository}/${lock.pins?.[f] || lock.commit}/${f}`);
     if (!r.ok) throw new Error(`${f}: HTTP ${r.status}`);
     same &&= Buffer.from(await r.arrayBuffer()).equals(copy);
   }
