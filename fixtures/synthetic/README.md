@@ -9,4 +9,6 @@ Made-up data for automated tests. No real lab measurements go in this repository
   `saved_by_rc3` (written by the code of commit 3fda695) holds the same mistake with the electrode as a Randles block: 500 Ω instead of 41 Ω at 50 °C, no warning.
   `runaway_cpe_rc3` (same commit) holds one correct fit whose electrode CPE ran away: its Q is stored as `null`.
 
+  `saved_by_rc4` (commit 2685111) holds results of the technique review on purpose: ESR 1.4 Ω and one capacity for a 2 Ω cell with unknown switch times, and electrolyzer voltages at −20 °C.
+
 Files in `import/` are stored byte-for-byte (see `.gitattributes`); do not re-save them in an editor.

@@ -53,9 +53,9 @@ await check('suite: charge–discharge', async t => {
   await step('save and reopen', () => reopen(t, 'gcd.kpa.json'));
 });
 await check('suite: flow battery', async t => {
-  const { step, tech, bring, form, run, value, cells, shot } = t; const p = t.p, chem = { n: '1', conc: '0.5', volCls: '10' };
+  const { step, tech, bring, form, run, value, cells, text, shot } = t; const p = t.p, chem = { n: '1', conc: '0.5', volCls: '10' };
   await step('import', async () => { await tech('rfb'); await bring(files(demoRfb), facts(t, demoRfb)); });
-  await step('cycling with the stated current', async () => { await p.click('#tab-rfb-cycling'); await form({ area: '5', ...chem }); await run(); near(await value('Current density'), 100, 1e-6); near(await value('Theoretical capacity'), 134.007, 1e-4); await shot('rfb-cycling'); });
+  await step('cycling: switches recorded on both sides, so every number is given', async () => { await p.click('#tab-rfb-cycling'); await form({ area: '5', ...chem }); await run(); near(await value('Current density'), 100, 1e-6); near(await value('Theoretical capacity'), 134.007, 1e-4); near(await value('Mean energy efficiency'), 73, 0.03); assert.doesNotMatch(await text('#suite-result'), /not known/); await shot('rfb-cycling'); });
   await step('polarization', async () => { await p.click('#tab-rfb-pol'); await run(); assert.equal((await cells('Polarization', 'ASR, discharge')).length, 3); await shot('rfb-pol'); });
   await step('Nernst, pseudo-OCV, self-discharge', async () => { await p.click('#tab-rfb-ocv'); await run(); near(await value('Apparent n, both sides'), 1, 1e-3); await p.click('#tab-rfb-pseudo'); await form(chem); await run(); await p.click('#tab-rfb-self'); await form({ ...chem, area: '5', soc0: '95' }); await run(); near(+(await cells('Self-discharge', 'Crossover current'))[0], 2, 1e-2); });
   await step('save and reopen', () => reopen(t, 'rfb.kpa.json'));
@@ -97,6 +97,19 @@ await check('suite: piezoionic simulation', async t => {
   await step('save and reopen', () => reopen(t, 'sim.kpa.json'));
 });
 
+await check('suite: unknown is said', async t => {
+  const { step, tech, bring, form, run, cells, text, shot } = t; const p = t.p, state = () => text('#result-state');
+  await step('results of rc.4 open unchanged and out of date', async () => { await p.setInputFiles('#project-input', fileURLToPath(new URL('../../fixtures/synthetic/project/saved_by_rc4.kpa.json', import.meta.url))); await p.waitForFunction(() => /Opened/.test(document.querySelector('#status').textContent)); await tech('gcd'); await p.click('#tab-gcd-rate'); await t.tick(); assert.equal(await state(), 'out of date'); near(+(await cells('Results at each current', 'ESR'))[0], 1.4, 1e-6); });
+  await step('calculated again: limits instead of one charge and one ESR', async () => { await run(); assert.equal(await state(), 'current'); assert.ok(!(+(await cells('Results at each current', 'Discharge capacity'))[0] > 0)); const T = 'Limits from the unknown switch times'; for (const [c, want] of [['ESR (Ω)', 2], ['Discharge capacity (mAh)', 0.96 / 3.6]]) { const lo = +(await cells(T, `${c}, lowest`))[0], hi = +(await cells(T, `${c}, highest`))[0]; assert.ok(lo < want && want < hi, `${c}: ${lo} to ${hi}`); } assert.match(await text('#suite-result'), /does not say when the current switched/); await shot('gcd-limits'); });
+  await step('flow battery: the same', async () => { await tech('rfb'); await p.click('#tab-rfb-cycling'); await t.tick(); assert.equal(await state(), 'out of date'); await run(); assert.match(await text('#result-values'), /between .* and/); await shot('rfb-limits'); });
+  await step('charge–discharge without a current column, rests not found in every cycle: nothing is given, and the CSV says why', async () => {
+    const L = ['time (s),V (V)']; for (let i = 0; ; i++) { const x = +(2.4 * i + (i % 2 ? 1.63 : 0)).toFixed(6); if (x > 448) break; let n = Math.floor(x / 112), u = x - n * 112; if (u < 1e-9 && x > 0) u = 112; const [s, q] = u <= 48 + 1e-9 ? [1, u] : u <= 56 + 1e-9 ? [0, 48] : u <= 104 + 1e-9 ? [-1, 104 - u] : [0, 0]; L.push(`${x},${(0.02 * q + 0.04 * s).toFixed(9)}`); }
+    await tech('gcd'); await bring([file('no_current.csv', L.join('\n') + '\n')], async () => { await p.fill('#ds-meta-current', '20'); await p.selectOption('#ds-meta-currentUnit', 'mA'); }); await only(t, /no_current/); await p.click('#tab-gcd-rate'); await form({ type: 'cap', setup: '2E', per: 'none', rest: true }); await run();
+    for (const c of ['Discharge capacity', 'Coulombic efficiency', 'Cell capacitance', 'ESR']) assert.ok(!(+(await cells('Results at each current', c))[0] > 0), c); for (const s of [await text('#suite-result'), readFileSync(await t.save('#result-csv', 'held.csv'), 'utf8')]) { assert.match(s, /not even limits are given/); assert.doesNotMatch(s, /R² 0|single capacitance|Consider "+battery/); } await shot('gcd-held');
+  });
+  await step('electrolyzer: refused below 0 °C, phase and reference stated at 80 °C', async () => { await tech('ely'); await p.click('#tab-ely-cell'); await t.tick(); assert.equal(await state(), 'out of date'); await p.click('#run'); await p.waitForFunction(() => /below 0 °C no phase/.test(document.body.textContent)); await form({ T: '80' }); await run(); assert.match(await text('#result-values'), /liquid water, gases at 1 bar/); assert.match(await text('#result-values'), /value at 25 °C, used at 80 °C/); await shot('ely-80'); });
+  await step('piezoionic: peak of the fitted curve', async () => { await tech('piezo'); await bring(files(demoPiezo).filter(f => /steps/.test(f)), facts(t, demoPiezo)); await p.click('#tab-pz-events'); await form({ model: 'rd', peak: 'curve' }); await run(); assert.match(await text('#suite-result'), /Peak and time to peak: of the fitted curve/); assert.ok(!(+(await cells('Events', 'Points averaged'))[0] > 0)); });
+});
 await check('suite: mixed project', async t => {
   const { step, tech, text, shot, save } = t; const p = t.p, seen = {}, tables = async () => (await t.p.locator('#suite-result table').allTextContents()).join('\n'), ready = () => p.waitForFunction(() => !document.querySelector('#stop') && /calculated\./.test(document.querySelector('#status').textContent));
   // technique: [calculation, kinds of its examples it uses, settings the user has to choose]
