@@ -126,6 +126,6 @@ test('review 2: a project of 1.1.0-rc.8+piezo-eis.1 opens unchanged, out of date
   p.forms['pz-eis'] = confirmed(p, { ...kept.inputs.params }); assert.match(prepareRun(p, wf).errors.join(' '), /does not match its points/);
 });
 test('review 3 and 4: the other reading and a corner outside of the window are said', async () => {
-  const p = newProject(), x = await spectrum(p), r = await run(p, 'pz-eis', confirmed(p, { ...base(x), ...full })); assert.ok(r.warnings.some(q => /is your statement/.test(q) && /permittivity/.test(q)));
+  const p = newProject(), x = await spectrum(p), r = await run(p, 'pz-eis', confirmed(p, { ...base(x), ...full })); assert.ok(r.warnings.some(q => /is your statement/.test(q) && /5\.00e-5 S cm/.test(q) && !/permittivity/.test(q)), 'no permittivity from a CPE'); assert.match(r.values.find(q => /Hsu/.test(q.name)).note, /^exploratory/);
   const y = await spectrum(p, f => [100, -1 / (w(f) * 1e-6)], 'R1-C1', {}, freqs(100, 0.01, 10), 'low.csv'), s = await run(p, 'pz-eis', confirmed(p, { ...geo, fit: y.id, model: 'blocking', Rb: 'R1', Q: 'C1', cell: 'symmetric' })); assert.equal(s.errors, undefined, s.errors?.join()); assert.ok(s.warnings.some(q => /corner.*above the highest/.test(q))); assert.match(s.values.find(q => /σ/.test(q.name)).note, /^exploratory/);
 });

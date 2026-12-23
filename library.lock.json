@@ -27,9 +27,9 @@
     "toolbox/kpa_echem_basic.mjs": "8aadea04b02cd880d318d45da619a51005f131ea",
     "toolbox/kpa_piezo.mjs": "236be4e9216a67350bb673d65a49872b7f470d0a",
     "toolbox/kpa_pzsim.mjs": "0c8985bfeadc2b81bfc2a2c90030abd0e9e3634f",
-    "toolbox/kpa_piezo_eis.mjs": "ae711f79cb3a431c05a5a2ffcb2b5ce982266229"
+    "toolbox/kpa_piezo_eis.mjs": "7a512e1cc92244698bcd1b4aacf699e3c7d090e4"
   },
   "pins": {
-    "toolbox/kpa_piezo_eis.mjs": "3dbe2f8bcd13510b4ea75a203cc7605d554b427e"
+    "toolbox/kpa_piezo_eis.mjs": "7fd9610b4a87e74d60072bab5bd8ae77c14e94a3"
   }
 }
