@@ -11,7 +11,7 @@ export const FIGURES = { nyquist: 'Nyquist', bode: 'Bode: |Z| and phase', mod: '
 export const isTemp = kind => Object.hasOwn(TEMP_FIGURES, kind);
 export const OHMS = { auto: null, 'Ω': 1, 'kΩ': 1e3, 'MΩ': 1e6, 'mΩ': 1e-3 };
 export const newOptions = () => ({ ...STYLE, font: 'Arial', dpi: 600, kind: 'nyquist', ohm: 'auto', perM: false, kelvin: false, fits: true, equal: true, xLabel: '', yLabel: '', y2Label: '', xMin: '', xMax: '', yMin: '', yMax: '' });
-const FONTS = { 'Arial': 'Arial, Helvetica, sans-serif', 'Times New Roman': "'Times New Roman', Times, serif", 'Calibri': 'Calibri, Carlito, sans-serif', 'Courier New': "'Courier New', Courier, monospace" };
+export const FONTS = { 'Arial': 'Arial, Helvetica, sans-serif', 'Times New Roman': "'Times New Roman', Times, serif", 'Calibri': 'Calibri, Carlito, sans-serif', 'Courier New': "'Courier New', Courier, monospace" };
 export const FONT_NAMES = Object.keys(FONTS);
 const hasUnit = l => /[([/][^)\]]*\S/.test(l);
 
@@ -96,6 +96,8 @@ export function checkOptions(o) {
   for (const [k, name, lo, hi] of [['widthMm', 'Width', 20, 400], ['heightMm', 'Height', 20, 400], ['dpi', 'Resolution', 50, 1200], ['fontPt', 'Font size', 4, 30], ['linePt', 'Line width', 0.1, 6], ['markerPt', 'Marker size', 0.3, 10]]) if (!(o[k] >= lo && o[k] <= hi)) errors.push(`${name} must be between ${lo} and ${hi}.`);
   return { errors, xLim, yLim };
 }
+/* what is written inside every exported picture */
+export const provenance = ({ notes, sources, title, now = new Date(), about = {}, remarks = [] }) => ({ creator: `KPA Electrochemistry ${APP_VERSION}`, scienceTools: `KPA Library ${LIBRARY_COMMIT}`, created: now.toISOString(), figure: title, ...about, ...(remarks.length ? { remarksInFigure: remarks } : {}), qualification: 'Results are estimates of the named methods; this software version is not qualified against real instrument data.', sources, notes });
 export function finishFigure(panels, o, { notes, sources, title, now = new Date(), about = {}, remarks = [] }) {
   const { xLim, yLim } = checkOptions(o);
   panels.forEach((p, i) => { p.x.lim = xLim; if (i === 0) p.y.lim = yLim; });
@@ -103,7 +105,7 @@ export function finishFigure(panels, o, { notes, sources, title, now = new Date(
   for (const [axis, label] of own) if (String(label || '').trim()) { axis.label = label.trim(); if (!hasUnit(label)) notes.push(`The axis label "${label.trim()}" names no unit.`); }
   if (panels[1] && o.xLabel.trim()) panels[0].x.label = o.xLabel.trim();
   if (panels[0].equal && [...xLim, ...yLim].some(v => v !== null)) notes.push('With your own axis limits the Nyquist axes no longer have equal scales.');
-  const metadata = { creator: `KPA Electrochemistry ${APP_VERSION}`, scienceTools: `KPA Library ${LIBRARY_COMMIT}`, created: now.toISOString(), figure: title, ...about, ...(remarks.length ? { remarksInFigure: remarks } : {}), qualification: 'Results are estimates of the named methods; this software version is not qualified against real instrument data.', sources, notes };
+  const metadata = provenance({ notes, sources, title, now, about, remarks });
   let r;
   const style = { ...o, font: FONTS[o.font] || FONTS.Arial };
   try { r = figure({ id: 'kpa', panels, remarks }, style); } catch (e) { return { errors: [e.message] }; }

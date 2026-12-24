@@ -106,6 +106,20 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | S8 | Time scales and transport from a circuit fit in Piezoionic (PIEZO-EIS-01) | M | F3, S5 | Hand-calculated values recovered; nothing used without confirmation or from a fit that misses its points | **built**; needs an independent review and a real cell |
 | S7 | Mixed projects, feature matrix, Windows package | M | S1–S6 | CI green on Linux and Windows | **built**; real recordings and an independent review still open |
 
+### Q — Simulation studies (candidate for 1.2; needs Library PZSIM-02)
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| Q1 | Field maps in 1D, 2D, 3D from the solver's cells | L | S6 | Every drawn cell equals the raw array | **built** |
+| Q2 | Parts of the voltage; measurement against model | L | S6 | Parts add up; residuals recomputed; no hidden choice | **built** |
+| Q3 | Mesh and time-step study, balances | M | S6 | No verdict from one refinement | **built** |
+| Q4 | Resolved double layers in 3D | L | Q3 | Physics and boundary conditions established | **blocked**, reasons in FEATURES.md |
+| Q5 | Absolute 2D/3D voltages | L | Q3 | Independent convergence and real recordings | open |
+| Q6 | Findings F1 to F4 of the independent review of #35 | M | Q1–Q3 | Unresolved voltages marked everywhere; one-way coupling said; gaps chosen by the user | **built** |
+| Q8 | The same mark for a potential that follows the pressure (`s_p`) at an open electrode | S | Q6 | Confirmed against the reference; closed electrodes stay unmarked | **built** |
+| Q7 | Correct the solver at an open electrode that follows the pressure (`k_C`, `s_p`); decide on the electric push on the liquid | L | Q6 | Owner of the model decides | open |
+
+Q1 to Q3, Q6 and Q8 need an independent review.
+
 ### R — Findings of the independent EIS review (comments on #24)
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|

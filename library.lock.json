@@ -13,7 +13,8 @@
     "toolbox/kpa_echem_basic.mjs",
     "toolbox/kpa_piezo.mjs",
     "toolbox/kpa_pzsim.mjs",
-    "toolbox/kpa_piezo_eis.mjs"
+    "toolbox/kpa_piezo_eis.mjs",
+    "toolbox/kpa_pzsim_analysis.mjs"
   ],
   "note": "Copies are unchanged. Fix problems in the Library, then run tools/update_lib.sh. Thuan PHAM code used with his permission (owner, 2026-12-19). \"pins\": files taken from another Library commit than \"commit\".",
   "blobs": {
@@ -27,9 +28,11 @@
     "toolbox/kpa_echem_basic.mjs": "8aadea04b02cd880d318d45da619a51005f131ea",
     "toolbox/kpa_piezo.mjs": "236be4e9216a67350bb673d65a49872b7f470d0a",
     "toolbox/kpa_pzsim.mjs": "0c8985bfeadc2b81bfc2a2c90030abd0e9e3634f",
-    "toolbox/kpa_piezo_eis.mjs": "7a512e1cc92244698bcd1b4aacf699e3c7d090e4"
+    "toolbox/kpa_piezo_eis.mjs": "7a512e1cc92244698bcd1b4aacf699e3c7d090e4",
+    "toolbox/kpa_pzsim_analysis.mjs": "033c25aee13c9ffafc8574414a1815b07f4e943f"
   },
   "pins": {
-    "toolbox/kpa_piezo_eis.mjs": "7fd9610b4a87e74d60072bab5bd8ae77c14e94a3"
+    "toolbox/kpa_piezo_eis.mjs": "7fd9610b4a87e74d60072bab5bd8ae77c14e94a3",
+    "toolbox/kpa_pzsim_analysis.mjs": "6b7188a4bdc7107299156e25a2b9d6ea0acf854d"
   }
 }

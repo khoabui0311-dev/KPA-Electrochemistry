@@ -70,9 +70,25 @@ Every curve and record of a simulation is marked "simulated, not measured".
 | `simulate`, `PzSim`, `PzFit` | Simulate the voltage: layer (1D), disc (2D), strip (3D); thin or resolved double layers; press and release, measured load, given pressure difference; progress and Stop; optional second run with a finer mesh | integrated |
 | `scalesOf` | Characteristic times and lengths | integrated |
 | `MAT` (bulk values of three gels without the electrodes) | the same numbers are in the five examples | not offered separately |
-| `sim.fields` | Profiles of concentration, potential and pressure along a line | integrated; maps of a whole section are **not integrated** (their drawing is not in the Library) |
+| `sim.fields` | Profiles of concentration, potential and pressure along a line | integrated; maps of a whole section: KPA-PZSIM-02 below |
 | `unitResponse`, `mechanicsFit` | E and permeability from displacement | integrated |
 | `voltageFit`, `fittable`, `FIT_PARAMS` | Fit of one to five chosen parameters; correlated, weak and ineffective ones are named | integrated |
 | `applyMechanics` | none | not used: fitted values are never put into another calculation by themselves; the user types them |
-| resolved double layers in 3D | none | **blocked**: the Library computes the strip with thin double layers only |
-| voltage split by mechanism, scoring of simulation against measurement (in Thuan's original page) | a measurement can be drawn over the simulation, without a score | **blocked**: not in the Library |
+| resolved double layers in 3D | none; the form says why | **blocked**, see KPA-PZSIM-02 below |
+| voltage split by mechanism, scoring of simulation against measurement (in Thuan's original page) | Parts of the voltage; Measurement against model | integrated through KPA-PZSIM-02 below |
+
+## KPA-PZSIM-02 (`app/lib/kpa_pzsim_analysis.mjs`): studies of a simulation
+New and **not independently reviewed**. It only reads the engine's results; the engine is unchanged. Evidence: [qualification in the Library](https://github.com/khoabui0311-dev/Library/blob/6b7188a4bdc7107299156e25a2b9d6ea0acf854d/research/pzsim-qualification/README.md). This one file has its own Library commit (`pins` in `library.lock.json`), so results of the other techniques stay valid.
+
+| Library function | In the app | State |
+|---|---|---|
+| `FIELDS`, `VIEWS`, `fieldsOf`, `fieldProblem`, `fieldValues`, `stepAt`, `section`, `kymograph`, `runRange` | Field maps in 1D, 2D and 3D: one rectangle per cell of the solver, no smoothing; value under the pointer, CSV, SVG, PNG | integrated; exploratory |
+| `MECHANISMS`, `mechanismsOf`, `without`, `splitResult` | Parts of the voltage: the same cell without the ticked mechanisms, always with the remainder | integrated; a difference is not a share |
+| `TERMS`, `electrodePath`, `pathTerms`, `meanTerms` | Parts of the voltage: terms along a path that the user chooses | integrated with thin double layers; with resolved ones **blocked**: the electrode terms are not defined there |
+| `WEIGHTS`, `GAPS`, `ALIGN`, `score`, `interpolate`, `compareOriginal` | Measurement against model: the user chooses window, weights, zero, factor and, for weights by time, what a stretch without points counts; none has a default. The weights are shown | integrated |
+| `unresolvedVoltage` | Every calculation with a voltage: warning, mark on the result, in CSV, record and figure, no scores, no reading of a mesh study and no fit, where liquid leaves through an electrode whose capacitance, or potential behind a leak, follows the pressure | integrated; the solver itself is unchanged, so this voltage stays **not resolved** |
+| `feedback` | Size of the push of the electric field on the liquid, which the model leaves out | integrated; no limit and no correction |
+| `conservation`, `drainageLayer` | Balances and warnings with each study | integrated |
+| `CONVERGENCE`, `refinement`, `cost`, `mechanicsSteps`, `mechanicsResponse` | Mesh and time steps: at least three levels; "steady" needs four; never "converged" | integrated |
+| `resolvedLayers3D` | none | **blocked**: a true Debye length (0.16 nm in the example) is smaller than the ion and needs about 1.3 TB; widened layers change the voltage; some boundary conditions are not established |
+| absolute voltages of 2D and 3D cells | shown, marked exploratory | **not qualified**: no settled independent 3D reference, no real data |
