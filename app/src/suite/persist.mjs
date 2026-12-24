@@ -1,6 +1,6 @@
 // The technique part of a project file. Datasets are stored as file + mapping, never as numbers; results exactly as they
 // were calculated, with a checksum, so a value changed outside the app is not shown as a calculated one.
-import { digestOf, checkDraft } from './workflow.mjs';
+import { digestOf } from './workflow.mjs';
 import { KINDS } from './columns.mjs';
 import { readStored } from './datasets.mjs';
 import { workflow } from './registry.mjs';
@@ -28,6 +28,8 @@ export async function openSuite(d, files, notes, check) {
   }
   if (results.some(r => r.inputs.library !== LIBRARY_COMMIT)) notes.push('Some technique results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
   const forms = obj(d.forms) ? d.forms : {};
-  for (const r of results) { const why = await checkDraft({ files, datasets, forms, results }, workflow(r.workflow), r); if (why) notes.push(why); }
+  // results that do not say that their rows were read by the label are out of date by their signature; nothing is calculated here
+  const doubt = results.filter(r => r.inputs.datasets.some(s => !s.byLabel && datasets.find(x => x.id === s.id)?.byLabel)).map(r => `"${r.title}"${r.kept ? ` (${r.label || 'kept'})` : ''}`);
+  if (doubt.length) notes.push(`These results may come from other rows of the sheet than their datasets hold now: ${doubt.join(', ')}. They are shown as saved and marked out of date. Calculate them again.`);
   return { datasets, forms, results };
 }

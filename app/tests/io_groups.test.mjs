@@ -11,8 +11,8 @@ import { collect } from '../src/io/export_data.mjs';
 import { csvText } from '../src/io/cells.mjs';
 import { suggestLayout, suggestMapping, readColumns, groupsIn } from '../src/suite/columns.mjs';
 import { addDatasets, dataOf } from '../src/suite/datasets.mjs';
-import { prepareRun, execute, storeResult, isStale, formKey } from '../src/suite/workflow.mjs';
-import { workflow } from '../src/suite/registry.mjs';
+import { prepareRun, execute, storeResult, isStale, formKey, digestOf } from '../src/suite/workflow.mjs';
+import { workflow, workflows } from '../src/suite/registry.mjs';
 import { saveProject, openProject } from '../src/project_file.mjs';
 import { rawBook, rowsXml, enc } from './io_util.mjs';
 
@@ -60,24 +60,37 @@ test('an electrolyzer curve beside one labelled "-" gives the same result from w
   for (const p of [csv.p, (await both([['Cell voltage (V)', 'Current density (A/cm2)', 'Sample'], ...cell([['A', 0], ['B', 0.08]])], 'iv', 'ely', 2))[0].p]) assert.ok(!saveProject(p).includes('byLabel'));
 });
 
-test('projects of the two drafts: each curve has its own rows; results made from others are out of date, right ones stay current', async () => {
+test('projects of the two drafts: each curve has its own rows; their results may come from others and are out of date', async () => {
   const open = async v => { const text = readFileSync(new URL(`../../fixtures/synthetic/project/draft_${v}.kpa.json`, import.meta.url), 'utf8'), saved = JSON.parse(text); return { ...await openProject(text), saved }; };
   const state = p => Object.fromEntries(p.results.map(r => [r.label ?? r.workflow, current(p, r)])), rows = p => p.datasets.map(d => `${d.mapping.sheet} ${d.mapping.group.value}: ${dataOf(p, d).n.ok}`);
   const same = ['Cell A: 12', 'Cell B: 12', 'Cell -: 12', 'CV 10: 40', 'CV 20: 40', 'CV -: 40'];
   // 40d8e45 separated "-" correctly, but the number 10 and the text 10 were two curves
   const a = await open('40d8e45'); near(voltage(a.saved.results.at(-1)), 1.70995); assert.deepEqual(rows(a.project), [...same, 'Mixed 10: 24', 'Mixed 10: 24', 'Mixed 20: 12']);
-  assert.deepEqual(state(a.project), { dash: true, ten: false, twenty: true, 'cv-cycles': true, 'ely-cell': true });
-  assert.equal(a.notes.filter(n => /comes from other rows of the sheet/.test(n)).length, 1); assert.match(a.notes.join(' '), /\(ten\) comes from other rows/); assert.match(a.notes.join(' '), /same label holds the same rows: remove one/);
+  assert.deepEqual(state(a.project), { dash: true, ten: false, twenty: true, 'cv-cycles': false, 'ely-cell': false });
+  const doubt = o => o.notes.filter(n => /may come from other rows of the sheet/.test(n)); assert.equal(doubt(a).length, 1); assert.match(doubt(a)[0], /now: "Full cell[^"]*" \(ten\), "Cycles, peaks and area", "Full cell[^"]*"\. /); assert.match(a.notes.join(' '), /If another dataset has this label, both hold the same rows/);
   // 91a09b7 added the rows labelled "-" to the others
   const b = await open('91a09b7'); near(voltage(b.saved.results.at(-1)), 1.8082); assert.deepEqual(rows(b.project), [...same, 'Mixed 10: 24', 'Mixed 20: 12']);
-  assert.deepEqual(state(b.project), { dash: true, ten: true, twenty: true, 'cv-cycles': false, 'ely-cell': false }); assert.equal(b.notes.filter(n => /comes from other rows of the sheet/.test(n)).length, 2); assert.equal(b.notes.filter(n => /uses the \d+ rows with/.test(n)).length, 5); assert.equal(b.notes.filter(n => /export their data again/.test(n)).length, 1);
-  assert.match(JSON.stringify(collect(b.project).sheets.find(s => /^Full cell/.test(s.name) && s.rows.some(r => r[1] === 'OUT OF DATE'))?.rows ?? ''), /1\.8082/, 'the export says so too');
+  assert.deepEqual(state(b.project), { dash: true, ten: false, twenty: true, 'cv-cycles': false, 'ely-cell': false }); assert.equal(doubt(b).length, 1); assert.ok(!/dash\)|twenty/.test(doubt(b)[0]), 'results of other datasets are not named'); assert.equal(b.notes.filter(n => /uses the \d+ rows with/.test(n)).length, 5); assert.equal(b.notes.filter(n => /export their data again/.test(n)).length, 1);
+  assert.deepEqual(collect(b.project).sheets.filter(s => s.rows[1][0] === 'Status').map(s => s.rows[1][1] === 'OUT OF DATE'), [false, true, false, true, true], 'the export says so too');
   for (const { project, saved } of [a, b]) {
     assert.deepEqual(project.results, saved.results, 'results are kept as saved');
-    const again = await openProject(saveProject(project)); assert.deepEqual(state(again.project), state(project)); assert.equal(again.notes.filter(n => /uses the|export their data/.test(n)).length, 0, 'said once');
+    const again = await openProject(saveProject(project)); assert.deepEqual(state(again.project), state(project)); assert.equal(saveProject(again.project, {}, new Date(0)), saveProject(project, {}, new Date(0))); assert.equal(again.notes.filter(n => /uses the|export their data/.test(n)).length, 0, 'said once');
     const A = project.datasets[0], r = await calc(project, 'ely-cell', FORM, [A]); near(voltage(r), 1.70995); assert.ok(current(project, r));
     const o = (await openProject(saveProject(project))).project; assert.ok(current(o, o.results.find(q => q.id === r.id)));
   }
+});
+
+test('opening a project calculates nothing', async () => {
+  const runs = [], own = workflows.map(w => w.run); workflows.forEach(w => { w.run = () => { runs.push(w.id); }; });
+  try { for (const v of ['draft_40d8e45', 'draft_91a09b7', 'saved_by_rc4']) { let o = await openProject(readFileSync(new URL(`../../fixtures/synthetic/project/${v}.kpa.json`, import.meta.url), 'utf8')); assert.ok(o.project.results.length); o = await openProject(saveProject(o.project)); } } finally { workflows.forEach((w, i) => { w.run = own[i]; }); }
+  assert.deepEqual(runs, []);
+});
+
+test('a curve that 40d8e45 named 0.30000000000000004 is named 0.3 now; the notes name the dataset and its result', async () => {
+  const [book] = await both([['Cell voltage (V)', 'Current density (A/cm2)', 'Sample'], ...cell([[0.30000000000000004, 0], [1, 0.08]])], 'iv', 'ely', 2); await calc(book.p, 'ely-cell', FORM, [book.sets[0]]); const old = structuredClone(book.p);
+  // as that draft saved it
+  const x = old.datasets[0], r = old.results[0]; for (const o of [x, r.inputs.datasets[0]]) { o.mapping.group.value = '0.30000000000000004'; delete o.byLabel; } r.digest = await digestOf(r);
+  const o = await openProject(saveProject(old)), notes = o.notes.join(' '); assert.equal(o.project.datasets[0].mapping.group.value, '0.3'); assert.equal(dataOf(o.project, o.project.datasets[0]).n.ok, 12); assert.ok(!current(o.project, o.project.results[0])); assert.match(notes, /uses the 12 rows with Sample = 0\.3, however the value is written/); assert.match(notes, /may come from other rows[^:]*: "Full cell/);
 });
 
 test('long numbers and lists of numbers followed by a word do not hold up the export or the import', () => {

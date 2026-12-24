@@ -97,29 +97,11 @@ export const sameInputs = (p, wf, inputs) => JSON.stringify(inputsOf(p, wf, sele
 
 /* everything but the user's own label */
 export const digestOf = ({ digest, kept, label, ...r }) => sha256(new TextEncoder().encode(JSON.stringify(r)));
-/* Results of a draft of the Excel import whose datasets need the label alone (byLabel, datasets.mjs) but do not say that they
-   were read so. They are out of date unless the calculation, repeated with the rows of today, gives the same: then they are in `checked` */
-const checked = new WeakSet();
-const byLabel = (p, r) => ({ ...r.inputs, datasets: r.inputs.datasets.map(s => (!s.byLabel && p.datasets.find(d => d.id === s.id)?.byLabel ? { ...s, byLabel: true } : s)) });
-const alike = (a, b) => (typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b)) : a && b && typeof a === 'object' && typeof b === 'object' ? Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Object.hasOwn(b, k) && alike(a[k], b[k])) : a === b);
-/* -> null: nothing to say; or why the result is out of date */
-export async function checkDraft(p, wf, r) {
-  if (!wf || !r.inputs.datasets.some(s => !s.byLabel && p.datasets.find(d => d.id === s.id)?.byLabel)) return null;
-  checked.add(r); const other = isStale(p, wf, r); let same = null;                                // out of date for another reason?
-  if (wf.tech !== 'sim') try {                                                                     // a simulation takes too long, and tells its own time
-    const now = { ...p, forms: { [formKey(wf)]: r.inputs.params }, datasets: p.datasets.map(d => ({ ...d, name: r.names[d.id] ?? d.name, techs: { [wf.tech]: r.inputs.use.includes(d.id) } })) }, q = prepareRun(now, wf);
-    if (!q.errors) { const got = await execute(wf, structuredClone(q.job)); same = Object.keys(got).every(k => alike(JSON.parse(JSON.stringify(got[k])), r[k])); }
-  } catch { /* the rows of today give no result: the saved one came from others */ same = false; }
-  if (same) return null;
-  checked.delete(r);
-  return other ? null : `The result "${r.title}"${r.kept ? ` (${r.label || 'kept'})` : ''} ${same === null ? 'may come' : 'comes'} from other rows of the sheet than its datasets hold: a draft of the Excel import made it. It is shown as saved and marked out of date. Calculate it again.`;
-}
 /* the current result of a workflow follows the form; a kept one is a record of its own settings and only follows its data */
 export function isStale(p, wf, r) {
   if (!wf || r.inputs.library !== LIBRARY_COMMIT || r.inputs.version !== (wf.version || 1)) return true;
-  const inputs = checked.has(r) ? byLabel(p, r) : r.inputs;
-  if (!r.kept) return !sameInputs(p, wf, inputs);
-  return inputs.datasets.some(s => { const d = p.datasets.find(x => x.id === s.id); return !d || JSON.stringify(JSON.parse(JSON.stringify(signature(p, d, wf.meta || [])))) !== JSON.stringify(s); });
+  if (!r.kept) return !sameInputs(p, wf, r.inputs);
+  return r.inputs.datasets.some(s => { const d = p.datasets.find(x => x.id === s.id); return !d || JSON.stringify(JSON.parse(JSON.stringify(signature(p, d, wf.meta || [])))) !== JSON.stringify(s); });
 }
 export async function storeResult(p, wf, { inputs, names }, result, now = new Date()) {
   const r = { id: id(p, 'R'), workflow: wf.id, tech: wf.tech, title: wf.title, tool: wf.tool, simulated: !!wf.simulated, app: APP_VERSION, kept: false, computedAt: now.toISOString(), inputs, names, ...result };

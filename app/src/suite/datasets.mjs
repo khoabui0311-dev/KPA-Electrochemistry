@@ -22,7 +22,7 @@ export function dataOf(p, d) {
    the cell. They open with a note, and the changed mapping puts the results made from them out of date.
    The drafts could also read other rows for a curve: 40d8e45 only the cells written alike, 91a09b7 the rows labelled "-" with
    every curve. byLabel says that the rows of this dataset were read by the label alone; it is set only where that makes a
-   difference and is part of the signature, so results without it are checked (persist.mjs) */
+   difference and is part of the signature, so results without it are out of date */
 export function readStored(file, d, notes) {
   const m = d.mapping, text = textOf(file, m.sheet), saved = m.group?.value;
   if (m.sheet !== undefined && m.group?.value !== undefined && !groupsIn(text, m).includes(m.group.value)) m.group = { ...m.group, value: curveOf(m.group.value, m) };
@@ -32,7 +32,7 @@ export function readStored(file, d, notes) {
   if (r.otherRows && !d.byLabel) {
     const count = `${r.n.ok + r.n.bad} row${r.n.ok + r.n.bad > 1 ? 's' : ''}`;
     d.byLabel = true;
-    notes.push(`${d.name}: uses the ${count} with ${r.table.header[m.group.col]} = ${m.group.value}${saved === m.group.value ? '' : ', however the value is written. A dataset with the same label holds the same rows: remove one'}.`);
+    notes.push(`${d.name}: uses the ${count} with ${r.table.header[m.group.col]} = ${m.group.value}${saved === m.group.value ? '' : ', however the value is written. If another dataset has this label, both hold the same rows'}.`);
   }
   return r;
 }

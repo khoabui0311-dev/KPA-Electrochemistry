@@ -115,7 +115,7 @@ await check('io: a curve labelled "-"', async t => {
     await p.click('#export-data'); await p.selectOption('#xd-scope', 'project'); await p.selectOption('#xd-format', 'csv'); const z = readFileSync(await t.save('#xd-ok', 'note.zip')).toString('utf8'); assert.ok(z.includes(note)); assert.equal((z.match(/only rows with Sample \[column (C|3)\] = A/g) || []).length, 2);
   });
   await t.step('a project of the draft that mixed the rows: note, own rows, result out of date until calculated again', async () => {
-    const q = await t.open(); await q.setInputFiles('#project-input', path.join(root, 'fixtures/synthetic/project/draft_91a09b7.kpa.json')); await status(q, /Sample A\): uses the 12 rows with Sample = A[\s\S]*comes from other rows of the sheet/);
+    const q = await t.open(); await q.setInputFiles('#project-input', path.join(root, 'fixtures/synthetic/project/draft_91a09b7.kpa.json')); await status(q, /Sample A\): uses the 12 rows with Sample = A[\s\S]*may come from other rows of the sheet/);
     await t.tech('ely', 'ely-cell'); assert.match(await t.text('#result-state'), /out of date/i); await t.shot('io-9-draft'); await t.run(); near(+(await t.cells('At the chosen currents', 'U (V)'))[0], 1.70995, 1e-3);
   });
 });

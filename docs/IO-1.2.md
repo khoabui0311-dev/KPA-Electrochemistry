@@ -89,5 +89,10 @@ A project saved by the first draft (`40d8e45`) opens. Where values of formulas w
 The drafts could also read wrong rows for one of several curves of a sheet: `91a09b7` added the rows labelled `-` to every other curve, and `40d8e45` made two curves of the number 10 and the text `10`. Where a sheet has such cells, a project opens like this:
 
 - Each dataset holds only the rows with its label. A note says so once, and the dataset is stored with `byLabel`.
-- Each technique result made from these datasets by a draft is calculated once more while opening, only to compare. If it is the same, it stays current. If not, it is shown as saved, out of date, and a note names it. Simulations are not repeated: they are always marked out of date.
+- Technique results made from these datasets by a draft are shown as saved and marked out of date, because the project does not say which rows they used. Some may be right. Nothing is calculated while opening; a note names them until they are calculated again.
 - CSV files, workbooks without such cells, and version 3 projects are read and stored as before.
+
+Known limits:
+
+- Rows labelled `-` that were left out by hand in a project of `91a09b7` stay in the list of left-out lines. A result for another curve then says "rows left out by you" although none of its own rows is; *Provenance* counts them correctly as 0.
+- The label `NaN` is a curve in a CSV file, but "no usable value" in a workbook.
