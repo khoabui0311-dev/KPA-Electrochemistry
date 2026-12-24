@@ -18,7 +18,7 @@
     "e2e-acceptance": { "run": "node app/e2e/acceptance.mjs", "exists": "app/e2e/acceptance.mjs", "lane": "e2e", "steps": "all (\\d+) steps passed" },
     "e2e-v1": { "run": "node app/e2e/v1.mjs", "exists": "app/e2e/v1.mjs", "lane": "e2e", "steps": "all (\\d+) steps passed" },
     "e2e-suite": { "run": "node app/e2e/suite.mjs", "exists": "app/e2e/suite.mjs", "lane": "e2e", "steps": "all (\\d+) steps passed" },
-    "package": { "run": "{python} tools/build_windows.py --out .git/kpa-verify/dist", "exists": "tools/build_windows.py", "about": "builds the portable zip; does not start it" },
+    "package": { "run": "{python} tools/build_windows.py --out {out}", "exists": "tools/build_windows.py", "about": "builds the portable zip; does not start it" },
     "windows": { "external": "Windows tests and the packaged app run only in CI (app.yml)", "ci": "windows-latest" }
   },
   "focus": {
