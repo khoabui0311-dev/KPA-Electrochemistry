@@ -1,7 +1,7 @@
 // same journey on either tree: TREE=<dir> OUT
 import { writeFileSync, readFileSync } from 'node:fs';
 const T=process.env.TREE, D=await import(`${T}/app/e2e/driver.mjs`), Y=await import(`${T}/app/tests/synthetic.mjs`);
-const {check,file}=D, {freqs,blocking,csv}=Y, isHead=/head$/.test(T);
+const {check,file}=D, {freqs,blocking,csv}=Y, isHead=!/base$/.test(T);
 const part=process.env.PART;
 await check('journey '+part, async t=>{ const p=t.p, res={};
   const dl=async(sel,name)=>{const f=await t.save(sel,name);return f};

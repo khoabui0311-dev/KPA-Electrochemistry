@@ -1,10 +1,10 @@
 import {readFileSync as r} from 'node:fs'; import {execFileSync} from 'node:child_process';
-const T=process.env.TREE,tag=T.split('/').pop(),D=await import(`${T}/app/e2e/driver.mjs`),Y=await import(`${T}/app/tests/synthetic.mjs`); const {file,check}=D,{freqs,blocking,csv}=Y,head=tag==='head';
+const T=process.env.TREE,tag=T.split('/').pop(),D=await import(`${T}/app/e2e/driver.mjs`),Y=await import(`${T}/app/tests/synthetic.mjs`); const {file,check}=D,{freqs,blocking,csv}=Y,head=tag!=='base';
 await check('confirm '+tag,async t=>{const p=t.p; await p.setViewportSize({width:1366,height:768});
  await t.load(['shown','hidden_a','hidden_b'].map((n,i)=>file(`${n}.csv`,csv(freqs(1e5,1,6),blocking(10*(i+1),2e-3)))));
  if(head) await t.targets('#calculate-all'); else await p.click('#calculate-all'); await t.tick();
  for(const i of [1,2]){ const li=p.locator('#datasets li').nth(i); await (head?li.locator('.eye').click():li.locator('input').uncheck()); }
- await t.tick(); await p.click('#export-data'); await p.waitForTimeout(80); console.log(tag,'F1 label:',await p.locator('#xd-scope option:checked').innerText(),'|',await t.text('#xd-count')); await t.shot(`F1-${tag}`);
+ await t.tick(); await p.click('#export-data'); await p.waitForTimeout(80); console.log(tag,'F1 label:',await p.locator('#xd-scope option:checked').innerText(),'|',await t.text('#xd-count'),'||',(await t.text('dialog')).replace(/\n/g,' ')); await t.shot(`F1-${tag}`);
  const f=await t.save('#xd-ok',`F1-${tag}.xlsx`); console.log(tag,'F1 names in the file:',execFileSync('python3',['-I','-c',`import zipfile,re,sys
 z=zipfile.ZipFile(sys.argv[1])
 print(re.findall('<sheet name="([^"]*)"',z.read('xl/workbook.xml').decode()))
