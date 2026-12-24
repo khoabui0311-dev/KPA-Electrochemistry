@@ -1,0 +1,53 @@
+// Dialogs around files with several tables: which sheets to read, what happened to each file of a batch, what to export.
+import { h, fill } from '../dom.mjs';
+import { sheetNotes } from './xlsx.mjs';
+import { FORMATS, collect, exportFile } from './export_data.mjs';
+
+function dialog(label, cls, build) {
+  return new Promise(resolve => {
+    const dlg = h('dialog', { class: cls, 'aria-label': label }), close = v => { dlg.remove(); resolve(v); };
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close(null); });
+    fill(dlg, build(close)); document.body.append(dlg); dlg.showModal();
+  });
+}
+/* -> names of the ticked sheets, or null. Nothing is ticked beforehand: the app does not know which sheets are data. */
+export const chooseSheets = (name, sheets) => dialog(`Sheets of ${name}`, 'import', close => {
+  const ok = h('button', { type: 'button', id: 'sheets-ok', class: 'primary', disabled: true, onclick: () => close(boxes.filter(b => b.el.checked).map(b => b.name)) }, 'Next');
+  const update = () => { const n = boxes.filter(b => b.el.checked).length; ok.disabled = !n; ok.textContent = n ? `Next: ${n} sheet${n > 1 ? 's' : ''}` : 'Next'; };
+  const boxes = sheets.filter(s => !s.error).map(s => ({ name: s.name, visible: s.state === 'visible', el: h('input', { type: 'checkbox', 'data-sheet': s.name, 'aria-label': `Read ${s.name}`, onchange: update }) }));
+  return [h('h2', {}, `Which sheets of ${name}?`), h('p', { class: 'help' }, 'Each ticked sheet is imported on its own; you check its columns, units and signs next.'),
+    h('div', { class: 'preview' }, h('table', { id: 'sheet-list' }, h('thead', {}, h('tr', {}, ['', 'Sheet', 'Rows', 'Columns', 'First cells', 'Remarks'].map(t => h('th', { class: /^(Sheet|First|Rem)/.test(t) ? 'left' : '' }, t)))),
+      h('tbody', {}, sheets.map(s => h('tr', { class: s.error ? 'nondata' : '' }, h('td', {}, boxes.find(b => b.name === s.name)?.el), h('td', { class: 'left' }, s.name), h('td', {}, s.rows ?? ''), h('td', {}, s.cols ?? ''),
+        h('td', { class: 'left' }, s.error ? '' : (s.text.split('\n').find(Boolean) || '').split('\t').filter(Boolean).slice(0, 5).join(' | ').slice(0, 80)),
+        h('td', { class: 'left wrap' }, s.error || [...sheetNotes(s), s.formulas > 0 && `${s.formulas} formulas (not calculated)`].filter(Boolean).join(' '))))))),
+    h('div', { class: 'buttons' }, h('button', { type: 'button', id: 'sheets-all', onclick: () => { boxes.forEach(b => { b.el.checked = b.visible; }); update(); } }, 'All visible'), h('span', { class: 'grow' }), h('button', { type: 'button', id: 'sheets-cancel', onclick: () => close(null) }, 'Cancel'), ok)];
+});
+
+/* rows: [{label, state, text}] */
+export const showReport = rows => dialog('Import report', 'import', close => [h('h2', {}, 'What happened to each file'),
+  h('div', { class: 'preview' }, h('table', { id: 'import-report' }, h('thead', {}, h('tr', {}, ['File', 'Result', 'Remarks'].map(t => h('th', { class: 'left' }, t)))), h('tbody', {}, rows.map(r => h('tr', { class: r.state === 'refused' ? 'quarantined' : '' }, h('td', { class: 'left' }, r.label), h('td', { class: 'left' }, r.state), h('td', { class: 'left wrap' }, r.text)))))),
+  h('div', { class: 'buttons' }, h('span', { class: 'grow' }), h('button', { type: 'button', id: 'report-close', class: 'primary', onclick: () => close(null) }, 'Close'))]);
+/* a button next to the status text, when there is more to say than one line */
+export function offerReport(rows) {
+  if (rows.length < 2 && !rows.some(r => r.state === 'refused' || r.text)) return;
+  document.getElementById('status').append(' ', h('button', { type: 'button', class: 'mini', id: 'import-details', onclick: () => showReport(rows) }, 'Details…'));
+}
+
+/* tech: {id, name} of the open technique */
+export function dataExportDialog(project, tech, { download, setStatus }) {
+  return dialog('Export data', 'import', close => {
+    const o = { scope: 'ticked', fmt: 'book', data: true, results: true }, msg = h('p', { class: 'msg error', id: 'xd-error', hidden: true }), count = h('span', { class: 'grow', id: 'xd-count' });
+    const plan = () => collect(project, { tech: o.scope === 'project' ? null : tech.id, only: o.scope === 'ticked', data: o.data, results: o.results });
+    const go = h('button', { type: 'button', id: 'xd-ok', class: 'primary', onclick: async () => {
+      go.disabled = true;
+      try { const { sheets } = plan(), f = await exportFile(sheets, o.fmt, project.name); download(f.name, f.data, /zip$/.test(f.name) ? 'application/zip' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); close(true); setStatus(`Saved to your download folder as ${f.name}.`); }
+      catch (e) { msg.textContent = `Not exported: ${e.message}`; msg.hidden = false; go.disabled = false; }
+    } }, 'Export');
+    const update = () => { msg.hidden = true; try { const c = plan(); count.textContent = `${c.data} dataset${c.data === 1 ? '' : 's'}, ${c.results} result${c.results === 1 ? '' : 's'}`; go.disabled = !(c.data + c.results); } catch (e) { msg.textContent = e.message; msg.hidden = false; go.disabled = true; } };
+    const select = (id, label, k, options) => h('label', {}, label, h('select', { id, value: o[k], onchange: e => { o[k] = e.target.value; update(); } }, Object.entries(options).map(([v, t]) => h('option', { value: v }, t)))), tick = (id, label, k) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', id, checked: o[k], onchange: e => { o[k] = e.target.checked; update(); } }), label);
+    setTimeout(update);
+    return [h('h2', {}, 'Export data'), h('div', { class: 'fields' }, select('xd-scope', 'What', 'scope', { ticked: `${tech.name}: ticked data`, tech: `${tech.name}: all data`, project: 'The whole project' }), select('xd-format', 'As', 'fmt', FORMATS)), tick('xd-data', 'Data: values as used, in the units of the app', 'data'), tick('xd-results', 'Results, with their state and warnings', 'results'),
+      h('p', { class: 'help' }, 'A sheet "Provenance" names the file, checksum, columns, units and signs of every dataset. Exported data can be imported again. To keep everything, also the settings, use Save.'), msg,
+      h('div', { class: 'buttons' }, count, h('button', { type: 'button', id: 'xd-cancel', onclick: () => close(null) }, 'Cancel'), go)];
+  });
+}

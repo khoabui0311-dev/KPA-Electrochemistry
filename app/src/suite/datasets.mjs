@@ -2,25 +2,39 @@
 // from the original bytes each time the project is opened; nothing derived from them is stored as data.
 import { decodeBytes } from '../importer.mjs';
 import { sha256, id, stem, pruneFiles } from '../project.mjs';
-import { readColumns, groupsIn, statedMeta, KINDS } from './columns.mjs';
+import { openSource, labelOf } from '../io/sources.mjs';
+import { isSheetTick } from '../io/cells.mjs';
+import { readColumns, groupsIn, curveOf, statedMeta, KINDS } from './columns.mjs';
 
 const cache = new WeakMap();                                                  // dataset -> {key, data}
-const texts = new WeakMap();                                                  // file -> text
+const texts = new WeakMap();                                                  // file -> its text, or one per sheet of a workbook
 export const fileOf = (p, d) => p.files.find(f => f.id === d.fileId);
-export const textOf = f => { if (!texts.has(f)) texts.set(f, decodeBytes(f.name, f.bytes)); return texts.get(f); };
+export const textOf = (f, sheet) => { if (!texts.has(f)) texts.set(f, new Map()); const m = texts.get(f); if (!m.has(sheet)) m.set(sheet, decodeBytes(f.name, f.bytes, sheet)); return m.get(sheet); };
 export function dataOf(p, d) {
   const key = JSON.stringify(d.mapping), had = cache.get(d);
   if (had?.key === key) return had.data;
-  const data = readColumns(textOf(fileOf(p, d)), d.mapping);
+  const data = readColumns(textOf(fileOf(p, d), d.mapping.sheet), d.mapping);
   cache.set(d, { key, data });
   return data;
+}
+/* the mapping of a saved dataset, applied to its file; null when it does not fit. Projects of the first draft of the Excel
+   import (#34, 40d8e45) may use values of formulas that nobody confirmed for that sheet, and name a curve as it was written in
+   the cell. They open with a note, and the changed mapping puts the results made from them out of date */
+export function readStored(file, d, notes) {
+  const m = d.mapping, text = textOf(file, m.sheet);
+  if (m.sheet !== undefined && m.group?.value !== undefined && !groupsIn(text, m).includes(m.group.value)) m.group = { ...m.group, value: curveOf(m.group.value, m) };
+  const r = readColumns(text, m), open = r.confirms.filter(c => !c.done);
+  if (r.problems.length || !open.every(c => isSheetTick(c.id))) return null;
+  if (open.length) { m.v = 2; notes.push(`${d.name}: check the mapping (Edit mapping…). ${open.map(c => c.text).join(' ')}`); }
+  return r;
 }
 const freeSlot = p => { const used = p.datasets.map(x => x.slot); let k = 0; while (used.includes(k)) k++; return k; };
 
 /* read a file as one dataset, or as one per value of the grouping column */
 export async function addDatasets(p, { name, bytes, source, mapping, tech, meta = {} }) {
-  const text = decodeBytes(name, bytes), all = readColumns(text, mapping);
-  if (!all.ready) throw new Error(`${name}: ${[...all.problems, ...all.confirms.filter(c => !c.done)].map(x => x.text).join(' ')}`);
+  await openSource(name, bytes);
+  const text = decodeBytes(name, bytes, mapping.sheet), all = readColumns(text, mapping), label = mapping.sheet === undefined ? stem(name) : `${stem(name)} › ${mapping.sheet}`;
+  if (!all.ready) throw new Error(`${labelOf({ name, sheet: mapping.sheet })}: ${[...all.problems, ...all.confirms.filter(c => !c.done)].map(x => x.text).join(' ')}`);
   const hash = await sha256(bytes);
   let file = p.files.find(f => f.sha256 === hash && f.name === name);
   if (!file) p.files.push(file = { id: id(p, 'F'), name, source, sha256: hash, bytes });
@@ -28,14 +42,14 @@ export async function addDatasets(p, { name, bytes, source, mapping, tech, meta 
   return values.map(value => {
     const m = structuredClone(mapping);
     if (value !== undefined) m.group.value = value;
-    const d = { id: id(p, 'D'), fileId: file.id, name: value === undefined ? stem(name) : `${stem(name)} (${all.table.header[m.group.col]} ${value})`, kind: m.kind, mapping: m, meta: {}, exclude: [], techs: { [tech]: true }, slot: freeSlot(p) };
+    const d = { id: id(p, 'D'), fileId: file.id, name: value === undefined ? label : `${label} (${all.table.header[m.group.col]} ${value})`, kind: m.kind, mapping: m, meta: {}, exclude: [], techs: { [tech]: true }, slot: freeSlot(p) };
     d.meta = { ...statedMeta(name, text, m).meta, ...(value === undefined ? meta : Object.fromEntries(Object.entries(meta).filter(([k]) => k !== 'rate' && k !== 'soc'))) };
     p.datasets.push(d);
     return d;
   });
 }
 export function remap(p, d, mapping) {
-  const r = readColumns(textOf(fileOf(p, d)), mapping);
+  const r = readColumns(textOf(fileOf(p, d), mapping.sheet), mapping);
   if (!r.ready) throw new Error('The mapping is not complete.');
   if (mapping.kind !== d.mapping.kind || mapping.headerLine !== d.mapping.headerLine) d.exclude = [];
   d.mapping = structuredClone(mapping); d.kind = mapping.kind;

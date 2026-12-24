@@ -1,32 +1,39 @@
 // Binary EC-Lab .mpr files, read by INSTRUMENT-IO-01 (Mpr). EXPERIMENTAL: a file is imported only if the version of its
-// data module is listed in QUALIFIED. A version is added there after real .mpr/.mpt pairs of it agreed in comparePair()
-// (app/mpr_check.html). No pair has been checked yet, so the list is empty and no .mpr file can be imported.
+// data module and its kind are listed in QUALIFIED, and then only the columns that agreed. An entry is written after real
+// .mpr/.mpt pairs of the owner agreed (app/mpr_check.html, tools/mpr_qualify.mjs) and someone else repeated it; an entry
+// without that evidence does not count (entryProblem). No pair has been checked yet: the list is empty and stays off.
 import { Mpr } from '../lib/kpa_instrument_io.mjs';
 import { suggest, review } from './importer.mjs';
+import { kindOf, essential, entryProblem, compareColumns, columnProblems, makeRecord } from './io/mpr_pairs.mjs';
 
-export const QUALIFIED = [];                                                 // e.g. { data: 3, pairs: 'which pairs, checked by whom, when' }
+export const QUALIFIED = [];                                                 // the entry printed by tools/mpr_qualify.mjs
 const NEEDED = ['freq/Hz', 'Re(Z)/Ohm', '-Im(Z)/Ohm'], CYCLES = ['z cycle', 'cycle number'];
 
-/* what the reader's table must satisfy; mods = the modules of the file. -> {version, date, cycle: column or null} */
+/* what the reader's table must satisfy; mods = the modules of the file. -> {version, date, kind, cycle: column or null} */
 export function checkParsed(p, mods) {
   const data = mods.filter(m => /^VMP data/i.test(m.name));
   if (data.length !== 1) throw new Error(`the file holds ${data.length} data modules; only files with one are read`);
   const note = p.meta?.note || '';
   if (/column code/.test(note) || p.header.some(h => /^column \d+$/.test(h))) throw new Error(`unknown column: ${note || p.header.filter(h => /^column \d+$/.test(h)).join(', ')}`);
   if (/incomplete|more than the/.test(note)) throw new Error(note);
-  for (const c of NEEDED) { const n = p.header.filter(h => h === c || h.startsWith(`${c} `)).length; if (n !== 1) throw new Error(n ? `the column ${c} occurs ${n} times` : `there is no column ${c}: this is not an impedance file`); }
+  const kind = kindOf(p.header) || 'eis';
+  for (const c of kind === 'eis' ? NEEDED : essential(p.header, kind)) { const n = p.header.filter(h => h === c || h.startsWith(`${c} `)).length; if (n !== 1) throw new Error(n ? `the column ${c} occurs ${n} times` : `there is no column ${c}: this is not an impedance file`); }
   const cyc = CYCLES.filter(c => p.header.includes(c));
-  return { version: data[0].ver, date: data[0].date, cycle: cyc.length === 1 ? cyc[0] : null };
+  return { version: data[0].ver, date: data[0].date, kind, cycle: cyc.length === 1 ? cyc[0] : null };
 }
 export function readMpr(bytes, reader = Mpr) { const p = reader.parse(bytes); return { p, info: checkParsed(p, reader.modules(bytes)) }; }
 
-/* the table as text for the normal import (numbers keep every digit); throws unless the version is qualified */
+/* the table as text for the normal import (numbers keep every digit); throws unless the version is qualified. Columns that
+   were not checked are left out. */
 export function mprText(name, bytes, { reader = Mpr, qualified = QUALIFIED } = {}) {
   let r;
   const instead = 'In EC-Lab use "Export as text" and import the .mpt file.';
   try { r = readMpr(bytes, reader); } catch (e) { throw new Error(`${name}: this .mpr file cannot be read (${e.message}). ${instead}`); }
-  if (!qualified.some(q => q.data === r.info.version)) throw new Error(`${name}: import of binary .mpr files is switched off, because the reader has not yet been checked against real files of this kind (data version ${r.info.version}). ${instead} You can help: compare one measurement in both formats at /mpr_check.html.`);
-  return tableText(r.p);
+  const entry = qualified.find(q => q.data === r.info.version && q.kind === r.info.kind && !entryProblem(q)), unchecked = entry ? essential(r.p.header, r.info.kind).filter(c => !entry.columns.includes(c)) : [];
+  if (!entry) throw new Error(`${name}: import of binary .mpr files is switched off, because the reader has not yet been checked against real files of this kind (data version ${r.info.version}). ${instead} You can help: compare one measurement in both formats at /mpr_check.html.`);
+  if (unchecked.length) throw new Error(`${name}: the column ${unchecked.join(', ')} has not been checked against real files. ${instead}`);
+  const at = r.p.header.flatMap((c, i) => (entry.columns.includes(c) ? [i] : []));
+  return tableText({ header: at.map(i => r.p.header[i]), rows: r.p.rows.map(l => at.map(i => l[i])) });
 }
 export const tableText = p => [p.header, ...p.rows].map(l => l.join('\t')).join('\n');
 
@@ -54,14 +61,29 @@ export function comparePair(p, info, mptText, tol = 1e-6) {
   else { const k = b.findIndex((x, i) => i < n && x.cycle !== a[i][c]); if (k >= 0) problems.push(`the cycle numbers differ, first at record ${k + 1}`); }
   return { agree: !problems.length, problems, diffs, tol, records: [a.length, b.length], cycles: c < 0 ? null : new Set(a.map(x => x[c])).size };
 }
-export function pairReport(bytes, mptText, app) {
+/* the full comparison: the record to keep, and the text to read */
+export async function checkPair(mprBytes, mptBytes, mptText, app, { real = false, reader = Mpr } = {}) {
+  const text = pairReport(mprBytes, mptText, app, reader);
+  let r = null, why = null; try { r = readMpr(mprBytes, reader); } catch (e) { why = e.message; }
+  if (!r) return { text, record: await makeRecord(mprBytes, mptBytes, { problems: [why], real, mptText }) };
+  const all = fullCheck(r.p, r.info, mptText);
+  return { text, record: await makeRecord(mprBytes, mptBytes, { info: r.info, problems: all.problems, columns: all.columns, cycles: all.cycles, real, mptText }) };
+}
+function fullCheck(p, info, mptText) {
+  const columns = compareColumns(p, mptText), more = columnProblems(p, info.kind, columns);
+  if (info.kind !== 'eis') { const k = p.header.indexOf('cycle number'); return { diffs: null, problems: more, columns, cycles: k < 0 ? null : new Set(p.rows.map(x => x[k])).size }; }
+  const c = comparePair(p, info, mptText);
+  return { ...c, problems: [...new Set([...c.problems, ...more])], columns };
+}
+export function pairReport(bytes, mptText, app, reader = Mpr) {
   const head = [`KPA Electrochemistry ${app}: .mpr/.mpt comparison (holds no measured values and no file names)`];
   let r;
-  try { r = readMpr(bytes); } catch (e) {
-    let mods = []; try { mods = Mpr.modules(bytes); } catch { /* not a .mpr file */ }
+  try { r = readMpr(bytes, reader); } catch (e) {
+    let mods = []; try { mods = reader.modules(bytes); } catch { /* not a .mpr file */ }
     return [...head, 'Result: NOT READ', `Reason: ${e.message}`, ...mods.map(m => `Module ${m.name}: version ${m.ver}`)].join('\n');
   }
-  const c = comparePair(r.p, r.info, mptText), pc = v => v.toExponential(1);
-  return [...head, `Result: ${c.agree ? 'AGREE' : 'DO NOT AGREE'}`, ...c.problems.map(t => `- ${t}`), `Data module version: ${r.info.version}`, `Columns: ${r.p.header.join(', ')}`,
-    ...(c.diffs ? [`Records: ${c.records.join(' and ')}; cycles: ${c.cycles ?? 'unknown'} (column ${r.info.cycle ?? 'none'})`, `Largest relative difference: f ${pc(c.diffs.f)}, Re ${pc(c.diffs.re)}, Im ${pc(c.diffs.im)} (limit ${c.tol})`] : []), ...(r.p.meta.note ? [`Reader note: ${r.p.meta.note}`] : [])].join('\n');
+  const c = fullCheck(r.p, r.info, mptText), pc = v => (typeof v === 'number' ? v.toExponential(1) : v), cols = Object.entries(c.columns.columns);
+  return [...head, `Result: ${c.problems.length ? 'DO NOT AGREE' : 'AGREE'}`, ...c.problems.map(t => `- ${t}`), `Data module version: ${r.info.version}`, `Columns: ${r.p.header.join(', ')}`,
+    ...(c.diffs ? [`Records: ${c.records.join(' and ')}; cycles: ${c.cycles ?? 'unknown'} (column ${r.info.cycle ?? 'none'})`, `Largest relative difference: f ${pc(c.diffs.f)}, Re ${pc(c.diffs.re)}, Im ${pc(c.diffs.im)} (limit ${c.tol})`] : []), ...cols.map(([n, q]) => `Column ${n}: ${q.agree ? 'agrees' : `DIFFERS${q.first ? ` from record ${q.first}` : ''}`}, largest relative difference ${pc(q.largest)}, ${q.digits ?? '–'} digits`),
+    ...(c.columns.onlyMpr.length ? [`Only in .mpr: ${c.columns.onlyMpr.join(', ')}`] : []), ...(c.columns.onlyMpt.length ? [`Only in .mpt: ${c.columns.onlyMpt.join(', ')}`] : []), ...(r.p.meta.note ? [`Reader note: ${r.p.meta.note}`] : [])].join('\n');
 }

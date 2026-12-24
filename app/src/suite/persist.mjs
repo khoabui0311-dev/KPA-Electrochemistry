@@ -1,8 +1,8 @@
 // The technique part of a project file. Datasets are stored as file + mapping, never as numbers; results exactly as they
 // were calculated, with a checksum, so a value changed outside the app is not shown as a calculated one.
 import { digestOf, libraryOf } from './workflow.mjs';
-import { readColumns, KINDS } from './columns.mjs';
-import { textOf } from './datasets.mjs';
+import { KINDS } from './columns.mjs';
+import { readStored } from './datasets.mjs';
 import { workflow } from './registry.mjs';
 
 export const suiteState = p => [p.datasets, p.forms, p.results.map(r => [r.id, r.computedAt, r.kept, r.label])];
@@ -12,8 +12,8 @@ export async function openSuite(d, files, notes, check) {
   const datasets = (d.datasets || []).map(x => {
     const file = files.find(f => f.id === x.fileId), K = KINDS[x.kind];
     check(file && K && isText(x.name) && Number.isInteger(x.slot) && x.slot >= 0 && obj(x.mapping) && x.mapping.kind === x.kind && obj(x.mapping.cols) && Array.isArray(x.mapping.ack) && obj(x.meta) && obj(x.techs) && Array.isArray(x.exclude) && x.exclude.every(Number.isInteger), 'a dataset is incomplete');
-    let r = null; try { r = readColumns(textOf(file), x.mapping); } catch { /* reported below */ }
-    check(r?.ready, `the mapping of "${x.name}" cannot be applied to its file`);
+    let r = null; try { r = readStored(file, x, notes); } catch { /* reported below */ }
+    check(r, `the mapping of "${x.name}" cannot be applied to its file`);
     return x;
   });
   const results = [];
