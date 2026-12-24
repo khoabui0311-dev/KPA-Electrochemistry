@@ -11,10 +11,12 @@ import { workflow } from '../suite/registry.mjs';
 import { isStale } from '../suite/workflow.mjs';
 import { resultRowsOf } from '../suite/output.mjs';
 import { resultRows, resultsOf, seriesRows } from '../results.mjs';
-import { APP_VERSION, LIBRARY_COMMIT } from '../version.mjs';
+import { APP_VERSION, LIBRARY_COMMIT, LIBRARY_PINS } from '../version.mjs';
 
 export const FORMATS = { book: 'One Excel workbook, one sheet for each dataset', files: 'One Excel workbook for each dataset (zip)', csv: 'CSV files, decimal points (zip)', csvfr: 'CSV files, 1,5 and ; (zip)' };
 export const MAX_ROWS = 1048576;
+/* tools of another Library commit; the table of results names the commit of each result */
+const PINNED = Object.entries(LIBRARY_PINS).map(([f, v]) => `${f.split('/').pop()}: ${v.commit}`);
 const keep = v => v, NOT_USED = 'Not used: cells of the file';
 /* a sheet name Excel accepts and that is safe as a file name; unique within `taken` */
 export function sheetName(name, taken) {
@@ -81,7 +83,7 @@ export function collect(p, { tech = null, only = false, data = true, results = t
     for (const m of made) m[0] = m.pop();
   }
   const nResults = sheets.length - nData;
-  if (sheets.length) sheets.push({ name: 'Provenance', rows: [['KPA Electrochemistry', APP_VERSION], ['KPA Library commit', LIBRARY_COMMIT], ['Project', p.name], ['Written (UTC)', now.toISOString()], ['Data sheets', 'Working units and signs as used by the calculations. Numbers are not rounded. No cell holds a formula; in CSV files an apostrophe stands in front of text that a spreadsheet could run as one.'], [], HEAD, ...sources, ...(made.length ? [[], ['Sheet', 'Result', 'Tool', 'KPA Library commit of the tool', 'App', 'Calculated (UTC)'], ...made] : [])], boldRows: [6] });
+  if (sheets.length) sheets.push({ name: 'Provenance', rows: [['KPA Electrochemistry', APP_VERSION], ['KPA Library commit', LIBRARY_COMMIT, ...PINNED], ['Project', p.name], ['Written (UTC)', now.toISOString()], ['Data sheets', 'Working units and signs as used by the calculations. Numbers are not rounded. No cell holds a formula; in CSV files an apostrophe stands in front of text that a spreadsheet could run as one.'], [], HEAD, ...sources, ...(made.length ? [[], ['Sheet', 'Result', 'Tool', 'KPA Library commit of the tool', 'App', 'Calculated (UTC)'], ...made] : [])], boldRows: [6] });
   return { sheets, data: nData, results: nResults };
 }
 /* a result as one workbook sheet, for the button next to CSV */

@@ -58,38 +58,16 @@ Use private files and do not commit them.
 - No real `.mpr`, `.mpt`, Gamry, CHI, Arbin, Neware or Nova file was available.
 - Clock times are not converted to seconds.
 
-## For the integrator
+## Integration
 
-New code is in `app/src/io/`. Not integrated yet; checked by a trial merge with #32 at `604caf1` (holds #33) and #35 at `1eefedd`:
-
-| File | Conflict with | Keep |
-|---|---|---|
-| `app/src/project_file.mjs` | #32 | their `libraryPins: LIBRARY_PINS`, and here `VERSION = 4` with `version: … isWorkbook … ? VERSION : 3` |
-| `app/src/suite/output.mjs` | #32, #35 | all their rows (`twoCommits`, `libraryFile`, `asShown`, `mapRows`); the third parameter `cell = text`; the last line `cell(c ?? null)`; `text` with `csvGuard`. Field maps then go through the same guard |
-| `app/src/suite/persist.mjs` | #32, #35 | both sets of imports; here `readStored` replaces `readColumns(textOf(…))` |
-| `app/src/suite/studio.mjs` | #35 | their map view and buttons; here `importFiles` with `sheet`, `start` and the report, and the button `#result-xlsx` |
-| `.github/workflows/app.yml` | #35 | both steps, `simulation.mjs` and `io.mjs`, in both jobs |
-
-Changed here without a conflict: `app/main.mjs`, `app/style.css` (one rule), `README.md` (one line).
-
-Library pins, one per tool:
-
-| Tool | Commit | Where |
-|---|---|---|
-| all ten tools of rc.8 | `499e6c1` | `LIBRARY_COMMIT`, everywhere |
-| `kpa_piezo_eis.mjs` | `7fd9610` | #32: `LIBRARY_PINS` |
-| `kpa_pzsim_analysis.mjs` | `6b7188a` | #35: `SIM_LIBRARY_COMMIT` |
-
-#32 and #35 name their pins differently (`wf.library.commit` and `wf.library`): choose one form for `libraryOf` in `workflow.mjs`, and keep both entries under `pins` in `library.lock.json`. *Provenance* takes the commit from each stored result (`inputs.library`), so it is right for all of them without a change. Its first lines name `LIBRARY_COMMIT` only.
-
-Left for you: `app/src/version.mjs` (still 1.1.0-rc.8), `PLAN.md` and `FEATURES.md`. `app/lib/` and the calculations are unchanged.
+This work is merged with #32 (`604caf1`, holds #33) and #35 (`1eefedd`). Inputs, Library commits and what is still open: [BETA-1.2.md](BETA-1.2.md). A calculation names its Library commit in `library`: `{file, commit, blob}` for one file, or the commit alone when it calls several files of that commit (`libraryOf` in `workflow.mjs`). The first lines of *Provenance* name the common commit and the two pinned files.
 
 A project saved by the first draft (`40d8e45`) opens. Where values of formulas were never confirmed for that sheet, a note asks to check the mapping, and *Provenance* says NOT CONFIRMED. Technique results made from them are out of date; EIS results keep their state.
 
 The drafts could also read wrong rows for one of several curves of a sheet: `91a09b7` added the rows labelled `-` to every other curve, and `40d8e45` made two curves of the number 10 and the text `10`. Where a sheet has such cells, a project opens like this:
 
 - Each dataset holds only the rows with its label. A note says so once, and the dataset is stored with `byLabel`.
-- Technique results made from these datasets by a draft are shown as saved and marked out of date, because the project does not say which rows they used. Some may be right. Nothing is calculated while opening; a note names them until they are calculated again.
+- Technique results made from these datasets by a draft are shown as saved and marked out of date, because the project does not say which rows they used. Some may be right. Nothing is calculated while opening; a note names them until they are calculated again. A result you kept stays as it is, so its note comes back until you delete that result.
 - CSV files, workbooks without such cells, and version 3 projects are read and stored as before.
 
 Known limits:

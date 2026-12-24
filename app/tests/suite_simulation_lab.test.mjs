@@ -126,7 +126,7 @@ test('stale, reopened, exported: a map keeps its numbers and its status', async 
   const src = figureSource([{ name: 'map', map: r.maps[0], result: r, stale: true }]), o = { ...newOptions(), kind: 'r0' }, fig = src.build(o); assert.match(fig.svg, /width="\d+mm"/); assert.ok(fig.notes.some(n => /OUT OF DATE/.test(n)) && fig.notes.some(n => /model prediction/.test(n)) && fig.notes.some(n => /Not to scale/.test(n))); assert.equal(fig.metadata.map.time, r.maps[0].time); assert.match(fig.metadata.scienceTools, new RegExp(SIM_LIBRARY_COMMIT)); assert.ok(src.build({ ...o, widthMm: 21, heightMm: 21, fontPt: 20 }).errors);
 });
 test('only the new file comes from the new commit, so results of other techniques stay valid', () => {
-  const lock = JSON.parse(readFileSync(new URL('../../library.lock.json', import.meta.url), 'utf8')); assert.deepEqual(lock.pins, { 'toolbox/kpa_pzsim_analysis.mjs': SIM_LIBRARY_COMMIT }); assert.equal(lock.commit, LIBRARY_COMMIT); assert.ok(LAB.every(w => w.simulated && w.library === SIM_LIBRARY_COMMIT));
+  const lock = JSON.parse(readFileSync(new URL('../../library.lock.json', import.meta.url), 'utf8')); assert.equal(lock.pins['toolbox/kpa_pzsim_analysis.mjs'], SIM_LIBRARY_COMMIT); assert.deepEqual(Object.keys(lock.pins).sort(), ['toolbox/kpa_piezo_eis.mjs', 'toolbox/kpa_pzsim_analysis.mjs']); assert.equal(lock.commit, LIBRARY_COMMIT); assert.ok(LAB.every(w => w.simulated && w.library === SIM_LIBRARY_COMMIT));
   assert.equal(workflow('cv-kinetics').library, undefined); assert.equal(toCase({ geo: '3d', model: 'pnp', levels: [1] }).model, 'thin');
 });
 test('a voltage fit says when the mesh is too coarse for the drained layer, in the words of the simulation, and that its values take up the error', async () => {

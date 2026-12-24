@@ -13,7 +13,7 @@ Local app for electrochemistry in seven techniques next to impedance, all in one
 | **Piezoionic** | Rise and decay times, sensitivity, lock-in, load-log alignment, Butler–Volmer, D and k⁰; time scales and transport from a circuit fit that you confirm |
 | **Piezoionic simulation** | Voltage of a gel under load (1D, 2D, 3D); E, permeability and up to five parameters from measurements; field maps, parts of the voltage, comparison with a recording, mesh and time-step study |
 
-Status: **candidate**, not a release: tested with calculated data only. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
+Status: **candidate**, not a release: tested with calculated data only. What is qualified, known limits and the owner test of 1.2: **[docs/BETA-1.2.md](docs/BETA-1.2.md)**. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
 
 ## Start
 
@@ -62,7 +62,7 @@ Not done yet; it decides whether the beta can be used for real work. Keep the fi
 
 ## Tests
 
-`node --test "app/tests/*.test.mjs"` and, with Playwright available, `node app/e2e/acceptance.mjs`, `node app/e2e/v1.mjs`, `node app/e2e/suite.mjs` and `node app/e2e/simulation.mjs` (drive the real app). `node app/e2e/package.mjs <folder>` checks the extracted Windows version.
+`node --test "app/tests/*.test.mjs"` and, with Playwright available, `node app/e2e/acceptance.mjs`, `node app/e2e/v1.mjs`, `node app/e2e/suite.mjs`, `node app/e2e/io.mjs`, `node app/e2e/simulation.mjs` and `node app/e2e/integration.mjs` (drive the real app). `node app/e2e/package.mjs <folder>` checks the extracted Windows version.
 
 | Path | What |
 |---|---|
