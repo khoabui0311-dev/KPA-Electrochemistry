@@ -1,7 +1,8 @@
 // Reading a table (CV, charge-discharge, polarization, recordings…) from the original bytes, with the line splitting and
 // number rules of the EIS importer. A mapping says which column is what and in which unit; every line keeps its number and,
 // when it cannot be used, the reason. Unit words are read from the header; a missing or contradicting unit is asked for.
-import { linesOf, readRecord, readTable, isMpt, declaredHeader, looksNumeric, detectDecimal, toNumber, DELIMITERS } from '../importer.mjs';
+import { linesOf, readRecord, readTable, isMpt, declaredHeader, looksNumeric, decimalOf as decimalIn, numberOf, toNumber, badReason, DELIMITERS } from '../importer.mjs';
+import { sheetChecks, sheetLabel, isSheetTick, bare, bareText } from '../io/cells.mjs';
 import { Dunn } from '../../lib/kpa_cv.mjs';
 
 /* quantity -> {unit: [factor to the working unit, pattern after normalising the text, basis]} */
@@ -36,15 +37,15 @@ export const KINDS = {
 export const WORKING = { time: 's', volt: 'V', length: 'm', soc: 'fraction', count: '' };
 
 /* ---------- unit words ---------- */
-const plain = u => String(u || '').replace(/[μµ]/g, 'u').replace(/[⁻−–]/g, '-').replace(/¹/g, '1').replace(/²/g, '2').replace(/\^/g, '').replace(/\s+vs\.?.*$/i, '').replace(/[·⋅*]|\.(?=\D)/g, ' ').trim()
+const plain = u => String(u || '').replace(/[μµ]/g, 'u').replace(/[⁻−–]/g, '-').replace(/¹/g, '1').replace(/²/g, '2').replace(/\^/g, '').replace(/(?<!\s)\s+vs\.?.*$/i, '').replace(/[·⋅*]|\.(?=\D)/g, ' ').replace(/\s+/g, ' ').trim()
   .replace(/\s*\/?\s*cm-2$/, '/cm2').replace(/\s*\/?\s*m-2$/, '/m2').replace(/\s+g-1$/, '/g').replace(/\s+/g, '');
 export function unitKey(q, text) { const p = plain(text); return p || q === 'count' ? Object.keys(UNITS[q]).find(k => UNITS[q][k][1].test(p)) ?? null : null; }
 /* a header cell -> {name, unit text} */
 export function splitHeader(cell) {
   const s = String(cell ?? '').trim();
-  let m = s.match(/^(.*?)\s*[[(]([^[\]()]*)[\])]\s*$/) || s.match(/^([^/]+?)\s*\/\s*(.+)$/);
+  let m = s.match(/^(.*?)(?:(?<!\s)\s+)?[[(]([^[\]()]*)[\])]\s*$/) || s.match(/^([^/]+?)(?:(?<!\s)\s+)?\/\s*(.+)$/);
   if (m) return { name: m[1].replace(/_/g, ' ').trim(), unit: m[2].trim() };
-  m = s.match(/^(.+?)[\s_]+([^\s_]+)$/);
+  m = s.match(/^(.+?)(?:(?<=^.)|(?<![\s_]))[\s_]+([^\s_]+)$/);
   if (m && Object.keys(UNITS).some(q => q !== 'count' && q !== 'soc' && unitKey(q, m[2]))) return { name: m[1].replace(/_/g, ' ').trim(), unit: m[2] };
   return { name: s.replace(/_/g, ' '), unit: '' };
 }
@@ -55,25 +56,28 @@ export function statedUnit(q, t, col) {
 
 /* ---------- table and first guess ---------- */
 const table = (text, m) => {
-  const t = readTable(text, m), r0 = t.records[0];
-  if (!t.units && r0 && r0.cells.some(Boolean) && !r0.cells.some(looksNumeric) && r0.cells.some(c => Object.keys(UNITS).some(q => q !== 'count' && unitKey(q, c.replace(/^[[(]|[\])]$/g, ''))))) { t.units = r0.cells.map(c => c.replace(/^[[(]|[\])]$/g, '')); r0.units = true; }
+  const t = readTable(text, m), r0 = t.records[0], look = m.sheet === undefined ? looksNumeric : c => looksNumeric(bare(c));
+  if (!t.units && r0 && r0.cells.some(Boolean) && !r0.cells.some(look) && r0.cells.some(c => Object.keys(UNITS).some(q => q !== 'count' && unitKey(q, (m.sheet === undefined ? c : bare(c)).replace(/^[[(]|[\])]$/g, ''))))) { t.units = r0.cells.map(c => (m.sheet === undefined ? c : bare(c)).replace(/^[[(]|[\])]$/g, '')); r0.units = true; }
   return t;
 };
-export function suggestLayout(text) {
-  const lines = linesOf(text);
-  if (isMpt(lines)) { const n = declaredHeader(lines); if (n > 0 && n < lines.length) return { delimiter: '\t', headerLine: n }; }
+/* sheet: the name of the worksheet when the text comes from a workbook; it stays in the mapping */
+export function suggestLayout(text, sheet) {
+  const lines = linesOf(sheet === undefined ? text : bareText(text)), own = sheet === undefined ? {} : { sheet };
+  if (isMpt(lines)) { const n = declaredHeader(lines); if (n > 0 && n < lines.length) return { delimiter: '\t', headerLine: n, ...own }; }
   let best = null;
   const N = Math.min(lines.length, 400);
-  for (const d of Object.keys(DELIMITERS)) {
+  for (const d of sheet === undefined ? Object.keys(DELIMITERS) : ['\t']) {
     let count = 0, first = -1;
     for (let i = 0; i < N; i++) { const c = readRecord(lines, i, d).cells; if (c.length >= 2 && c.filter(looksNumeric).length >= 2) { count++; if (first < 0) first = i; } }
     if (count && (!best || count > best.count)) best = { count, first, d };
   }
-  if (!best) return { delimiter: ',', headerLine: null };
+  if (!best) return { delimiter: sheet === undefined ? ',' : '\t', headerLine: null, ...own };
   // the column names: the nearest text line above the numbers with several cells (a line of units may stand between)
-  let head = -1;
-  for (let i = best.first - 1; i >= Math.max(0, best.first - 3); i--) { const c = readRecord(lines, i, best.d).cells; if (c.length >= 2 && !c.some(looksNumeric)) head = i; else break; }
-  return { delimiter: best.d, headerLine: head + 1 };
+  // (CHI text files leave an empty line between the names and the numbers)
+  let head = -1, from = best.first - 1;
+  while (sheet === undefined && from > 0 && !lines[from].trim()) from--;
+  for (let i = from; i >= Math.max(0, from - 2); i--) { const c = readRecord(lines, i, best.d).cells; if (c.length >= 2 && !c.some(looksNumeric)) head = i; else break; }
+  return { delimiter: best.d, headerLine: head + 1, ...own };
 }
 export function suggestMapping(text, kind, layout = suggestLayout(text)) {
   const m = { v: 1, kind, ...layout, decimal: null, cols: {}, group: null, ack: [] };
@@ -90,16 +94,20 @@ export function suggestMapping(text, kind, layout = suggestLayout(text)) {
   return m;
 }
 const chosen = m => Object.entries(m.cols).filter(([, c]) => c.col !== null);
-const decimalOf = (t, m) => { const c = chosen(m).map(([, x]) => x.col); return detectDecimal(t.records.flatMap(r => (c.length ? c.map(i => r.cells[i] ?? '') : r.cells)), m.delimiter); };
+const decimalOf = (t, m) => { const c = chosen(m).map(([, x]) => x.col); if (m.sheet !== undefined && m.group && c.length) c.push(m.group.col); return decimalIn(t.records.flatMap(r => (c.length ? c.map(i => r.cells[i] ?? '') : r.cells)), m); };
 
+/* the curve a row belongs to. A worksheet says the same value in several ways (10, a formula that gave 10, "10" as text): the
+   value counts, not the way it is written; null: there is no value to use */
+export const curveOf = (cell, m) => (m.sheet === undefined ? (cell ?? '').trim() : sheetLabel(cell, x => toNumber(x, m.decimal || '.')));
 /* the distinct values of a column that separates several curves in one file */
-export function groupsIn(text, m) { const t = table(text, m); return m.group ? [...new Set(t.records.filter(r => !r.units && r.cells.some(Boolean)).map(r => (r.cells[m.group.col] ?? '').trim()))].filter(Boolean) : []; }
+export function groupsIn(text, m) { const t = table(text, m), used = chosen(m).map(([, c]) => c.col); if (m.group && m.sheet !== undefined) return [...new Set(t.records.filter(r => !r.units && used.some(c => r.cells[c])).map(r => curveOf(r.cells[m.group.col], m)))].filter(Boolean); return m.group ? [...new Set(t.records.filter(r => !r.units && r.cells.some(Boolean)).map(r => (r.cells[m.group.col] ?? '').trim()))].filter(Boolean) : []; }
 
 /* ---------- apply a mapping ---------- */
 /* -> {table, line[], reason[] (null: used), cols {role: Float64Array in the working unit, NaN where unusable}, basis {role},
-       n {ok, bad, blank}, problems [{field, text}], confirms, warnings, ready} */
+       n {ok, bad, blank}, problems [{field, text}], confirms, warnings, ready,
+       otherRows: a draft of the Excel import read other rows for this curve (see readStored in datasets.mjs)} */
 export function readColumns(text, m) {
-  const out = { table: null, line: [], reason: [], cols: {}, basis: {}, n: { ok: 0, bad: 0, blank: 0 }, problems: [], confirms: [], warnings: [], ready: false };
+  const out = { table: null, line: [], reason: [], cols: {}, basis: {}, n: { ok: 0, bad: 0, blank: 0 }, problems: [], confirms: [], warnings: [], ready: false, otherRows: false };
   const need = (field, t) => out.problems.push({ field, text: t }), K = KINDS[m.kind];
   if (m.headerLine === null) { need('headerLine', 'No table was found. Enter the line with the column names (0 if there is none) and the separator.'); return out; }
   let t;
@@ -119,19 +127,27 @@ export function readColumns(text, m) {
   if (new Set(act.map(a => a[1])).size < act.length) need('columns', 'The same column is used twice.');
   if (m.decimal !== '.' && m.decimal !== ',') need('decimal', `${decimalOf(t, m).why || ''} Choose the decimal separator.`.trim());
   if (m.group && !(m.group.col < n)) need('group', 'The column that separates the curves does not exist.');
-  const ready = !out.problems.length, vals = act.map(() => []);
+  if (m.sheet !== undefined) { const c = sheetChecks(t, act.map(a => a[1]), { sheet: m.sheet, ack: m.ack, label: m.group && m.group.col < n ? m.group.col : null }); out.confirms.push(...c.confirms); out.warnings.push(...c.warnings); }
+  const ready = !out.problems.length, vals = act.map(() => []), lost = [];
+  // a cell can hold any text, "-" too: whether curves are separated is never told by a label
+  const split = m.sheet !== undefined && !!m.group, one = split && m.group.value !== undefined, marked = split && out.confirms.some(c => isSheetTick(c.id) && c.id.split(':')[1] === String(m.group.col));
   for (const r of t.records) {
     if (!r.cells.some(Boolean)) { out.n.blank++; continue; }
     if (r.units) continue;
-    if (m.group && m.group.value !== undefined && (r.cells[m.group.col] ?? '').trim() !== m.group.value) continue;
+    if (m.sheet === undefined) { if (m.group && m.group.value !== undefined && curveOf(r.cells[m.group.col], m) !== m.group.value) continue; }
+    else if (act.length && act.every(a => !r.cells[a[1]])) { out.n.blank++; continue; }        // a note beside the table, or a longer table next to it
+    const curve = split ? curveOf(r.cells[m.group.col], m) : null, mine = !one || curve === m.group.value;
+    if (split && !curve) lost.push(r.line);
+    if (one && (mine ? !marked && (r.cells[m.group.col] ?? '').trim() !== curve : curve === '-')) out.otherRows = true;
+    if (!mine) continue;
     out.line.push(r.line);
-    let why = r.cells.length < n ? 'missing_field' : r.cells.length > n ? 'extra_field' : null;
+    let why = r.cells.length < n ? 'missing_field' : r.cells.length > n ? 'extra_field' : split && !curve ? 'no_group' : null;
     const row = act.map(([, col, f, def]) => {
       if (why || !ready) return NaN;
       const cell = r.cells[col];
       if (cell === '') { why = 'missing_value'; return NaN; }
-      const x = toNumber(cell, m.decimal);
-      if (x.bad) { why = x.bad === 'nonfinite' ? 'nonfinite_value' : 'invalid_numeric_token'; return NaN; }
+      const x = numberOf(cell, m);
+      if (x.bad) { why = badReason(x.bad, 'nonfinite_value'); return NaN; }
       return def.q === 'count' ? x.v : x.v * f + 0;
     });
     // one unusable cell leaves the whole row out: a value is never paired with a guess
@@ -141,6 +157,7 @@ export function readColumns(text, m) {
   }
   act.forEach(([r], k) => { out.cols[r] = Float64Array.from(vals[k]); });
   if (ready) {
+    if (lost.length && one) out.warnings.push(`${lost.length} row${lost.length > 1 ? 's' : ''} of the sheet ${lost.length > 1 ? 'have' : 'has'} no usable value in "${t.header[m.group.col]}" (line ${lost.slice(0, 5).join(', ')}${lost.length > 5 ? ', …' : ''}) and ${lost.length > 1 ? 'belong' : 'belongs'} to no dataset.`);
     if (!out.n.ok) need('rows', 'No row could be read with these settings.');
     if (out.n.bad) out.warnings.push(`${out.n.bad} row${out.n.bad > 1 ? 's' : ''} cannot be used (${lines(out, r => r)}). They stay in the table, marked, and are left out of plots and calculations.`);
     if (out.cols.t) { const back = out.line.filter((l, i) => i && out.cols.t[i] < out.cols.t[i - 1]); if (back.length) out.warnings.push(`The time goes back at line ${back.slice(0, 5).join(', ')}${back.length > 5 ? ', …' : ''}: several measurements in one file? Nothing is sorted; calculations that need increasing time will refuse it.`); }
@@ -157,7 +174,7 @@ export function statedMeta(name, text, m) {
   if (m.kind === 'cv') {
     const pre = (t?.preamble || []).join('\n'), v = pre.match(/^dE\/dt\s+([\d.,]+)\s*$/m), u = pre.match(/^dE\/dt unit\s+(\S+)\s*$/m);
     if (v && u && /^m?V\/s$/.test(u[1])) { out.rate = String(+v[1].replace(',', '.') * (u[1] === 'V/s' ? 1000 : 1)); from.rate = 'from the file header'; }
-    else { const r = Dunn.findScanRate(name); if (r) { out.rate = String(+r.toPrecision(6)); from.rate = 'from the file name'; } }
+    else { const own = m.sheet === undefined ? null : Dunn.findScanRate(m.sheet), r = own || Dunn.findScanRate(name); if (r) { out.rate = String(+r.toPrecision(6)); from.rate = own ? 'from the sheet name' : 'from the file name'; } }
   }
   const e = t && m.cols.E?.col !== null && m.cols.E ? `${t.header[m.cols.E.col]} ${t.units?.[m.cols.E.col] || ''}` : '';
   if (/\brhe\b/i.test(e)) { out.ref = 'rhe'; from.ref = 'from the column name'; } else if (/\b(she|nhe)\b/i.test(e)) { out.ref = 'she'; from.ref = 'from the column name'; }

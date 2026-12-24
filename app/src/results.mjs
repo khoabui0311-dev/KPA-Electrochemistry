@@ -1,5 +1,6 @@
 // Results of all samples: rows for the table and for the CSV file.
 import { toCsv } from '../lib/kpa_instrument_io.mjs';
+import { csvGuard } from './io/cells.mjs';
 import { isStale, usedName, methodName, GEOMETRY } from './analysis.mjs';
 import { isSigmaStale } from './fit.mjs';
 import { stateOf } from './integrity.mjs';
@@ -7,7 +8,7 @@ import { placeName } from './arcs.mjs';
 import { TK, SOURCES, isSeriesStale, oneArcNote, arrheniusAt, vtfAt } from './series.mjs';
 
 // a text cell that a spreadsheet would run as a formula gets a leading apostrophe
-const text = v => (typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+const text = csvGuard;
 
 const arcOf = r => (r.arcs || []).filter(a => r.use.includes(a.R));
 const COLUMNS = [
@@ -27,11 +28,11 @@ const COLUMNS = [
 export const quantityName = r => (r.quantity === 'diam' ? 'arc diameter' : r.quantity === 'circuit' ? r.use.join(' + ') : r.used === 'hf' ? 'high-frequency intercept' : 'total');
 /* the results of a sample: graphical (or typed) and from the circuit fit, each with its own state */
 export const resultsOf = (project, x) => [x.result && { source: 'graph', key: `${x.id}.result`, r: x.result, stale: isStale(project, x) }, x.fitSigma && { source: 'fit', key: `${x.id}.fitSigma`, r: x.fitSigma, stale: isSigmaStale(project, x) }].filter(Boolean);
-/* header and one row per result */
-export function resultRows(project) {
+/* header and one row per result; cell: how text is made safe (a workbook needs nothing, its text cells are never formulas) */
+export function resultRows(project, cell = text) {
   const rows = project.spectra.flatMap(x => {
     const imp = project.imports.find(i => i.id === x.importId), file = project.files.find(f => f.id === imp.fileId);
-    return resultsOf(project, x).map(({ r, key, stale }) => COLUMNS.map(([, get]) => text(get(x, r, { file, key, stale, project }) ?? null)));
+    return resultsOf(project, x).map(({ r, key, stale }) => COLUMNS.map(([, get]) => cell(get(x, r, { file, key, stale, project }) ?? null)));
   });
   return [COLUMNS.map(([name]) => name), ...rows];
 }
@@ -39,7 +40,7 @@ export function resultRows(project) {
 export const resultsCsv = (project, sep = ',') => toCsv({ rows: resultRows(project) }, sep);
 
 /* temperature series: one row per point, then the fitted parameters with their units */
-export function seriesRows(project) {
+export function seriesRows(project, cell = text) {
   const names = new Map(project.spectra.map(x => [x.id, x.name])), rows = [['Series', 'Status', 'Conductivity from', 'T (degC)', 'T (K)', 'Conductivity (S/cm)', 'Conductivity (S/m)', 'Relative uncertainty, geometry and repeats (%)', 'Branch', 'Used in fit', 'Arrhenius fit (S/cm)', 'VTF fit (S/cm)', 'Samples']], pars = [['Series', 'Status', 'Model', 'Parameter', 'Value', 'Standard error', 'Unit', 'Remark']];
   for (const o of project.series.filter(q => q.result)) {
     const r = o.result, state = stateOf(project, `series.${o.group}`, r, isSeriesStale(project, o), r.warnings.length > 0), st = state.csv, a = r.arr, v = r.vtf, blank = state.edited, range = r.range ? `fit range ${r.range.map(C => +C.toFixed(2)).join(' to ')} degC` : '';
@@ -55,6 +56,6 @@ export function seriesRows(project) {
     for (const w of r.warnings) pars.push([o.group, st, 'Warning', w]);
     const note = oneArcNote(project, o.group); if (note) pars.push([o.group, st, 'Interpretation', note]);
   }
-  return [...rows, [], ...pars].map(l => l.map(c => text(c ?? null)));
+  return [...rows, [], ...pars].map(l => l.map(c => cell(c ?? null)));
 }
 export const seriesCsv = (project, sep = ',') => toCsv({ rows: seriesRows(project) }, sep);

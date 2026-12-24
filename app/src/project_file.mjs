@@ -1,7 +1,8 @@
-// Saving and opening a project (file version 3: with technique datasets and results; versions 1 and 2 open unchanged): one JSON file with the original bytes of every data file, how it was read, the spectra,
+// Saving and opening a project (file version 3: with technique datasets and results; 4: the same, with Excel workbooks among the files; versions 1 and 2 open unchanged): one JSON file with the original bytes of every data file, how it was read, the spectra,
 // the settings and the results as they were calculated. Opening checks the data and never recalculates a result.
 import { sha256 } from './project.mjs';
 import { decodeBytes, review, IMPORTER_VERSION } from './importer.mjs';
+import { isWorkbook, openSource } from './io/sources.mjs';
 import { newFit, readCircuit, runsAway } from './fit.mjs';
 import { newTemp, newSettings } from './series.mjs';
 import { newAnalysis, METHODS, GEOMETRY, CHECKS } from './analysis.mjs';
@@ -11,7 +12,7 @@ import { doubtsOf, sealsOf } from './integrity.mjs';
 import { verify } from './verify.mjs';
 import { APP_VERSION, LIBRARY_COMMIT, LIBRARY_PINS } from './version.mjs';
 
-export const FORMAT = 'kpa-electrochemistry-project', VERSION = 3, EXTENSION = '.kpa.json';
+export const FORMAT = 'kpa-electrochemistry-project', VERSION = 4, EXTENSION = '.kpa.json';
 
 const toBase64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(t); };
 const fromBase64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
@@ -20,7 +21,7 @@ const fromBase64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
 export const stateText = p => JSON.stringify([p.name, p.files.map(f => [f.id, f.sha256]), p.imports, p.spectra, p.series, suiteState(p)]);
 
 export function saveProject(p, view = {}, now = new Date()) {
-  return JSON.stringify({ format: FORMAT, version: VERSION, savedAt: now.toISOString(), app: APP_VERSION, library: LIBRARY_COMMIT, libraryPins: LIBRARY_PINS, name: p.name, nextId: p.nextId,
+  return JSON.stringify({ format: FORMAT, version: p.files.some(f => isWorkbook(f.bytes)) ? VERSION : 3, savedAt: now.toISOString(), app: APP_VERSION, library: LIBRARY_COMMIT, libraryPins: LIBRARY_PINS, name: p.name, nextId: p.nextId,
     files: p.files.map(({ bytes, ...f }) => ({ ...f, size: bytes.length, base64: toBase64(bytes) })), imports: p.imports, spectra: p.spectra, series: p.series, doubts: doubtsOf(p), seals: sealsOf(p), ...saveSuite(p), view }, null, 1);
 }
 
@@ -44,6 +45,7 @@ export async function openProject(text) {
     let bytes = null;
     try { bytes = fromBase64(base64); } catch { /* reported below */ }
     check(isText(f.name) && bytes && bytes.length === size && await sha256(bytes) === f.sha256, `the data of "${f.name}" do not match their checksum`);
+    if (isWorkbook(bytes)) { try { await openSource(f.name, bytes); } catch (e) { check(false, e.message.replace(/\.$/, '')); } }
     files.push({ ...f, bytes });
   }
   const notes = [], seen = new Map();
@@ -53,7 +55,7 @@ export async function openProject(text) {
     // the stored rows must be what the original file gives with the stored mapping
     if (imp.settings.version === IMPORTER_VERSION) {
       let r = null;
-      try { r = review(decodeBytes(file.name, file.bytes), imp.settings); } catch { /* reported below */ }
+      try { r = review(decodeBytes(file.name, file.bytes, imp.settings.sheet), imp.settings); } catch { /* reported below */ }
       check(r && !r.problems.length, `the mapping of "${file.name}" cannot be applied`);
       const doubts = r.confirms.filter(c => !c.done);
       if (doubts.length) notes.push(`${file.name}: check the mapping (Edit mapping…). ${doubts.map(c => c.text).join(' ')}`);

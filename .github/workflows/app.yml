@@ -49,6 +49,8 @@ jobs:
         run: node app/e2e/v1.mjs
       - name: Other techniques in the real app
         run: node app/e2e/suite.mjs
+      - name: Excel, export and .mpr comparison in the real app
+        run: node app/e2e/io.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -102,6 +104,7 @@ jobs:
           node app/e2e/acceptance.mjs
           node app/e2e/v1.mjs
           node app/e2e/suite.mjs
+          node app/e2e/io.mjs
       - name: Keep the candidate for the owner's test
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4

@@ -1,12 +1,19 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Compare .mpr and .mpt</title><link rel="stylesheet" href="style.css"><script type="module" src="src/mpr_check.mjs"></script></head>
+<html lang="en"><head><meta charset="utf-8"><title>Compare .mpr and .mpt</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><script type="module" src="src/mpr_check.mjs"></script></head>
 <body class="page"><main>
 <h1>Compare a .mpr file with its .mpt export</h1>
-<p>The app does not import binary <code>.mpr</code> files yet. Before that is switched on, the reader must give the same numbers as EC-Lab. Choose <strong>one impedance measurement in both formats</strong>: the original <code>.mpr</code>, and the <code>.mpt</code> made from it in EC-Lab with "Export as text" (include freq, Re(Z), −Im(Z) and cycle number).</p>
-<p>Both files stay on this computer. The report holds no measured values and no file names, so you can pass it on.</p>
-<p><label>.mpr file <input type="file" id="mpr" accept=".mpr"></label></p>
-<p><label>.mpt file <input type="file" id="mpt" accept=".mpt"></label></p>
-<p><button type="button" id="compare" class="primary">Compare</button> <a href="./">Back to the app</a></p>
+<p>The app does not import binary <code>.mpr</code> files yet. Before that is switched on, the reader must give the same numbers as EC-Lab, for every file version you use.</p>
+<ol>
+<li>In EC-Lab, export each <code>.mpr</code> with "Export as text" and keep the file name. Impedance: include freq, Re(Z), −Im(Z) and cycle number. Other techniques: time, Ewe, I and cycle number.</li>
+<li>Choose the files, one pair or many, and press Compare.</li>
+<li>Save the records. The table says what is still missing. Each version needs three agreeing pairs of different measurements; for impedance one of them with several cycles.</li>
+<li>Someone else repeats the comparison. Only then is the version entered in the app (steps in <code>docs/IO-1.2.md</code>).</li>
+</ol>
+<p>All files stay on this computer. Report and records hold no measured values and no file names. The records hold checksums of the files, so that the same pair is not counted twice.</p>
+<p><label>.mpr files <input type="file" id="mpr" accept=".mpr" multiple></label></p>
+<p><label>.mpt files <input type="file" id="mpt" accept=".mpt" multiple></label></p>
+<p><label><input type="checkbox" id="real"> These are real measurements, and EC-Lab made each .mpt from its .mpr</label></p>
+<p><button type="button" id="compare" class="primary">Compare</button> <button type="button" id="save" disabled>Save records</button> <label>Add saved records <input type="file" id="load" accept=".json" multiple></label> <a href="./">Back to the app</a></p>
+<div id="state"></div>
 <pre id="report" aria-live="polite"></pre>
-<p class="help">Useful pairs: one with a single cycle, one with several cycles or repeated sweeps, and one from every EC-Lab version you use.</p>
 </main></body></html>
