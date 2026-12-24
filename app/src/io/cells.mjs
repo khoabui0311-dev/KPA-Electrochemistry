@@ -5,7 +5,7 @@
 //   '0,5      text that looks like a number            #N/A   an error of Excel      2026-01-31 10:00:00   a date or a clock time
 // "=" stands in front of whatever a formula gave: =1.5  =~0.5  ='0,5 (any text)  =#N/A  =TRUE. Text of a cell that itself
 // starts with one of = ' ~ gets a ' in front, so a mark is never mistaken. This file has no imports.
-const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i, ERROR = /^#(N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!|SPILL!|CALC!|GETTING_DATA|FIELD!|BLOCKED!|CONNECT!|BUSY!|UNKNOWN!)$/;
+const NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i, ERROR = /^#(N\/A|REF!|VALUE!|DIV\/0!|NAME\?|NUM!|NULL!|SPILL!|CALC!|GETTING_DATA|FIELD!|BLOCKED!|CONNECT!|BUSY!|UNKNOWN!)$/;
 const DATE = /^(\d{4}-\d\d-\d\d( \d\d:\d\d:\d\d(\.\d+)?)?|\d+:\d\d:\d\d(\.\d+)?|date [\d.+-].*)$/, BOOL = /^(TRUE|FALSE)$/, MARK = /^=?['~]?/;
 
 export const SHEET_REASONS = { formula_without_number: 'a formula without a saved number', excel_error: 'an Excel error value', date_or_time: 'a date or a clock time, not a number', true_false: 'TRUE or FALSE, not a number', no_group: 'no usable value in the column that separates the curves' };
@@ -65,9 +65,10 @@ export function sheetChecks(t, cols, { sheet = '', ack = [], label = null } = {}
 export const isSheetTick = id => /^(formula|scaled):/.test(id);
 
 /* ---------- text on its way into a CSV file ---------- */
-const N = '[+\\-]?(?:\\d+[.,]?\\d*|[.,]\\d+)(?:[eE][+\\-]?\\d+)?', NUMBERS = new RegExp(`^\\s*${N}(?:[;\\s]+${N})*\\s*$`), ALONE = new RegExp(`^${N}\\s*(?:$|[,;\\t\\r\\n])`);
+// there is one way only to read a run of digits: with two, the time to refuse a text grows with the square of its length or worse
+const N = '[+\\-]?(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)(?:[eE][+\\-]?\\d+)?', ONE = new RegExp(`^${N}$`), ALONE = new RegExp(`^${N}\\s*(?:$|[,;\\t\\r\\n])`);
 /* An apostrophe in front of everything a spreadsheet would read as the start of a formula: at the start of the text, and after
    a comma, semicolon, tab or line break inside it, because a program set to another separator starts a new cell there. */
 export const csvGuard = v => (typeof v !== 'string' ? v : v.replace(/^(?=[\t\r\n])/, "'").replace(/(^|[,;\t\r\n])((?:(?![,;\t\r\n])[\s"\u0000-\u001f\u00a0\ufeff])*)(?=[=+\-@＝＋－＠])/g, (all, sep, gap, at, whole) => (at + sep.length > 0 && ALONE.test(whole.slice(at + all.length)) ? all : `${sep}'${gap}`)));
-/* the same, but text that is nothing except numbers stays as it is */
-export const csvText = v => (typeof v === 'string' && NUMBERS.test(v) ? v : csvGuard(v));
+/* the same, but text that is nothing except numbers (each part between spaces or semicolons) stays as it is */
+export const csvText = v => (typeof v === 'string' && v.trim().split(/[;\s]+/).every(q => ONE.test(q)) ? v : csvGuard(v));

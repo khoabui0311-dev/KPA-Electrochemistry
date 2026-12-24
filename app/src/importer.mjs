@@ -110,7 +110,7 @@ export function toNumber(cell, decimal) {
   if (/\s/.test(t) || t.includes(decimal === ',' ? '.' : ',')) return { bad: 'token' };
   const v = Instr.num(t);
   if (Number.isFinite(v)) return { v };
-  return { bad: /^[+-]?(\d+[.,]?\d*|[.,]\d+)e[+-]?\d+$/i.test(t) ? 'nonfinite' : 'token' };
+  return { bad: /^[+-]?(\d+([.,]\d*)?|[.,]\d+)e[+-]?\d+$/i.test(t) ? 'nonfinite' : 'token' };
 }
 /* a cell with the settings of its table: the cells of a worksheet carry marks (io/cells.mjs), those of a text file do not */
 export const numberOf = (cell, s) => (s.sheet === undefined ? toNumber(cell, s.decimal) : sheetNumber(cell, t => toNumber(t, s.decimal)));

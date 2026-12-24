@@ -2,7 +2,7 @@
 // number rules of the EIS importer. A mapping says which column is what and in which unit; every line keeps its number and,
 // when it cannot be used, the reason. Unit words are read from the header; a missing or contradicting unit is asked for.
 import { linesOf, readRecord, readTable, isMpt, declaredHeader, looksNumeric, decimalOf as decimalIn, numberOf, toNumber, badReason, DELIMITERS } from '../importer.mjs';
-import { sheetChecks, sheetLabel, bare, bareText } from '../io/cells.mjs';
+import { sheetChecks, sheetLabel, isSheetTick, bare, bareText } from '../io/cells.mjs';
 import { Dunn } from '../../lib/kpa_cv.mjs';
 
 /* quantity -> {unit: [factor to the working unit, pattern after normalising the text, basis]} */
@@ -37,15 +37,15 @@ export const KINDS = {
 export const WORKING = { time: 's', volt: 'V', length: 'm', soc: 'fraction', count: '' };
 
 /* ---------- unit words ---------- */
-const plain = u => String(u || '').replace(/[μµ]/g, 'u').replace(/[⁻−–]/g, '-').replace(/¹/g, '1').replace(/²/g, '2').replace(/\^/g, '').replace(/\s+vs\.?.*$/i, '').replace(/[·⋅*]|\.(?=\D)/g, ' ').trim()
+const plain = u => String(u || '').replace(/[μµ]/g, 'u').replace(/[⁻−–]/g, '-').replace(/¹/g, '1').replace(/²/g, '2').replace(/\^/g, '').replace(/(?<!\s)\s+vs\.?.*$/i, '').replace(/[·⋅*]|\.(?=\D)/g, ' ').replace(/\s+/g, ' ').trim()
   .replace(/\s*\/?\s*cm-2$/, '/cm2').replace(/\s*\/?\s*m-2$/, '/m2').replace(/\s+g-1$/, '/g').replace(/\s+/g, '');
 export function unitKey(q, text) { const p = plain(text); return p || q === 'count' ? Object.keys(UNITS[q]).find(k => UNITS[q][k][1].test(p)) ?? null : null; }
 /* a header cell -> {name, unit text} */
 export function splitHeader(cell) {
   const s = String(cell ?? '').trim();
-  let m = s.match(/^(.*?)\s*[[(]([^[\]()]*)[\])]\s*$/) || s.match(/^([^/]+?)\s*\/\s*(.+)$/);
+  let m = s.match(/^(.*?)(?:(?<!\s)\s+)?[[(]([^[\]()]*)[\])]\s*$/) || s.match(/^([^/]+?)(?:(?<!\s)\s+)?\/\s*(.+)$/);
   if (m) return { name: m[1].replace(/_/g, ' ').trim(), unit: m[2].trim() };
-  m = s.match(/^(.+?)[\s_]+([^\s_]+)$/);
+  m = s.match(/^(.+?)(?:(?<=^.)|(?<![\s_]))[\s_]+([^\s_]+)$/);
   if (m && Object.keys(UNITS).some(q => q !== 'count' && q !== 'soc' && unitKey(q, m[2]))) return { name: m[1].replace(/_/g, ' ').trim(), unit: m[2] };
   return { name: s.replace(/_/g, ' '), unit: '' };
 }
@@ -104,9 +104,10 @@ export function groupsIn(text, m) { const t = table(text, m), used = chosen(m).m
 
 /* ---------- apply a mapping ---------- */
 /* -> {table, line[], reason[] (null: used), cols {role: Float64Array in the working unit, NaN where unusable}, basis {role},
-       n {ok, bad, blank}, problems [{field, text}], confirms, warnings, ready} */
+       n {ok, bad, blank}, problems [{field, text}], confirms, warnings, ready,
+       otherRows: a draft of the Excel import read other rows for this curve (see readStored in datasets.mjs)} */
 export function readColumns(text, m) {
-  const out = { table: null, line: [], reason: [], cols: {}, basis: {}, n: { ok: 0, bad: 0, blank: 0 }, problems: [], confirms: [], warnings: [], ready: false };
+  const out = { table: null, line: [], reason: [], cols: {}, basis: {}, n: { ok: 0, bad: 0, blank: 0 }, problems: [], confirms: [], warnings: [], ready: false, otherRows: false };
   const need = (field, t) => out.problems.push({ field, text: t }), K = KINDS[m.kind];
   if (m.headerLine === null) { need('headerLine', 'No table was found. Enter the line with the column names (0 if there is none) and the separator.'); return out; }
   let t;
@@ -128,16 +129,19 @@ export function readColumns(text, m) {
   if (m.group && !(m.group.col < n)) need('group', 'The column that separates the curves does not exist.');
   if (m.sheet !== undefined) { const c = sheetChecks(t, act.map(a => a[1]), { sheet: m.sheet, ack: m.ack, label: m.group && m.group.col < n ? m.group.col : null }); out.confirms.push(...c.confirms); out.warnings.push(...c.warnings); }
   const ready = !out.problems.length, vals = act.map(() => []), lost = [];
+  // a cell can hold any text, "-" too: whether curves are separated is never told by a label
+  const split = m.sheet !== undefined && !!m.group, one = split && m.group.value !== undefined, marked = split && out.confirms.some(c => isSheetTick(c.id) && c.id.split(':')[1] === String(m.group.col));
   for (const r of t.records) {
     if (!r.cells.some(Boolean)) { out.n.blank++; continue; }
     if (r.units) continue;
     if (m.sheet === undefined) { if (m.group && m.group.value !== undefined && curveOf(r.cells[m.group.col], m) !== m.group.value) continue; }
     else if (act.length && act.every(a => !r.cells[a[1]])) { out.n.blank++; continue; }        // a note beside the table, or a longer table next to it
-    const curve = m.sheet !== undefined && m.group ? curveOf(r.cells[m.group.col], m) : '-';
-    if (!curve) lost.push(r.line);
-    if (curve !== '-' && m.group.value !== undefined && curve !== m.group.value) continue;
+    const curve = split ? curveOf(r.cells[m.group.col], m) : null, mine = !one || curve === m.group.value;
+    if (split && !curve) lost.push(r.line);
+    if (one && (mine ? !marked && (r.cells[m.group.col] ?? '').trim() !== curve : curve === '-')) out.otherRows = true;
+    if (!mine) continue;
     out.line.push(r.line);
-    let why = r.cells.length < n ? 'missing_field' : r.cells.length > n ? 'extra_field' : curve ? null : 'no_group';
+    let why = r.cells.length < n ? 'missing_field' : r.cells.length > n ? 'extra_field' : split && !curve ? 'no_group' : null;
     const row = act.map(([, col, f, def]) => {
       if (why || !ready) return NaN;
       const cell = r.cells[col];
@@ -153,7 +157,7 @@ export function readColumns(text, m) {
   }
   act.forEach(([r], k) => { out.cols[r] = Float64Array.from(vals[k]); });
   if (ready) {
-    if (lost.length && m.group.value !== undefined) out.warnings.push(`${lost.length} row${lost.length > 1 ? 's' : ''} of the sheet ${lost.length > 1 ? 'have' : 'has'} no usable value in "${t.header[m.group.col]}" (line ${lost.slice(0, 5).join(', ')}${lost.length > 5 ? ', …' : ''}) and ${lost.length > 1 ? 'belong' : 'belongs'} to no dataset.`);
+    if (lost.length && one) out.warnings.push(`${lost.length} row${lost.length > 1 ? 's' : ''} of the sheet ${lost.length > 1 ? 'have' : 'has'} no usable value in "${t.header[m.group.col]}" (line ${lost.slice(0, 5).join(', ')}${lost.length > 5 ? ', …' : ''}) and ${lost.length > 1 ? 'belong' : 'belongs'} to no dataset.`);
     if (!out.n.ok) need('rows', 'No row could be read with these settings.');
     if (out.n.bad) out.warnings.push(`${out.n.bad} row${out.n.bad > 1 ? 's' : ''} cannot be used (${lines(out, r => r)}). They stay in the table, marked, and are left out of plots and calculations.`);
     if (out.cols.t) { const back = out.line.filter((l, i) => i && out.cols.t[i] < out.cols.t[i - 1]); if (back.length) out.warnings.push(`The time goes back at line ${back.slice(0, 5).join(', ')}${back.length > 5 ? ', …' : ''}: several measurements in one file? Nothing is sorted; calculations that need increasing time will refuse it.`); }

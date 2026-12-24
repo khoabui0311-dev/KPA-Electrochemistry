@@ -1,6 +1,6 @@
 // The technique part of a project file. Datasets are stored as file + mapping, never as numbers; results exactly as they
 // were calculated, with a checksum, so a value changed outside the app is not shown as a calculated one.
-import { digestOf } from './workflow.mjs';
+import { digestOf, checkDraft } from './workflow.mjs';
 import { KINDS } from './columns.mjs';
 import { readStored } from './datasets.mjs';
 import { workflow } from './registry.mjs';
@@ -10,13 +10,14 @@ export const suiteState = p => [p.datasets, p.forms, p.results.map(r => [r.id, r
 export const saveSuite = p => ({ datasets: p.datasets, forms: p.forms, results: p.results });
 export async function openSuite(d, files, notes, check) {
   const isText = v => typeof v === 'string', obj = v => v && typeof v === 'object' && !Array.isArray(v), texts = v => Array.isArray(v) && v.every(isText);
-  const datasets = (d.datasets || []).map(x => {
+  const before = (d.datasets || []).map(x => x.byLabel), datasets = (d.datasets || []).map(x => {
     const file = files.find(f => f.id === x.fileId), K = KINDS[x.kind];
     check(file && K && isText(x.name) && Number.isInteger(x.slot) && x.slot >= 0 && obj(x.mapping) && x.mapping.kind === x.kind && obj(x.mapping.cols) && Array.isArray(x.mapping.ack) && obj(x.meta) && obj(x.techs) && Array.isArray(x.exclude) && x.exclude.every(Number.isInteger), 'a dataset is incomplete');
     let r = null; try { r = readStored(file, x, notes); } catch { /* reported below */ }
     check(r, `the mapping of "${x.name}" cannot be applied to its file`);
     return x;
   });
+  if (datasets.some((x, i) => x.byLabel && !before[i])) notes.push('A draft of the Excel import could read other rows of the sheet for these datasets: export their data again.');
   const results = [];
   for (const r of d.results || []) {
     check(obj(r.inputs) && Array.isArray(r.inputs.datasets) && isText(r.workflow) && isText(r.title) && isText(r.tool) && Number.isFinite(Date.parse(r.computedAt)) && Array.isArray(r.values) && Array.isArray(r.figures) && texts(r.warnings) && texts(r.methods)
@@ -26,5 +27,7 @@ export async function openSuite(d, files, notes, check) {
     results.push(r);
   }
   if (results.some(r => r.inputs.library !== LIBRARY_COMMIT)) notes.push('Some technique results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
-  return { datasets, forms: obj(d.forms) ? d.forms : {}, results };
+  const forms = obj(d.forms) ? d.forms : {};
+  for (const r of results) { const why = await checkDraft({ files, datasets, forms, results }, workflow(r.workflow), r); if (why) notes.push(why); }
+  return { datasets, forms, results };
 }

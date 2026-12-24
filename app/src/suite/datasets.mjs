@@ -19,13 +19,21 @@ export function dataOf(p, d) {
 }
 /* the mapping of a saved dataset, applied to its file; null when it does not fit. Projects of the first draft of the Excel
    import (#34, 40d8e45) may use values of formulas that nobody confirmed for that sheet, and name a curve as it was written in
-   the cell. They open with a note, and the changed mapping puts the results made from them out of date */
+   the cell. They open with a note, and the changed mapping puts the results made from them out of date.
+   The drafts could also read other rows for a curve: 40d8e45 only the cells written alike, 91a09b7 the rows labelled "-" with
+   every curve. byLabel says that the rows of this dataset were read by the label alone; it is set only where that makes a
+   difference and is part of the signature, so results without it are checked (persist.mjs) */
 export function readStored(file, d, notes) {
-  const m = d.mapping, text = textOf(file, m.sheet);
+  const m = d.mapping, text = textOf(file, m.sheet), saved = m.group?.value;
   if (m.sheet !== undefined && m.group?.value !== undefined && !groupsIn(text, m).includes(m.group.value)) m.group = { ...m.group, value: curveOf(m.group.value, m) };
   const r = readColumns(text, m), open = r.confirms.filter(c => !c.done);
   if (r.problems.length || !open.every(c => isSheetTick(c.id))) return null;
   if (open.length) { m.v = 2; notes.push(`${d.name}: check the mapping (Edit mapping…). ${open.map(c => c.text).join(' ')}`); }
+  if (r.otherRows && !d.byLabel) {
+    const count = `${r.n.ok + r.n.bad} row${r.n.ok + r.n.bad > 1 ? 's' : ''}`;
+    d.byLabel = true;
+    notes.push(`${d.name}: uses the ${count} with ${r.table.header[m.group.col]} = ${m.group.value}${saved === m.group.value ? '' : ', however the value is written. A dataset with the same label holds the same rows: remove one'}.`);
+  }
   return r;
 }
 const freeSlot = p => { const used = p.datasets.map(x => x.slot); let k = 0; while (used.includes(k)) k++; return k; };
@@ -45,6 +53,7 @@ export async function addDatasets(p, { name, bytes, source, mapping, tech, meta 
     const d = { id: id(p, 'D'), fileId: file.id, name: value === undefined ? label : `${label} (${all.table.header[m.group.col]} ${value})`, kind: m.kind, mapping: m, meta: {}, exclude: [], techs: { [tech]: true }, slot: freeSlot(p) };
     d.meta = { ...statedMeta(name, text, m).meta, ...(value === undefined ? meta : Object.fromEntries(Object.entries(meta).filter(([k]) => k !== 'rate' && k !== 'soc'))) };
     p.datasets.push(d);
+    if (dataOf(p, d).otherRows) d.byLabel = true;
     return d;
   });
 }
@@ -52,7 +61,7 @@ export function remap(p, d, mapping) {
   const r = readColumns(textOf(fileOf(p, d), mapping.sheet), mapping);
   if (!r.ready) throw new Error('The mapping is not complete.');
   if (mapping.kind !== d.mapping.kind || mapping.headerLine !== d.mapping.headerLine) d.exclude = [];
-  d.mapping = structuredClone(mapping); d.kind = mapping.kind;
+  d.mapping = structuredClone(mapping); d.kind = mapping.kind; if (r.otherRows) d.byLabel = true;
 }
 export function removeDataset(p, ident) { p.datasets = p.datasets.filter(d => d.id !== ident); pruneFiles(p); }
 export const datasetsFor = (p, tech) => p.datasets.filter(d => Object.hasOwn(d.techs, tech));
@@ -64,5 +73,5 @@ export function payload(p, d) {
   return { id: d.id, name: d.name, slot: d.slot, kind: d.kind, meta: structuredClone(d.meta), basis: r.basis, cols, line: r.line, dropped: r.n.bad, excluded: d.exclude.length };
 }
 /* what identifies the data of a dataset in a stored result */
-export const signature = (p, d, metaKeys) => ({ id: d.id, sha256: fileOf(p, d).sha256, mapping: { ...d.mapping, ack: undefined }, exclude: [...d.exclude].sort((a, b) => a - b), meta: Object.fromEntries((metaKeys || Object.keys(d.meta)).filter(k => String(d.meta[k] ?? '') !== '').sort().map(k => [k, d.meta[k]])) });
+export const signature = (p, d, metaKeys) => ({ id: d.id, sha256: fileOf(p, d).sha256, mapping: { ...d.mapping, ack: undefined }, exclude: [...d.exclude].sort((a, b) => a - b), meta: Object.fromEntries((metaKeys || Object.keys(d.meta)).filter(k => String(d.meta[k] ?? '') !== '').sort().map(k => [k, d.meta[k]])), ...(d.byLabel ? { byLabel: true } : {}) });
 export { KINDS };

@@ -21,7 +21,7 @@ Excel works for every technique: EIS, CV, charge–discharge, polarization/LSV, 
 - You choose the sheets. Each sheet then gets the same column, unit, sign and cycle questions as a text file. Several sheets or files go one after the other; one broken file does not stop the rest, and **Details…** lists what happened to each.
 - The line number is the Excel row number. An unusable row stays in the table with its reason and never becomes 0.
 - **Formulas** are not calculated. If a used column holds formulas, also ones that return text, you must confirm that the values saved by Excel may be used. The question names the column and the rows. It is asked again for every sheet and every file, also when you reuse a mapping for a batch. A formula without a saved value, or with an error, is not usable.
-- **Several curves in one sheet** are separated by value: `10`, a formula that gave `10` and `10` stored as text are one curve. Rows without a usable value there belong to no dataset and are named.
+- **Several curves in one sheet** are separated by value: `10`, a formula that gave `10` and `10` stored as text are one curve. Any text can be a label, `-` too. Rows with an empty cell or without a usable value there belong to no dataset and are named.
 - **Percent and "thousands" formats** show another number than the cell holds. The stored number is used, after you confirm it.
 - Dates, clock times, TRUE/FALSE and errors such as `#N/A` are not numbers. Numbers stored as text are read, with a remark. Merged cells: only the first has a value. Hidden sheets and rows are named.
 - The project keeps the original workbook once, with its SHA-256, and the sheet name of every dataset.
@@ -85,3 +85,9 @@ Library pins, one per tool:
 Left for you: `app/src/version.mjs` (still 1.1.0-rc.8), `PLAN.md` and `FEATURES.md`. `app/lib/` and the calculations are unchanged.
 
 A project saved by the first draft (`40d8e45`) opens. Where values of formulas were never confirmed for that sheet, a note asks to check the mapping, and *Provenance* says NOT CONFIRMED. Technique results made from them are out of date; EIS results keep their state.
+
+The drafts could also read wrong rows for one of several curves of a sheet: `91a09b7` added the rows labelled `-` to every other curve, and `40d8e45` made two curves of the number 10 and the text `10`. Where a sheet has such cells, a project opens like this:
+
+- Each dataset holds only the rows with its label. A note says so once, and the dataset is stored with `byLabel`.
+- Each technique result made from these datasets by a draft is calculated once more while opening, only to compare. If it is the same, it stays current. If not, it is shown as saved, out of date, and a note names it. Simulations are not repeated: they are always marked out of date.
+- CSV files, workbooks without such cells, and version 3 projects are read and stored as before.

@@ -100,6 +100,26 @@ await check('io: findings of the review', async t => {
   await t.step('saved and opened again: nothing is asked again, nothing changes', async () => { const a = await t.save('#save', 'rev.kpa.json'); const q = await t.open(); await q.setInputFiles('#project-input', a); await status(q, /Opened rev/); assert.doesNotMatch(await t.text('#status'), /check the mapping/); const [x, y] = [a, await t.save('#save', 'rev-2.kpa.json')].map(n => { const d = JSON.parse(readFileSync(n)); delete d.savedAt; delete d.view; return d; }); assert.equal(x.version, 4); assert.deepEqual(y, x); });
 });
 
+await check('io: a curve labelled "-"', async t => {
+  const { p } = t, j = Array.from({ length: 12 }, (_, i) => +(0.01 + 0.18 * i).toFixed(3)), rows = [['A', 0], ['B', 0.08], ['-', 0.216]].flatMap(([s, a]) => j.map(x => [+(1.48 + 0.05 * Math.log10(x / 0.01) + (0.13 + a) * x).toFixed(4), x, s]));
+  const table = [['Cell voltage (V)', 'Current density (A/cm2)', 'Sample'], ...rows], book = file('dash.xlsx', await rawBook({ Cell: rowsXml(table) })), csv = file('dash.csv', table.map(r => r.join(',')).join('\n')), names = f => p.locator('#datasets li', { hasText: f });
+  const form = { type: 'water', catP: 'H2', anP: 'O2', T: '80', feC: '100', feA: '100', jT: '1' }, volts = async () => +(await t.cells('At the chosen currents', 'U (V)'))[0];
+  await t.step('workbook and CSV file give each curve its own rows and the same electrolyzer result', async () => {
+    await t.tech('ely'); const got = [];
+    for (const f of [book, csv]) { await p.setInputFiles('#file-input', f); await p.selectOption('#ds-group', '2'); await p.waitForFunction(() => /3 datasets: A, B, -/.test(document.querySelector('dialog').textContent)); await p.click('#ds-ok:enabled'); await status(p, /Imported 3 datasets/); assert.match(await report(p), /36 rows used, 0 not usable/); await t.tech('ely', 'data'); await names(f === book ? 'Cell (Sample A)' : 'dash (Sample A)').locator('.pick').click(); assert.match(await t.text('#center, main'), /12 rows used by calculations/); }
+    for (const n of ['Cell (Sample A)', 'dash (Sample A)']) { await t.tech('ely', 'ely-cell'); await p.click('#tick-none'); await t.tick(); await names(n).locator('input').click(); await t.tick(); if (!got.length) await t.form(form); await t.run(); got.push(await volts()); }
+    near(got[0], 1.70995, 1e-3); assert.equal(got[0], got[1]); await t.shot('io-8-dash');
+  });
+  await t.step('CSV export with numbers followed by a word takes no time', async () => {
+    const note = Array.from({ length: 40 }, (_, i) => 20261201 + i).join(' ') + ' operator KB'; await t.tech('cat'); await p.setInputFiles('#file-input', file('note.csv', `E (V),I (A),Note\n0.1,1,x\n0.2,2,x\n0.3,bad,${note}\n`)); await p.selectOption('#ds-kind', 'iv'); await p.click('#ds-ok:enabled'); await status(p, /Imported 1 dataset/);
+    await p.click('#export-data'); await p.selectOption('#xd-scope', 'project'); await p.selectOption('#xd-format', 'csv'); const z = readFileSync(await t.save('#xd-ok', 'note.zip')).toString('utf8'); assert.ok(z.includes(note)); assert.equal((z.match(/only rows with Sample \[column (C|3)\] = A/g) || []).length, 2);
+  });
+  await t.step('a project of the draft that mixed the rows: note, own rows, result out of date until calculated again', async () => {
+    const q = await t.open(); await q.setInputFiles('#project-input', path.join(root, 'fixtures/synthetic/project/draft_91a09b7.kpa.json')); await status(q, /Sample A\): uses the 12 rows with Sample = A[\s\S]*comes from other rows of the sheet/);
+    await t.tech('ely', 'ely-cell'); assert.match(await t.text('#result-state'), /out of date/i); await t.shot('io-9-draft'); await t.run(); near(+(await t.cells('At the chosen currents', 'U (V)'))[0], 1.70995, 1e-3);
+  });
+});
+
 await check('io: .mpr comparison', async t => {
   const { p } = t, pair = (k, cycles, change = r => r) => { const rows = eisRows(k, cycles); return [file(`run${k}.mpr`, mprFile({ ids: EIS_IDS, rows })), file(`run${k}.mpt`, mptFile(EIS_HEAD, change(rows.map(r => r.slice(1)))))]; };
   const all = [pair(1, 2), pair(2, 1), pair(3, 1)], state = () => p.innerText('#versions');

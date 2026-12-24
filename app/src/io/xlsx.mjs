@@ -128,7 +128,7 @@ function readShared(xml) {
 }
 
 /* ---------- one worksheet ---------- */
-const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+const NUMBER = /^[+-]?(\d+(\.\d*)?|\.\d+)(e[+-]?\d+)?$/i;
 const column = ref => { let n = 0, i = 0; for (; i < ref.length; i++) { const c = ref.charCodeAt(i); if (c >= 65 && c <= 90) n = n * 26 + c - 64; else break; } return n && i <= 3 && /^[1-9]\d*$/.test(ref.slice(i)) ? [n - 1, +ref.slice(i) - 1] : damaged(`cell address ${ref.slice(0, 12)}`); };
 const quoted = s => (s.includes('"') ? `"${s.replace(/"/g, '""')}"` : s);
 const looksNumeric = s => Number.isFinite(Instr.num(s)) && !/\d\s+\d/.test(s);
