@@ -1,0 +1,8 @@
+// minimal: the two required findings
+const T=process.env.TREE, large=!/old$/.test(T); const { check, file } = await import(`${T}/app/e2e/driver.mjs`); const { freqs, csv } = await import(`${T}/app/tests/synthetic.mjs`);
+const cell=(Rs,R,C)=>f=>{const w=2*Math.PI*f,x=w*R*C;return [Rs+R/(1+x*x),-1/(w*1e-4)-R*x/(1+x*x)];};
+await check('f1', async t=>{const {p,set}=t; await p.setViewportSize({width:1366,height:768}); await t.load([file('s.csv',csv(freqs(1e7,1,8),cell(5,100,1e-9)))]); await p.selectOption('#geo-kind','through'); await set('#geo-thick','50'); await set('#geo-area','1');
+ await t.targets('#calculate-all'); await p.selectOption('#method','manual'); await p.click('#tab-results'); const row=()=>p.locator('#results-table tbody tr').allInnerTexts().then(l=>l.map(s=>s.replace(/\s+/g,' ').slice(0,110))); console.log('before',await row());
+ await p.click('#calculate-all'); console.log('list:',(await p.locator('#targets li').innerText()).replace(/\s+/g,' ')); await p.screenshot({path:`${process.env.E2E_OUT}/F1-list.png`}); await p.click('#targets-ok'); await t.tick(); console.log('after',await row());
+ if(!large) return; const af=()=>p.evaluate(()=>document.activeElement.id||document.activeElement.tagName); await p.click('#tab-fit'); await p.focus('#fit-large'); await p.keyboard.press('Enter'); await p.waitForTimeout(300); console.log('Large view by Enter, focus:',await af()); await p.keyboard.press('Enter'); await p.waitForTimeout(200); console.log('Enter again: still large',await p.locator('.fit-large').count()); await p.focus('#focus-plots'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); console.log('compare, Focus plots by Enter, focus:',await af());
+});

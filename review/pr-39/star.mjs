@@ -1,0 +1,25 @@
+import { readFileSync } from 'node:fs'; const T=process.env.TREE; const { check, file } = await import(`${T}/app/e2e/driver.mjs`); const { freqs, csv } = await import(`${T}/app/tests/synthetic.mjs`);
+const cell=(Rs,R,C)=>f=>{const w=2*Math.PI*f,x=w*R*C;return [Rs+R/(1+x*x),-1/(w*1e-4)-R*x/(1+x*x)];};
+await check('star', async t=>{const {p,set}=t; const N=['A','B','C']; await p.setViewportSize({width:1366,height:768});
+ await t.load(N.map((n,i)=>file(n+'_cell.csv',csv(freqs(1e7,1,8),cell(5,100*(i+1),1e-9)))));
+ for(const n of N){await t.pick(n+'_cell'); await p.click('#tab-fit'); await set('#fit-circuit','R1-p(R2,C1)-C2'); await p.check('[id="use-R2"]'); await p.selectOption('#geo-kind','through'); await set('#geo-thick','50'); await set('#geo-area','1'); await p.click('#fit-run'); await p.waitForFunction(()=>/fit.* finished/i.test(document.querySelector('#status').textContent)&&!document.querySelector('#fit-stale'));}
+ await t.targets('#calculate-all'); await p.click('#fit-sigma-all'); await p.check('#targets-way-fit'); await p.click('#targets-ok'); await t.tick(); await p.click('#tab-results');
+ const rows=()=>p.locator('#results-table tbody tr').evaluateAll(l=>l.map(r=>`${r.children[1].textContent[0]}/${/^Circuit/.test(r.children[5]?.textContent)?'fit':'panel'}:${r.children[0].textContent.trim().slice(0,60)}[${r.children[2].textContent}]`).join('  '));
+ const state=async()=>`open ${(await p.locator('#panel h2').first().innerText())[0]}, plotted ${await p.locator('#legend').innerText().then(s=>s.replace(/_cell/g,'').replace(/\s+/g,''))}, ${(await t.text('#summary')).replace(/\s+/g,' ')}`;
+ const mk=(n,src)=>p.locator(`#results-table tbody tr`,{hasText:n+'_cell'}).filter({hasText:src}).locator('button').first().click();
+ console.log('none marked:',await rows()); console.log('hint:',await t.text('#results-open'));
+ await mk('A','Circuit fit'); await mk('B','Resistance panel'); await t.tick(); console.log('A fit, B panel marked:',await rows(),'|',await state());
+ // apart: open another, hide the marked ones, batch only C
+ await t.pick('C_cell'); await p.locator('#datasets li',{hasText:'A_cell'}).locator('.eye, input, button').first().click(); await t.tick(); console.log('C open, A hidden:',await state()); await p.click('#tab-results'); console.log('  marks:',await rows());
+ await p.click('#calculate-all'); console.log('batch list, preselected:',await p.locator('#targets li input:checked').count(),'| notes graph:',(await p.locator('#targets li small').allInnerTexts()).join(' / ')); await p.check('#targets-way-fit'); console.log('   notes fit:',(await p.locator('#targets li small').allInnerTexts()).join(' / ')); await p.click('#targets-cancel'); await t.targets('#calculate-all',['C_cell']); console.log('after batch of C only:',await rows());
+ // export dialog against the file
+ await p.click('#export-data'); await p.waitForTimeout(150); console.log('dialog:',(await t.text('#xd-contents')).replace(/\s+/g,' '),'|',await t.text('#xd-also')); await p.selectOption('#xd-format',(await p.locator('#xd-format option').evaluateAll(l=>l.map(o=>o.value))).find(v=>/^csv/.test(v))); const zip=await t.save('#xd-ok','star.zip'); await t.tick();
+ const c=readFileSync(await t.save('#export-csv','star.csv'),'utf8').trim().split(/\r?\n/); console.log('CSV ,:',c.map(l=>l.split(',')[0]+' … '+l.split(',').at(-1)).join(' | ')); const d=readFileSync(await t.save('#export-csv-semi','star2.csv'),'utf8').trim().split(/\r?\n/); console.log('CSV ;:',d.map(l=>l.split(';').at(-1)).join(' | '));
+ await t.save('#save','star.kpa.json'); console.log('dirty after save:',await p.locator('text=not saved').count());
+ // undo by typing the value back
+ await t.pick('A_cell'); await set('#geo-thick','60'); await p.click('#tab-results'); console.log('A 60 µm:',(await rows()).split('  ').slice(0,2).join('  ')); const l=readFileSync(await t.save('#export-csv','lapsed.csv'),'utf8').trim().split(/\r?\n/); console.log('  CSV:',l.slice(1,3).map(q=>q.split(',').at(-1)).join(' | ')); await t.save('#save','lapsed.kpa.json');
+ await set('#geo-thick','50'); console.log('A back to 50:',(await rows()).split('  ').slice(0,2).join('  '));
+ await p.click('#tab-fit'); await p.click('#fit-run'); await p.waitForFunction(()=>/fit.* finished/i.test(document.querySelector('#status').textContent)); await p.click('#tab-results'); console.log('A fitted again:',(await rows()).split('  ').slice(0,2).join('  ')); await p.click('#tab-fit'); await p.click('#fit-sigma'); await p.click('#tab-results'); console.log('A σ again:',(await rows()).split('  ').slice(0,2).join('  ')); await t.shot('star-lapsed');
+ await mk('A','Circuit fit'); await t.tick(); console.log('lapsed mark removed:',(await rows()).split('  ').slice(0,2).join('  ')); await mk('A','Circuit fit'); await mk('A','Resistance panel'); await t.tick(); console.log('moved to panel:',(await rows()).split('  ').slice(0,2).join('  '),'| status',await t.text('#status'));
+ await p.focus('#mark-S3-graph').catch(()=>{}); await p.keyboard.press('Enter'); await t.tick(); console.log('focus after Enter on a mark:',await p.evaluate(()=>document.activeElement.id));
+});

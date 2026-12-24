@@ -1,0 +1,3 @@
+import { writeFileSync } from 'node:fs'; const T=process.env.TREE; const { check } = await import(`${T}/app/e2e/driver.mjs`);
+await check('gcd', async t=>{const {p}=t; const only=async re=>{for(const l of await p.locator('#datasets li').all()){const b=l.locator('input[type=checkbox]').first(); if(await b.count()&&await b.isEnabled()) await b.setChecked(re.test(await l.innerText()));}}; const f={type:'cap',setup:'2E',per:'mass',mass:'10'};
+ await t.tech('gcd'); await t.demo(); await p.click('#tab-gcd-rate'); await only(/capacitor/); await t.form(f); await t.run(); await p.click('#tab-gcd-cycling'); await only(/cycling/); await t.form(f); await t.run(); await t.save('#save','p-gcd.kpa.json');});
