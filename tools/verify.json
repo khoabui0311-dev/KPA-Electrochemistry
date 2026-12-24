@@ -19,10 +19,10 @@
     "e2e-v1": { "run": "node app/e2e/v1.mjs", "exists": "app/e2e/v1.mjs", "lane": "e2e", "steps": "all (\\d+) steps passed" },
     "e2e-suite": { "run": "node app/e2e/suite.mjs", "exists": "app/e2e/suite.mjs", "lane": "e2e", "steps": "all (\\d+) steps passed" },
     "package": { "run": "{python} tools/build_windows.py --out {out}", "exists": "tools/build_windows.py", "about": "builds the portable zip; does not start it" },
-    "windows": { "external": "Windows tests and the packaged app run only in CI (app.yml)", "ci": "windows-latest" }
+    "windows": { "external": "Windows tests and the packaged app run only in CI (app.yml)", "ci": ["^test \\(windows-latest\\)$", "^package \\(windows-latest\\)$"], "ciHead": true }
   },
   "focus": {
-    "ignore": "\\.(md|cmd|txt|gitignore)$|^\\.|^tools/verify\\.",
+    "ignore": "\\.(md|gitignore)$|^\\.|^tools/verify\\.",
     "suites": [{ "check": "unit", "match": "^app/tests/.*\\.test\\.mjs$", "run": "node --test {files}" }],
     "rules": [
       { "match": "^(app/lib/|library\\.lock\\.json)", "checks": ["lib-copies"] },
