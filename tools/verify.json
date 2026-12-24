@@ -1,0 +1,33 @@
+{
+  "name": "KPA-Electrochemistry",
+  "base": "origin/main",
+  "pass": ["BROWSER_CHANNEL"],
+  "setup": "Node 22 and Python 3 only; for browser checks: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.56.1, with Chrome or CHROMIUM_PATH",
+  "tiers": {
+    "quick": ["lib-copies", "unit"],
+    "numeric": ["numeric"],
+    "browser": ["e2e-acceptance", "e2e-v1", "e2e-suite"],
+    "full": ["lib-online", "unit", "e2e-acceptance", "e2e-v1", "e2e-suite", "package", "windows"]
+  },
+  "checks": {
+    "lib-copies": { "run": "node tools/check_lib.mjs --offline", "exists": "tools/check_lib.mjs", "about": "app/lib/ matches the hashes in library.lock.json" },
+    "lib-online": { "run": "node tools/check_lib.mjs", "exists": "tools/check_lib.mjs", "about": "the same, against the Library commit on GitHub" },
+    "unit": { "run": "node --test \"app/tests/*.test.mjs\"", "exists": "app/tests", "tests": true },
+    "numeric": {
+      "run": "node --test app/tests/analysis.test.mjs app/tests/fit.test.mjs app/tests/series.test.mjs app/tests/suite_cv.test.mjs app/tests/suite_gcd.test.mjs app/tests/suite_catalysis.test.mjs app/tests/suite_piezo.test.mjs app/tests/suite_piezo_eis.test.mjs app/tests/suite_simulation.test.mjs",
+      "exists": ["app/tests/analysis.test.mjs", "app/tests/fit.test.mjs", "app/tests/suite_simulation.test.mjs"], "tests": true, "about": "R, sigma, fits and techniques against closed-form synthetic spectra" },
+    "e2e-acceptance": { "run": "node app/e2e/acceptance.mjs", "exists": "app/e2e/acceptance.mjs", "needs": "node:chromium", "lane": "e2e", "steps": "all (\\d+) steps passed" },
+    "e2e-v1": { "run": "node app/e2e/v1.mjs", "exists": "app/e2e/v1.mjs", "needs": "node:chromium", "lane": "e2e", "steps": "all (\\d+) steps passed" },
+    "e2e-suite": { "run": "node app/e2e/suite.mjs", "exists": "app/e2e/suite.mjs", "needs": "node:chromium", "lane": "e2e", "steps": "all (\\d+) steps passed" },
+    "package": { "run": "{python} tools/build_windows.py --out {out}", "exists": "tools/build_windows.py", "about": "builds the portable zip; does not start it" },
+    "windows": { "external": "Windows tests and the packaged app run only in CI (app.yml)", "ci": [{ "workflow": "app.yml", "job": "^test \\(windows-latest\\)$" }, { "workflow": "app.yml", "job": "^package \\(windows-latest\\)$" }], "ciHead": true }
+  },
+  "focus": {
+    "ignore": "\\.(md|gitignore)$|^\\.|^tools/verify\\.",
+    "suites": [{ "check": "unit", "match": "^app/tests/.*\\.test\\.mjs$", "run": "node --test {files}" }],
+    "rules": [
+      { "match": "^(app/lib/|library\\.lock\\.json)", "checks": ["lib-copies"] },
+      { "match": "^app/(index\\.html|style\\.css|main\\.mjs|src/.*(view|panel|dialog|sidebar|plots|dom|figure|studio|switches)[^/]*\\.mjs)$", "checks": ["e2e-acceptance"] }
+    ]
+  }
+}
