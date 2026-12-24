@@ -9,10 +9,12 @@ import { interact } from './src/interact.mjs';
 import { renderTable } from './src/datatable.mjs';
 import { show } from './src/scale.mjs';
 import { analysisPanel, resultsTable } from './src/panel.mjs';
-import { calculate, isStale, typed, newAnalysis, GEOMETRY } from './src/analysis.mjs';
+import { calculate, isStale, typed, newAnalysis } from './src/analysis.mjs';
 import { exportDialog } from './src/export_dialog.mjs';
-import { resultsCsv, resultsOf, seriesCsv } from './src/results.mjs';
-import { setCircuit, prepare, finish, curve, fitRows, fitConductivity, fitInputs, isFitStale, isSigmaStale } from './src/fit.mjs';
+import { resultsCsv, resultsOf, seriesCsv, sourceText } from './src/results.mjs';
+import { mark as markResult, unmark, markOf } from './src/reporting.mjs';
+import { FROM, foresee, tally, geometryText, resistorsOf } from './src/batch.mjs';
+import { setCircuit, prepare, finish, curve, residuals, fitRows, fitConductivity, fitInputs, isFitStale, isSigmaStale } from './src/fit.mjs';
 import { fitSheet } from './src/fit_view.mjs';
 import { isEdited, stateOf, stateText as stateLine } from './src/integrity.mjs';
 import { groupsOf, seriesOf, ensureSeries, pruneSeries, isSeriesStale, calculateSeries } from './src/series.mjs';
@@ -23,7 +25,7 @@ import { createStudio } from './src/suite/studio.mjs';
 import { expandItems, settingsFor, notesOf, labelOf } from './src/io/sources.mjs';
 import { chooseSheets, offerReport, dataExportDialog } from './src/io/dialogs.mjs';
 import { chooseTargets } from './src/ui/targets.mjs';
-import { columns, startLayout, showSettings } from './src/ui/layout.mjs';
+import { columns, startLayout, showSettings, largeFit } from './src/ui/layout.mjs';
 import { importDetails } from './src/ui/import_details.mjs';
 import { hasOwn } from './src/ui/examples.mjs';
 import { saveProject, openProject, stateText, EXTENSION } from './src/project_file.mjs';
@@ -198,6 +200,11 @@ const samples = {
   show(id, on) { project.spectra.find(x => x.id === id).visible = on; render(); },
   showAll(on) { project.spectra.forEach(x => { x.visible = on; }); render(); },
   activate(id) { if (id !== view.activeId) { view.activeId = id; render(); document.querySelector(`#datasets [data-id="${id}"] .pick`)?.focus(); } },
+  mark(x, o, m) {
+    if (m) { unmark(x); render(); return setStatus(`${x.name}: ${m.ok ? 'mark taken back' : 'the mark that no longer held was removed'}. No result of this sample is marked for reporting.`); }
+    const old = x.report && resultsOf(project, x).find(q => q.source === x.report.source);
+    if (markResult(project, x, o)) { render(); setStatus(`${x.name}: marked for reporting: ${sourceText(o.r)}${o.r.sigma === null ? ' (R only, no conductivity)' : ''}.${old ? ` The mark on "${sourceText(old.r)}" was taken away.` : ''} Nothing is calculated from it.`, o.r.flagged ? 'warn' : 'info'); }
+  },
   rename(id, name) { const x = project.spectra.find(o => o.id === id); if (name !== x.name) Object.assign(x, { name, renamed: true }); afterPointer(render); },
 };
 
@@ -205,11 +212,14 @@ const samples = {
 const el = { side: h('nav', { id: 'side', 'aria-label': 'Samples' }), center: h('section', { id: 'center' }), panel: h('aside', { id: 'panel', 'aria-label': 'Settings of the open sample' }) };
 const cols = columns(el.side, el.center, el.panel);
 const plots = { nyquist: new Plot('nyquist', { height: 442 }), mod: new Plot('mod', { height: 200 }), phase: new Plot('phase', { height: 200 }) };
+// the residuals of the open sample, drawn beside the plots in the large view of the circuit fit
+const resid = new Plot({ id: 'residuals', title: 'Residuals of the fit', x: { scale: 'log' }, y: { scale: 'linear' }, xLabel: () => 'Frequency (Hz)', yLabel: () => 'Residual (%)', minTicks: 4, zero: true, empty: 'The residuals appear here after a fit' }, { height: 170 });
+resid.el.querySelector('figcaption span').after(h('span', { class: 'reskey' }, swatch(0), 'Re(Z) ', swatch(1), 'Im(Z)'));
 const legend = h('div', { id: 'legend' });
 const equalBox = h('input', { type: 'checkbox', id: 'equal', checked: true, onchange: e => { plots.nyquist.equal = e.target.checked; plots.nyquist.draw(); } });
 plots.nyquist.el.querySelector('figcaption').append(h('label', { class: 'tick' }, equalBox, 'equal axes'));
 const table = h('div', { id: 'table' }), tabs = h('div', { id: 'tabs', role: 'tablist' });
-el.center.append(legend, h('div', { id: 'plots' }, plots.nyquist.el, h('div', {}, plots.mod.el, plots.phase.el)), tabs, table);
+el.center.append(legend, h('div', { id: 'plots' }, plots.nyquist.el, h('div', {}, plots.mod.el, plots.phase.el), resid.el), largeFit.bar(el.center), tabs, table);
 
 function pick(id, rowId) {
   if (tab !== 'fit') tab = 'data';
@@ -222,22 +232,48 @@ function describe(id, rowId) {
   return [x.name, r.f ? `f = ${show(r.f)} Hz` : 'no frequency', `Z′ = ${show(r.re)} Ω`, `−Z″ = ${show(-r.im)} Ω`, `line ${r.line} in the file`];
 }
 for (const p of Object.values(plots)) interact(p, { pick, describe });
+interact(resid, { pick: (_, rowId) => pick(active().id, rowId), describe: (_, rowId) => { const x = active(), q = residuals(x.fitResult, x).find(o => o.rowId === rowId); return [x.name, `f = ${show(q.f)} Hz`, `Re(Z): ${show(q.re)} %`, `Im(Z): ${show(q.im)} %`]; } });
 // the two Bode plots share their frequency range
 for (const [a, b] of [[plots.mod, plots.phase], [plots.phase, plots.mod]]) a.changed = v => { b.view = v && { x: v.x, y: b.view?.y || [b.Y.min, b.Y.max] }; b.draw(); };
+
+/* the large view: as much of the height as there is, so that Nyquist, Bode and residuals are seen together */
+const isLarge = () => technique === 'eis' && tab === 'fit' && project.spectra.length > 0 && largeFit.on();
+function sizeLarge() {
+  const box = plots.nyquist.el.parentElement, W = box.clientWidth, H = box.clientHeight; if (!isLarge() || !W || !H) return;
+  const one = W < 560, head = p => p.el.offsetHeight - p.height; box.classList.toggle('one', one);
+  const low = Math.min(230, Math.max(120, Math.round(0.3 * H) - head(resid))), high = H - low - head(resid) - 6;
+  resid.setHeight(low); plots.nyquist.setHeight(Math.max(190, high - head(plots.nyquist)));
+  for (const p of [plots.mod, plots.phase]) p.setHeight(one ? 170 : Math.max(100, Math.floor((high - 6) / 2) - head(p)));
+  largeFit.size();
+}
+new ResizeObserver(() => sizeLarge()).observe(plots.nyquist.el.parentElement);
+function applyLarge() {
+  const on = isLarge(), was = el.center.classList.contains('fit-large'); largeFit.show(on);
+  if (on) return requestAnimationFrame(sizeLarge);
+  if (was) { plots.nyquist.el.parentElement.classList.remove('one'); plots.nyquist.setHeight(442); for (const p of [plots.mod, plots.phase]) p.setHeight(200); }
+}
+function renderResiduals(x) {
+  if (!isLarge()) return;
+  const r = x.fitResult, edited = r && isEdited(project, `${x.id}.fitResult`, r), stale = r && isFitStale(project, x), list = r && !edited ? residuals(r, x) : [];
+  resid.el.querySelector('figcaption span').textContent = `Residuals (fit − meas.) / |Z|: ${x.name}${stale ? ' (out of date)' : ''}`; resid.el.classList.toggle('oldfig', !!stale);
+  resid.k.empty = edited ? 'Not drawn: the saved fit is not verified' : 'The residuals appear here after a fit';
+  resid.update([['re', 'Re(Z)'], ['im', 'Im(Z)']].map(([k, name], slot) => ({ id: k, name, slot, line: false, points: list.map(p => ({ x: p.f, y: p[k], rowId: p.rowId })) })), { selected: view.selected?.id === x.id ? { id: 're', rowId: view.selected.rowId } : null });
+}
 
 let cellCache = {};
 function renderData(x) {
   const n = project.spectra.reduce((k, o) => k + resultsOf(project, o).length, 0);
   const button = (id, label) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(tab === id), onclick: () => { openTab(id); } }, label);
-  fill(tabs, button('data', ['Data', h('span', { class: 'cut', title: x.name }, `: ${x.name}`)]), button('fit', 'Circuit fit'), button('temp', 'Temperature'), button('results', `Results (${n})`), h('span', { class: 'gap' }),
+  fill(tabs, button('data', ['Data', h('span', { class: 'cut', title: x.name }, `: ${x.name}`)]), button('fit', ['Circuit fit', project.spectra.some(o => o.fitResult) && h('small', {}, ' ✓')]), button('temp', ['Temperature', project.series.some(o => o.result) && h('small', {}, ' ✓')]), button('results', `Results (${n})`), h('span', { class: 'gap' }),
+    tab === 'fit' && h('button', { type: 'button', id: 'fit-large', 'aria-pressed': String(largeFit.on()), title: 'Circuit, Nyquist, Bode and residuals side by side over the whole width; press again to go back. Zoom, settings and data stay.', onclick: () => { largeFit.set(!largeFit.on()); render(); } }, 'Large view'),
     tab === 'results' && n > 0 && [h('button', { type: 'button', id: 'export-csv', title: 'Commas between cells, decimal points', onclick: () => exportCsv(',') }, 'Export CSV'), h('button', { type: 'button', id: 'export-csv-semi', title: 'Semicolons between cells, decimal commas: for Excel in French, German, Vietnamese…', onclick: () => exportCsv(';') }, 'Export CSV (1,5 ;)')]);
   if (tab === 'temp' && project.series.some(o => o.result)) tabs.append(...[[',', 'Export series CSV', 'temp-csv'], [';', 'Export series CSV (1,5 ;)', 'temp-csv-semi']].map(([sep, label, id]) => h('button', { type: 'button', id, onclick: () => { download(`temperature_series_${new Date().toISOString().slice(0, 10)}.csv`, seriesCsv(project, sep), 'text/csv'); setStatus('Series exported to your download folder.'); } }, label)));
-  if (tab === 'results') return fill(table, resultsTable(project, { activeId: x.id, refused: refusals() }, samples));
+  if (tab === 'results') return keepFocus(() => fill(table, resultsTable(project, { activeId: x.id, refused: refusals() }, samples)));
   if (tab === 'temp') {
     const groups = groupsOf(project), g = groups.includes(view.series) ? view.series : groups.includes(x.group) ? x.group : groups[0], o = g && seriesOf(project, g);
     return keepFocus(() => fill(table, seriesSheet(project, { group: g, series: o, stale: o && isSeriesStale(project, o), edited: !!o?.result && isEdited(project, `series.${g}`, o.result), state: o?.result && stateLine(project, `series.${g}`, o.result, isSeriesStale(project, o), 'A temperature, a conductivity or a setting changed, a conductivity is not verified, or the chosen arcs do not belong together.', 'Press Calculate series.'), errors: seriesErrors.get(g), isStale: q => isStale(project, q), isSigmaStale: q => isSigmaStale(project, q) }, temps)));
   }
-  if (tab === 'fit') return keepFocus(() => fill(table, fitSheet(x, { busy: runner.busy, errors: fitErrors.get(x.id), note: fitNotes.get(x.id), stale: isFitStale(project, x), edited: isEdited(project, `${x.id}.fitResult`, x.fitResult), sigmaStale: isSigmaStale(project, x), state: x.fitResult && stateLine(project, `${x.id}.fitResult`, x.fitResult, isFitStale(project, x), 'The data or fit settings changed after this fit.', 'Press Fit to update it.'), sigmaState: x.fitSigma && stateLine(project, `${x.id}.fitSigma`, x.fitSigma, isSigmaStale(project, x), 'The fit, the data or the geometry changed after this result was calculated.', 'Fit again if needed, then calculate the conductivity again.'), selectedRow: view.selected?.id === x.id ? view.selected.rowId : null }, fitting)));
+  if (tab === 'fit') return keepFocus(() => fill(table, fitSheet(x, { busy: runner.busy, errors: fitErrors.get(x.id), note: fitNotes.get(x.id), stale: isFitStale(project, x), edited: isEdited(project, `${x.id}.fitResult`, x.fitResult), sigmaStale: isSigmaStale(project, x), state: x.fitResult && stateLine(project, `${x.id}.fitResult`, x.fitResult, isFitStale(project, x), 'The data or fit settings changed after this fit.', 'Press Fit to update it.'), sigmaState: x.fitSigma && stateLine(project, `${x.id}.fitSigma`, x.fitSigma, isSigmaStale(project, x), 'The fit, the data or the geometry changed after this result was calculated.', 'Fit again if needed, then calculate the conductivity again.'), selectedRow: view.selected?.id === x.id ? view.selected.rowId : null, large: isLarge() }, fitting)));
   if (cellCache.settings !== importOf(x).settings) cellCache = { settings: importOf(x).settings, ...originalCells(project, x.importId) };
   renderTable(table, { spectrum: x, header: cellCache.header, cells: cellCache.cells, selected: view.selected?.id === x.id ? view.selected.rowId : null, dim: outside(x) }, rowId => pick(x.id, rowId));
 }
@@ -265,7 +301,7 @@ function openTab(id) {
   if (c.bottom - table.getBoundingClientRect().top < 160) el.center.scrollTop += table.getBoundingClientRect().top - c.top - t.height - 4;
 }
 function render() {
-  showDirty(); renderNav(); renderFlow();
+  showDirty(); renderNav(); renderFlow(); applyLarge();
   if (technique !== 'eis') return studio.render($('workspace'), technique);
   const sel = view.selected && project.spectra.find(x => x.id === view.selected.id);
   if (view.selected && !sel?.rows.some(r => r.rowId === view.selected.rowId)) view.selected = null;
@@ -275,8 +311,8 @@ function render() {
   }
   if (!active()) view.activeId = project.spectra[0].id;
   if (!el.side.isConnected) fill($('workspace'), ...cols);
-  renderSidebar(el.side, { project, activeId: view.activeId, badge: x => x.result && h('small', { class: isStale(project, x) ? 'old' : '' }, `R = ${show(x.result.R)} Ω${isStale(project, x) ? isEdited(project, `${x.id}.result`, x.result) ? ' (not verified)' : ' (out of date)' : ''}`) }, samples);
-  renderPlots();
+  renderSidebar(el.side, { project, activeId: view.activeId, badge: x => { const l = resultsOf(project, x); return l.map(o => h('small', { class: o.stale ? 'old' : '' }, `${markOf(project, x, o)?.ok ? '★ ' : ''}R = ${show(o.r.R)} Ω${l.length > 1 || o.source === 'fit' ? `, ${o.source === 'fit' ? `circuit fit, ${o.r.use.join(' + ')}` : 'resistance panel'}` : ''}${o.stale ? isEdited(project, o.key, o.r) ? ' (not verified)' : ' (out of date)' : ''}`)); } }, samples);
+  renderPlots(); renderResiduals(active());
   renderData(active());
   keepFocus(() => renderPanel(active()));
 }
@@ -323,14 +359,15 @@ const fitting = {
   exclude() { editFit(f => { const id = view.selected.rowId; f.exclude = f.exclude.includes(id) ? f.exclude.filter(o => o !== id) : [...f.exclude, id]; }); },
   include() { editFit(f => { f.exclude = []; }); },
   fit() { startFits([active()]); },
-  async fitAll() { const to = await targets('fit', { title: 'Fit several samples', about: 'Each selected sample is fitted with its own circuit and settings.', verb: n => `Fit ${many(n)}`, note: x => (!x.fit.circuit ? 'has no circuit' : x.fitResult ? 'its fit is replaced' : '') }); if (to) startFits(to); },
+  async fitAll() { const to = await targets('fit', { title: 'Fit several samples', about: 'Each selected sample is fitted with its own circuit and settings.', verb: n => `Fit ${many(n)}`, note: x => (!x.fit.circuit ? 'has no circuit' : [`${x.fit.circuit}, membrane: ${resistorsOf(x)}`, x.fitResult && 'its fit is replaced', x.fitSigma && 'the conductivity from its fit goes out of date'].filter(Boolean).join(' · ')) }); if (to) startFits(to); },
   cancel() { runner.cancel(); setStatus('Fit stopped; nothing changed.'); },
   async copy() {
-    const from = active(), to = await targets('circuit', { title: `Copy the circuit of ${from.name}`, about: `${from.fit.circuit}, with start and fixed values, resistor choice and window. The left-out points of each sample stay its own.`, from, verb: n => `Copy circuit to ${many(n)}`, note: x => (x.fit.circuit ? `replaces ${x.fit.circuit}` : 'has no circuit yet') });
+    const from = active(), to = await targets('circuit', { title: `Copy the circuit of ${from.name}`, about: `${from.fit.circuit}, membrane: ${resistorsOf(from)}; with start and fixed values and window. The circuit and the membrane resistor of the chosen samples are replaced. The left-out points of each sample stay its own.`, from, verb: n => `Copy circuit to ${many(n)}`, note: x => (x.fit.circuit ? `replaces ${x.fit.circuit}, membrane: ${resistorsOf(x)}` : 'has no circuit yet') });
     if (!to) return;
     for (const x of to) { x.fit = { ...structuredClone(from.fit), exclude: x.fit.exclude }; fitErrors.delete(x.id); fitNotes.delete(x.id); }
     render(); setStatus(`Circuit, fixed values, resistor choice and window copied to ${to.length} sample${to.length === 1 ? '' : 's'}.`);
   },
+  sigmaAll() { return batch('fit'); },
   sigma() {
     const x = active(), r = fitConductivity(project, x);
     if (r.errors) fitErrors.set(x.id, r.errors); else { x.fitSigma = r.result; fitErrors.delete(x.id); }
@@ -367,6 +404,8 @@ const temps = {
 };
 
 const errorsOf = new Map();                              // spectrum id -> messages of its last failed calculation
+/* what is missing after a calculation, by name: a result without σ is not a complete one */
+const withoutSigma = list => { const l = list.filter(o => o && o.r.sigma === null); return l.length > 0 && `${l.length} of them without conductivity: ${l.map(o => `${o.name}: ${o.r.sigmaError}`).join(' | ')}`; };
 function run(list) {
   let done = 0;
   for (const x of list) {
@@ -375,7 +414,7 @@ function run(list) {
   }
   render();
   const failed = list.length - done;
-  setStatus([done && `${done} result${done > 1 ? 's' : ''} calculated.`, failed && `${failed} not calculated: ${list.filter(x => errorsOf.has(x.id)).map(x => `${x.name}: ${errorsOf.get(x.id).join(' ')}`).join(' | ')}`].filter(Boolean).join(' '), failed ? 'error' : list.some(x => x.result?.flagged || x.result?.sigmaError) ? 'warn' : 'info');
+  setStatus([done && `${done} result${done > 1 ? 's' : ''} calculated.`, withoutSigma(list.filter(x => !errorsOf.has(x.id)).map(x => ({ name: x.name, r: x.result }))), failed && `${failed} not calculated: ${list.filter(x => errorsOf.has(x.id)).map(x => `${x.name}: ${errorsOf.get(x.id).join(' ')}`).join(' | ')}`].filter(Boolean).join(' '), failed ? 'error' : list.some(x => x.result?.flagged || x.result?.sigmaError) ? 'warn' : 'info');
 }
 /* the samples of one action, chosen by name; the last choice for the same action is offered again, and shown */
 let lastTargets = {};
@@ -387,19 +426,40 @@ async function targets(action, { from = null, note = () => '', ...o }) {
   lastTargets[action] = [...ids, ...(from && last.includes(from.id) ? [from.id] : [])];
   return project.spectra.filter(x => ids.includes(x.id));
 }
+/* conductivity from the fits of several samples: every sample with its own circuit and its own ticked resistors */
+function runSigma(list) {
+  const bad = [], good = [];
+  for (const x of list) { const r = fitConductivity(project, x); if (r.errors) { fitErrors.set(x.id, r.errors); bad.push(x); } else { x.fitSigma = r.result; fitErrors.delete(x.id); good.push({ name: x.name, r: r.result }); } }
+  render();
+  setStatus([good.length && `${good.length} result${good.length > 1 ? 's' : ''} from circuit fits calculated.`, withoutSigma(good), bad.length && `${bad.length} not calculated: ${bad.map(x => `${x.name}: ${fitErrors.get(x.id).join(' ')}`).join(' | ')}`].filter(Boolean).join(' '), bad.length ? 'error' : good.some(o => o.r.flagged || o.r.sigmaError) ? 'warn' : 'info');
+}
+/* start: which resistance the list opens with. What each sample will give is found by the calculation itself, before it is run */
+async function batch(start) {
+  commitTyping();
+  const p = project, item = source => x => {
+    const see = foresee(p, x, source), held = resultsOf(p, x).find(o => o.source === source), m = held && markOf(p, x, held);
+    return { id: x.id, name: x.name, plotted: x.visible, see, ready: see.sigma.ok, note: [see.old ? 'its result is replaced' : 'no result yet', m?.ok && 'its mark for reporting will lapse'].filter(Boolean).join(' · '), lines: [{ k: 'R', ...see.R }, { k: 'σ', ...see.sigma }, { k: '± of σ', ...see.u }] };
+  };
+  const way = (source, about) => ({ label: FROM[source], about, items: p.spectra.map(item(source)) });
+  const ids = await chooseTargets({ title: 'Calculate several samples', verb: n => `Calculate ${many(n)}`, tally, chosen: lastTargets.calculate || [],
+    ways: { start, options: { graph: way('graph', 'Each selected sample is calculated with its own method and geometry.'), fit: way('fit', 'Each selected sample is calculated from its own fit, its own ticked resistors and its own geometry. Circuits may differ; no resistor is taken over from another sample.') } } });
+  if (!ids || p !== project) return;
+  lastTargets.calculate = [...ids];
+  (ids.way === 'fit' ? runSigma : run)(project.spectra.filter(x => ids.includes(x.id)));
+}
 const refusals = () => project.spectra.flatMap(x => [[errorsOf, 'calculation'], [fitErrors, 'fit']].filter(([m]) => m.has(x.id)).map(([m, what]) => ({ x, what, text: m.get(x.id).join(' ') })));
 const analysis = {
   set(fn) { fn(); errorsOf.delete(view.activeId); afterPointer(render); },
   useSelected() { analysis.set(() => { active().analysis.pointRow = view.selected.rowId; }); },
   async copyGeometry() {
-    const blank = JSON.stringify(newAnalysis().geometry), from = active(), to = await targets('geometry', { title: `Copy the geometry of ${from.name}`, about: `${GEOMETRY[from.analysis.geometry.kind]?.name || 'No direction'}: ${Object.entries(GEOMETRY[from.analysis.geometry.kind]?.fields || {}).map(([k, [n, u]]) => `${n.toLowerCase()} ${from.analysis.geometry[k] || '(empty)'} ${u}`).join(', ')}`, from, verb: n => `Copy geometry to ${many(n)}`, note: x => { const g = JSON.stringify(x.analysis.geometry); return g === JSON.stringify(from.analysis.geometry) ? 'has the same geometry' : g === blank ? 'has no geometry yet' : 'its own geometry is replaced'; } });
+    const blank = JSON.stringify(newAnalysis().geometry), from = active(), to = await targets('geometry', { title: `Copy the geometry of ${from.name}`, about: geometryText(from.analysis.geometry), from, verb: n => `Copy geometry to ${many(n)}`, note: x => { const g = JSON.stringify(x.analysis.geometry); return g === JSON.stringify(from.analysis.geometry) ? 'has the same geometry' : g === blank ? 'has no geometry yet' : 'its own geometry is replaced'; } });
     if (!to) return;
     for (const x of to) x.analysis.geometry = structuredClone(from.analysis.geometry);
     render();
     setStatus(`Geometry copied to ${to.length} sample${to.length === 1 ? '' : 's'}.`);
   },
   calculate() { run([active()]); },
-  async calculateAll() { const to = await targets('calculate', { title: 'Calculate several samples', about: 'Each selected sample is calculated with its own method and geometry.', verb: n => `Calculate ${many(n)}`, note: x => (x.result ? 'its result is replaced' : 'no result yet') }); if (to) run(to); },
+  calculateAll() { return batch('graph'); },
 };
 function renderPanel(x) {
   const imp = importOf(x), file = fileOf(x);
@@ -407,7 +467,7 @@ function renderPanel(x) {
     h('p', { class: 'meta' }, [file.name, imp.meta.technique, imp.meta.started && `started ${imp.meta.started}`].filter(Boolean).join(' · ')),
     h('p', { class: 'actions' }, h('button', { type: 'button', id: 'edit-mapping', onclick: () => editMapping(x) }, 'Edit mapping…'), h('button', { type: 'button', id: 'source-details', onclick: () => importDetails(project, techName, { only: x }) }, 'Import details…'), h('button', { type: 'button', id: 'remove', onclick: () => removeSample(x) }, 'Remove…')),
     x.warnings.map(w => h('p', { class: 'msg warn' }, w)),
-    analysisPanel(x, { stale: isStale(project, x), state: x.result && stateLine(project, `${x.id}.result`, x.result, isStale(project, x), 'The data or settings changed after this result was calculated.', 'Press Calculate to update it.'), selectedRow: view.selected?.id === x.id, errors: errorsOf.get(x.id) }, analysis));
+    analysisPanel(x, { stale: isStale(project, x), state: x.result && stateLine(project, `${x.id}.result`, x.result, isStale(project, x), 'The data or settings changed after this result was calculated.', 'Press Calculate to update it.'), selectedRow: view.selected?.id === x.id, errors: errorsOf.get(x.id), other: x.fitSigma && `${x.fitSigma.use.join(' + ')} of ${x.fitSigma.circuit}, R = ${show(x.fitSigma.R)} Ω${isSigmaStale(project, x) ? ' (out of date)' : ''}` }, analysis));
 }
 
 function exportFigure() {
@@ -452,7 +512,8 @@ function analyze() {
 function eisCounts() {
   const c = { current: 0, check: 0, 'out of date': 0, 'not verified': 0, refused: refusals().length };
   for (const x of project.spectra) for (const o of resultsOf(project, x)) { const s = stateOf(project, o.key, o.r, o.stale, o.r.flagged); c[s.edited ? 'not verified' : o.stale ? 'out of date' : o.r.flagged ? 'check' : 'current']++; }
-  return { counts: c, scope: `${project.spectra.filter(x => x.visible).length} of ${project.spectra.length} plotted`, open: active()?.name };
+  const marked = project.spectra.filter(x => resultsOf(project, x).some(o => markOf(project, x, o)?.ok)).length, lapsed = project.spectra.filter(x => x.report).length - marked;
+  return { counts: c, scope: `${project.spectra.filter(x => x.visible).length} of ${project.spectra.length} plotted`, open: active()?.name, note: [marked && `★ ${marked} marked for reporting`, lapsed && `${lapsed} mark${lapsed > 1 ? 's' : ''} lapsed`].filter(Boolean).join(', ') };
 }
 function renderFlow() {
   const name = techName(technique), s = technique === 'eis' ? eisCounts() : studio.summary(technique), n = Object.values(s.counts).reduce((a, b) => a + b, 0);

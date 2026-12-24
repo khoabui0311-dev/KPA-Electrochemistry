@@ -244,7 +244,7 @@ export function createStudio({ project, render, setStatus, download, details }) 
     const top = [el.center.scrollTop, el.panel.scrollTop], wf = wfNow(), tab = (id, label, n) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(v.tab[t] === id), onclick: () => { v.tab[t] = id; el.center.scrollTop = 0; keepFocus(render); } }, label, n > 0 && h('small', {}, ' ✓'));
     keepFocus(() => {
       sidebar();
-      const sel = datasetsFor(p, t).filter(d => plotted(d, t)), all = [...(T.kinds.length ? [['data', 'Data', 0]] : []), ...T.workflows.map(w => [w.id, w.title, resultsOf(w).length]), ['compare', 'Compare', 0]];
+      const sel = datasetsFor(p, t).filter(d => plotted(d, t)), all = [...(T.kinds.length ? [['data', 'Data', 0]] : []), ...T.workflows.map(w => [w.id, w.title, resultsOf(w).length]), ['compare', `Results (${T.workflows.reduce((n, w) => n + resultsOf(w).length, 0)})`, 0]];
       const bar = grouped(t) ? PARTS.map((name, k) => h('span', { class: 'tab-group' }, h('small', {}, name), all.filter(([id]) => id !== 'compare' && partOfTab(t, id) === k).map(q => tab(...q)), k === 1 && tab(...all.at(-1)))) : all.map(q => tab(...q));
       const option = ([id, label, n]) => h('option', { value: id }, `${label}${n ? ' ✓' : ''}`);
       fill(el.center, h('div', { id: 'tabs', role: 'tablist', 'aria-label': `Calculations of ${T.name}` }, bar),

@@ -10,6 +10,8 @@ import { conductivity } from '../lib/kpa_membrane.mjs';
 import { suiteState, saveSuite, openSuite } from './suite/persist.mjs';
 import { doubtsOf, sealsOf } from './integrity.mjs';
 import { verify } from './verify.mjs';
+import { markReadable, markOf } from './reporting.mjs';
+import { resultsOf } from './results.mjs';
 import { APP_VERSION, LIBRARY_COMMIT, LIBRARY_PINS } from './version.mjs';
 
 export const FORMAT = 'kpa-electrochemistry-project', VERSION = 4, EXTENSION = '.kpa.json';
@@ -78,7 +80,9 @@ export async function openProject(text) {
     if (x.fitResult) { const c = readCircuit(x.fitResult.circuit); for (const q of x.fitResult.params) if (q.value === null && runsAway(c, { ...q, value: Infinity })) q.value = Infinity; }
     if (x.fitSigma) checkResult(x.fitSigma, ok => check(ok && x.fitSigma.inputs.fit && Array.isArray(x.fitSigma.use) && num(x.fitSigma.Rse), `the result of "${x.name}" cannot be read`), num, isText);
     if (x.result) checkResult(x.result, ok => check(ok, `the result of "${x.name}" cannot be read`), num, isText);
-    return { ...x, visible: !!x.visible, analysis, result: x.result || null, fit, fitResult: x.fitResult || null, fitSigma: x.fitSigma || null, group: isText(x.group) ? x.group : '', temp: { ...newTemp(), ...x.temp } };
+    const { report, ...rest } = x, marked = markReadable(report) ? { report } : {};
+    if (report && !marked.report) notes.push(`${x.name}: the mark for reporting cannot be read and was left out. Mark the result again.`);
+    return { ...rest, ...marked, visible: !!x.visible, analysis, result: x.result || null, fit, fitResult: x.fitResult || null, fitSigma: x.fitSigma || null, group: isText(x.group) ? x.group : '', temp: { ...newTemp(), ...x.temp } };
   });
   const series = (d.series || []).map(o => { check(isText(o.group) && (!o.result || seriesOk(o.result)), `the temperature series "${o.group}" cannot be read`); return { group: o.group, settings: { ...newSettings(), ...o.settings }, result: o.result || null }; });
   if (spectra.some(x => x.result?.window && x.result.inputs.checks !== CHECKS)) notes.push('Some results were calculated before the checks for missed arcs were added or extended. They are shown as saved and marked out of date: press Calculate to check them.');
@@ -87,6 +91,8 @@ export async function openProject(text) {
   if (spectra.some(x => x.fitResult && !x.fitResult.identity)) notes.push('Some circuit fits were made before the app named each arc by its frequency. They are kept; where the arcs can change places they are marked out of date until you state which one is the membrane.');
   const project = { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra, series, doubts: {} };
   notes.push(...verify(project, d));
+  const lapsed = spectra.filter(x => x.report && !resultsOf(project, x).some(o => markOf(project, x, o)?.ok)).map(x => x.name);
+  if (lapsed.length) notes.push(`Marked for reporting, but the mark no longer holds: ${lapsed.join(', ')}. See Results.`);
   return { project: { ...project, ...await openSuite(d, files, notes, check) }, view: d.view && typeof d.view === 'object' ? d.view : {}, notes };
 }
 const seriesOk = r => {

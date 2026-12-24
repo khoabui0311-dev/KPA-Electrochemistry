@@ -5,6 +5,7 @@ import { isStale, usedName, methodName, GEOMETRY } from './analysis.mjs';
 import { isSigmaStale } from './fit.mjs';
 import { stateOf } from './integrity.mjs';
 import { placeName } from './arcs.mjs';
+import { markOf, markText } from './reporting.mjs';
 import { TK, SOURCES, isSeriesStale, oneArcNote, arrheniusAt, vtfAt } from './series.mjs';
 
 // a text cell that a spreadsheet would run as a formula gets a leading apostrophe
@@ -26,15 +27,19 @@ const COLUMNS = [
   ['Remark on the status', (x, r, c) => stateOf(c.project, c.key, r, c.stale, r.flagged).why.join(' ') || null],
 ];
 export const quantityName = r => (r.quantity === 'diam' ? 'arc diameter' : r.quantity === 'circuit' ? r.use.join(' + ') : r.used === 'hf' ? 'high-frequency intercept' : 'total');
+/* where a result comes from: which of the two ways, and what the user chose there */
+export const sourceText = r => (r.inputs.method === 'circuit' ? `Circuit fit: ${r.use.join(' + ')} of ${r.circuit}` : `Resistance panel: ${methodName(r.inputs.method)}`);
 /* the results of a sample: graphical (or typed) and from the circuit fit, each with its own state */
 export const resultsOf = (project, x) => [x.result && { source: 'graph', key: `${x.id}.result`, r: x.result, stale: isStale(project, x) }, x.fitSigma && { source: 'fit', key: `${x.id}.fitSigma`, r: x.fitSigma, stale: isSigmaStale(project, x) }].filter(Boolean);
+// only in a project where the user marked something; other files keep the columns they always had
+const MARK = ['Marked for reporting by the user', (x, r, c) => markText(markOf(c.project, x, c.o))];
 /* header and one row per result; cell: how text is made safe (a workbook needs nothing, its text cells are never formulas) */
 export function resultRows(project, cell = text) {
-  const rows = project.spectra.flatMap(x => {
+  const cols = project.spectra.some(x => x.report) ? [...COLUMNS, MARK] : COLUMNS, rows = project.spectra.flatMap(x => {
     const imp = project.imports.find(i => i.id === x.importId), file = project.files.find(f => f.id === imp.fileId);
-    return resultsOf(project, x).map(({ r, key, stale }) => COLUMNS.map(([, get]) => cell(get(x, r, { file, key, stale, project }) ?? null)));
+    return resultsOf(project, x).map(o => cols.map(([, get]) => cell(get(x, o.r, { file, key: o.key, stale: o.stale, project, o }) ?? null)));
   });
-  return [COLUMNS.map(([name]) => name), ...rows];
+  return [cols.map(([name]) => name), ...rows];
 }
 /* sep ',' with decimal points, or ';' with decimal commas (Excel in French, German, Vietnamese…) */
 export const resultsCsv = (project, sep = ',') => toCsv({ rows: resultRows(project) }, sep);

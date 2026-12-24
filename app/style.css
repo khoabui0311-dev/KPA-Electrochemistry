@@ -126,7 +126,7 @@ svg.plot .fitline { stroke: #191919; stroke-width: 1.6; pointer-events: none; }
 .cols { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: flex-start; }
 .cols > * { flex: 1 1 330px; min-width: 0; } .cols > :first-child { flex: 0 1 auto; min-width: min-content; }
 #temp-sheet .cols > * { flex: 1 1 auto; min-width: min-content; }
-#table:has(.sheet) { flex: none; } #table:has(.sheet) .sheet { overflow-x: auto; }
+#table:has(.sheet) .sheet { overflow-x: auto; }
 .line { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 4px 0; }
 .line input, .line select, .sheet td input, .sheet td select { border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; background: var(--surface); }
 .line input.num, .sheet td input.num { width: 82px; }
@@ -155,7 +155,7 @@ body.page { display: block; overflow: auto; } .page main { max-width: 760px; mar
 #techs [aria-pressed=true] { border-bottom-color: var(--accent); font-weight: 600; }
 #techs .dot { color: var(--accent); }
 #center > * { flex: none; }
-#center > #table { flex: 1; }
+#center > #table { flex: 1; } #center > #table:has(.sheet) { flex: none; }
 #center #tabs { flex-wrap: wrap; }
 .figs figure { margin: 0; } .figs.raw { grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); margin-bottom: 8px; }
 .result { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 8px 12px; } .result.stale { border-left-color: #f2a600; }
@@ -219,3 +219,16 @@ h3.part { display: flex; gap: 8px; align-items: center; justify-content: space-b
 @media (max-width: 1000px) { .step { padding: 0 6px; gap: 4px; } .step-name b { display: none !important; } .step:nth-child(2) .step-name, .step:nth-child(4) .step-name, .sum-open { display: none; } figcaption { gap: 3px 4px; } figcaption .mini { padding: 0 5px; } #flow { font-size: 13px; } #techs button { padding: 2px 7px; } #project-name { width: 130px; } }
 @container (max-width: 620px) { #result-values td, #result-values th { white-space: normal; } #result-values td.wrap { min-width: 90px; } }
 #xd-contents { margin: 4px 0 8px; padding: 6px 8px 6px 24px; max-height: 24vh; overflow: auto; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 6px; } #xd-holds { margin-bottom: 0; }
+/* the large view of the circuit fit: left the plots and the residuals, right the circuit; each scrolls on its own */
+#plot-residuals, .grip-fit { display: none; } #plot-residuals figcaption .swatch { vertical-align: middle; }
+#center.fit-large { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.fit-large > #legend { grid-area: 1 / 1; max-height: 3.2em; overflow: auto; } .fit-large > #plots { grid-area: 2 / 1; overflow: auto; align-content: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; } .fit-large > #plots.one { grid-template-columns: minmax(0, 1fr); }
+.fit-large > .grip-fit { display: flex; grid-area: 1 / 2 / 3 / 3; } .fit-large > #tabs { grid-area: 1 / 3; position: static; padding-top: 0; } .fit-large > #table { grid-area: 2 / 3; min-height: 0; overflow: hidden; }
+.fit-large #plots figure { margin: 0; } .fit-large #plot-residuals { display: block; grid-column: 1 / -1; } .fit-large #plots.one #plot-nyquist { grid-row: auto; } .fit-large #plots.one #plot-residuals { order: 1; } .fit-large #plots.one :is(#plot-mod, #plot-phase) { order: 2; }
+.fit-large .sheet { overflow: auto; padding: 6px 10px; } .fit-large .sheet td, .fit-large .sheet th { padding: 2px 5px; } .fit-large .sheet td input.num { width: 74px; } .fit-large .fit-actions { position: sticky; bottom: -6px; z-index: 2; background: var(--surface); padding: 6px 0; margin: 4px 0; }
+#fit-large[aria-pressed=true] { background: var(--sel); border-color: var(--accent); }
+/* what a batch will give, and the mark for reporting */
+.foresee { grid-column: 2; display: grid; font-size: 12px; } .foresee .no { color: var(--warn); } .foresee b { font-weight: 600; } .ways { border: 1px solid var(--line); border-radius: 6px; margin: 4px 0; display: grid; gap: 2px; } .ways legend { color: var(--ink-2); font-size: 12px; }
+#targets-tally { font-weight: 600; } #targets-tally { max-height: 14vh; overflow: auto; }
+.results-sheet { flex: 1; min-width: 0; display: flex; flex-direction: column; } .markit[aria-pressed=true] { background: var(--sel); border-color: var(--accent); font-weight: 600; } .results-sheet td small.doubt { font-weight: 400; }
+.reskey { font-weight: 400; } .reskey svg { vertical-align: middle; }

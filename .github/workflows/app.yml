@@ -57,6 +57,8 @@ jobs:
         run: node app/e2e/integration.mjs
       - name: Targets, imports, demos and small screens in the real app
         run: node app/e2e/ux.mjs
+      - name: Large fit view, batch check and the marked result in the real app
+        run: node app/e2e/fitting.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -114,6 +116,7 @@ jobs:
           node app/e2e/simulation.mjs
           node app/e2e/integration.mjs
           node app/e2e/ux.mjs
+          node app/e2e/fitting.mjs
       - name: Keep the candidate for the owner's test
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4

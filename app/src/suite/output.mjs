@@ -30,9 +30,10 @@ export const resultCsv = (r, stale, sep = ',') => toCsv({ rows: resultRowsOf(r, 
 export const resultRecord = (stored, stale) => { const r = asShown(stored); return JSON.stringify({ format: 'kpa-electrochemistry-result', status: stale ? 'out of date' : 'current', ...(twoCommits(r) ? { remark: twoCommits(r) } : {}), ...r }, null, 1); };
 
 const tag = { measured: '', fit: '', simulated: ' (simulated)' };
-/* a stored figure -> panels of the shared renderer */
+/* a stored figure -> panels of the shared renderer. A series without a line always has markers: results of earlier versions
+   held the peaks of a CV without either, so they were never drawn */
 export const panelsOf = f => f.panels.map(p => ({ x: { ...p.x }, y: { ...p.y }, zero: p.zero, series: p.series.map((s, i) => { const calc = s.kind !== 'measured';
-  return { id: `s${i}`, name: `${s.name}${/simulat/i.test(s.name) ? '' : tag[s.kind] || ''}`, slot: s.slot, line: s.line ?? true, markers: s.markers ?? (!calc && s.x.length <= 200), ...(calc && s.line !== false ? { dash: s.dash ?? null } : s.dash ? { dash: s.dash } : {}), ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), points: s.x.map((x, k) => ({ x, y: s.y[k], rowId: s.row ? s.row[k] : undefined, ...(s.err ? { err: s.err[k] } : {}), ...(s.open ? { open: true } : {}) })).filter(q => q.x !== null && q.y !== null) }; }) }));
+  return { id: `s${i}`, name: `${s.name}${/simulat/i.test(s.name) ? '' : tag[s.kind] || ''}`, slot: s.slot, line: s.line ?? true, markers: s.markers ?? (s.line === false || (!calc && s.x.length <= 200)), ...(calc && s.line !== false ? { dash: s.dash ?? null } : s.dash ? { dash: s.dash } : {}), ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), points: s.x.map((x, k) => ({ x, y: s.y[k], rowId: s.row ? s.row[k] : undefined, ...(s.err ? { err: s.err[k] } : {}), ...(s.open ? { open: true } : {}), ...(s.gaps && k && s.y[k - 1] === null ? { breakBefore: true } : {}) })).filter(q => q.x !== null && q.y !== null) }; }) }));
 
 /* a field map in the size and font of the export dialog; axis limits are not offered, a cut map would hide its scale */
 function finishMap(m, o, info) {

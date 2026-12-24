@@ -42,6 +42,8 @@ export class Plot {
   }
   /* the whole width of the page, and higher; zoom and axes stay as they are */
   setWide(on) { this.base ||= this.height; this.wide = on; this.height = on ? Math.max(this.base, Math.min(620, Math.round(window.innerHeight * 0.68))) : this.base; this.svg.setAttribute('height', this.height); this.el.classList.toggle('wide', on); this.draw(); }
+  /* another height for the narrow size, e.g. to fit the window */
+  setHeight(v) { if (this.base === v && (this.wide || this.height === v)) return; this.base = v; if (!this.wide) { this.height = v; this.svg.setAttribute('height', v); this.draw(); } }
   /* series: [{id, slot, points, active}] */
   update(series, extra = {}) { this.series = series; Object.assign(this, extra); this.draw(); }
   auto() {
@@ -73,7 +75,7 @@ export class Plot {
     const g = [], ux = this.kind === 'nyquist' ? ohmUnit([...x, ...y]) : { f: 1, u: '' }, uy = { f: 1, u: 'Ω' };
     const small = this.kind === 'nyquist' ? ux : uy;                          // one unit on both Nyquist axes
     const xs = this.X.scale === 'log' ? ticks(x, 'log', Math.max(3, w / 90)) : ticks([x[0] / ux.f, x[1] / ux.f], 'linear', Math.max(3, w / 90)).map(v => v * ux.f);
-    const ys = this.Y.scale === 'log' ? ticks(y, 'log', this.height / 55) : ticks([y[0] / small.f, y[1] / small.f], 'linear', this.height / 55).map(v => v * small.f);
+    const ys = this.Y.scale === 'log' ? ticks(y, 'log', this.height / 55) : ticks([y[0] / small.f, y[1] / small.f], 'linear', Math.max(this.k.minTicks || 0, this.height / 55)).map(v => v * small.f);
     for (const v of xs) { const p = this.at({ x: v, y: y[0] }); g.push(svg('line', { class: 'grid', x1: p.x, x2: p.x, y1: box[1], y2: box[3] }), svg('text', { x: p.x, y: box[3] + 15, 'text-anchor': 'middle' }, this.X.scale === 'log' ? siText(v) : tickText(v / ux.f))); }
     for (const v of ys) { const p = this.at({ x: x[0], y: v }); g.push(svg('line', { class: 'grid', x1: box[0], x2: box[2], y1: p.y, y2: p.y }), svg('text', { x: box[0] - 6, y: p.y + 4, 'text-anchor': 'end' }, this.Y.scale === 'log' ? siText(v) : tickText(+(v / small.f).toPrecision(8)))); }
     if (this.Y.scale === 'linear' && y[0] < 0 && y[1] > 0) { const p = this.at({ x: x[0], y: 0 }); g.push(svg('line', { class: 'zero', x1: box[0], x2: box[2], y1: p.y, y2: p.y })); }
