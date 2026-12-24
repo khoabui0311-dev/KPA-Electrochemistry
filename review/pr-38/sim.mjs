@@ -1,0 +1,4 @@
+import {writeFileSync,readFileSync} from 'node:fs'; const T=process.env.TREE,D=await import(`${T}/app/e2e/driver.mjs`);
+await D.check('sim',async t=>{ const p=t.p,res={}; await t.tech('sim'); await p.click('#tab-sim-run'); await t.tick(); if(await p.locator('#groups-all').count()) await p.click('#groups-all');
+ for(const [k,v] of Object.entries({geo:'1d',nz:'24',levels:'10',hold:'5',rest:'2',E:'33'})){const e=p.locator(`[id="f-${k}"]`); if(await e.evaluate(n=>n.tagName)==='SELECT') await e.selectOption(v); else {await e.fill(v); await e.press('Tab');} await t.tick();}
+ await p.click('#run'); await p.waitForFunction(()=>!document.querySelector('#stop')&&/calculated/.test(document.querySelector('#status').textContent),null,{timeout:60000}); res.run=await t.text('#status'); await t.save('#save','j-sim.json'); writeFileSync(`${process.env.E2E_OUT}/j-sim.status.json`,JSON.stringify(res)); });
