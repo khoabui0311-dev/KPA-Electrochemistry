@@ -103,7 +103,7 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | S4 | Redox flow battery (GCD-01) | M | S2 | Known ASR, Nernst slope recovered | **done** |
 | S5 | Piezoionic experiments (PIEZO-01) | L | S0 | Known τ, sensitivity, j₀ recovered | **done** |
 | S6 | Piezoionic simulation (PZSIM-01) | L | S0 | Limits agree; can be stopped | **done** |
-| S8 | Time scales and transport from a circuit fit in Piezoionic (PIEZO-EIS-01) | M | F3, S5 | Hand-calculated values recovered; nothing used without confirmation or from a fit that misses its points | **built**; needs an independent review and a real cell |
+| S8 | Time scales and transport from a circuit fit in Piezoionic (PIEZO-EIS-01) | M | F3, S5 | Hand-calculated values recovered; nothing used without confirmation or from a fit that misses its points | **built**, accepted on #33 (a84cde9); needs a real cell |
 | S7 | Mixed projects, feature matrix, Windows package | M | S1–S6 | CI green on Linux and Windows | **built**; real recordings and an independent review still open |
 
 ### Q — Simulation studies (candidate for 1.2; needs Library PZSIM-02)
@@ -118,7 +118,14 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | Q8 | The same mark for a potential that follows the pressure (`s_p`) at an open electrode | S | Q6 | Confirmed against the reference; closed electrodes stay unmarked | **built** |
 | Q7 | Correct the solver at an open electrode that follows the pressure (`k_C`, `s_p`); decide on the electric push on the liquid | L | Q6 | Owner of the model decides | open |
 
-Q1 to Q3, Q6 and Q8 need an independent review.
+Q1 to Q3, Q6 and Q8 were accepted on #35 (265ac68). The mesh warning in the voltage fit (1eefedd) needs a review.
+
+### U — 1.2 restricted beta
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| U1 | Excel, batch and data export (#34) | L | S7 | Findings 1 to 5 of the review closed | **built**; fixes at 91a09b7 need a review |
+| U2 | One candidate from #32, #34 and #35 | M | U1, Q8 | Inputs accepted; CI green on Linux and Windows | **trial**, see docs/BETA-1.2.md |
+| U3 | Owner test with real data | L | U2 | Checklist in docs/BETA-1.2.md | open |
 
 ### R — Findings of the independent EIS review (comments on #24)
 | ID | Task | Size | Needs | Done when | Status |

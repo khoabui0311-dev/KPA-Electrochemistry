@@ -53,6 +53,8 @@ jobs:
         run: node app/e2e/io.mjs
       - name: Simulation studies in the real app
         run: node app/e2e/simulation.mjs
+      - name: Excel, Piezo-EIS and simulation studies in one project
+        run: node app/e2e/integration.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -108,6 +110,7 @@ jobs:
           node app/e2e/suite.mjs
           node app/e2e/io.mjs
           node app/e2e/simulation.mjs
+          node app/e2e/integration.mjs
       - name: Keep the candidate for the owner's test
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
