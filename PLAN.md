@@ -123,8 +123,8 @@ Q1 to Q3, Q6 and Q8 were accepted on #35 (265ac68). The mesh warning in the volt
 ### U — 1.2 restricted beta
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
-| U1 | Excel, batch and data export (#34) | L | S7 | Findings 1 to 5 of the review closed | **built**; fixes at 91a09b7 need a review |
-| U2 | One candidate from #32, #34 and #35 | M | U1, Q8 | Inputs accepted; CI green on Linux and Windows | **trial**, see docs/BETA-1.2.md |
+| U1 | Excel, batch and data export (#34) | L | S7 | Findings 1 to 5 of the review closed | **changes required** at 91a09b7: rows labelled `-`, slow CSV export |
+| U2 | One candidate from #32, #34 and #35 | M | U1, Q8 | Inputs accepted; CI green on Linux and Windows | **blocked** by U1 and the review of 1eefedd; trial only, see docs/BETA-1.2.md |
 | U3 | Owner test with real data | L | U2 | Checklist in docs/BETA-1.2.md | open |
 
 ### R — Findings of the independent EIS review (comments on #24)

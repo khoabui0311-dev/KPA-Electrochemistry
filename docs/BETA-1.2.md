@@ -1,6 +1,14 @@
 # KPA Electrochemistry 1.2 restricted beta: what is in it, what is qualified, how to test it
 
-**State: trial integration, not accepted, not a release.** Two inputs still need an independent verdict on their exact heads. Until then there is no integration pull request, no CI run and no download of this tree.
+**State: trial integration, not accepted, not a release.** **Do not use this tree for real data.** The review of #34 requires changes, and one commit of #35 has no verdict. Until both exact heads are accepted there is no integration pull request, no CI run and no download of this tree.
+
+## Blocking
+
+1. **#34, wrong numbers without a message.** In a workbook, rows labelled `-` in the column that separates the curves are added to every other curve; the result says "current". Reproduced here: 4 rows become 8; the same table as CSV is right. (`curve` in `app/src/suite/columns.mjs`)
+2. **#34, frozen window.** Exporting CSV with a text cell of about eight or more whole numbers followed by a word takes seconds and grows quickly with each number. Reproduced here. (`NUMBERS` in `app/src/io/cells.mjs`)
+3. **#35:** the commit `265ac68..1eefedd` needs an independent verdict.
+
+Items 1 and 2 are left for #34 to fix, so that the reviewed code and this tree stay the same.
 
 ## Inputs
 
@@ -9,7 +17,7 @@
 | #32 restricted beta 1.1.0-rc.8 (EIS, CV, charge–discharge, catalysis, electrolyzer, flow battery, piezoionic, simulation) | `0e8b1131a3efe25c433bfa345e37dd6cfc4b50fd` | accepted |
 | #33 Piezo-EIS, already merged into #32 | `a84cde93ef53280fb9363ed98385f8d76d9fe071` | accepted |
 | #32 with #33 | `604caf1299acf6c6dafe871313c8ed3131320944` | equals the merge of the two accepted heads, no manual change |
-| #34 Excel, batch, export | `91a09b755a07a0e6aaac76889ac61bd7161be881` | **pending**: changes were required on `40d8e45`; the fixes are not reviewed |
+| #34 Excel, batch, export | `91a09b755a07a0e6aaac76889ac61bd7161be881` | **changes required** (2026-12-24): findings 1 to 5 closed, two new faults, see Blocking |
 | #35 simulation studies | `1eefedd649e61cc26f69f1a498981b99c779e728` | **pending**: accepted at `265ac68`; the one commit after it is not reviewed |
 | Library #62 | `6b7188a4bdc7107299156e25a2b9d6ea0acf854d` | accepted; not merged into the Library's `main` |
 
@@ -36,7 +44,7 @@ Every result names the commit of its own tool. Simulation results name `6b7188a`
 | Simulation 1D, closed electrodes | yes, against an independent solver | model prediction only | drained layers are 32–43 % low on usual meshes; warned |
 | Simulation, open electrode with `k_C` or `s_p` | the voltage is wrong | **no** | **voltage not resolved**: marked in every file; no score, no mesh verdict, no fit |
 | Simulation, absolute 2D and 3D voltages | not settled | **no** | exploratory; resolved double layers in 3D are closed |
-| Excel and CSV in and out | yes, fixes not yet reviewed | – | no workbook saved by Microsoft Excel was tested |
+| Excel and CSV in and out | **no**: curves separated by a column can be wrong, see Blocking | **no** | no workbook saved by Microsoft Excel was tested |
 | `.mpr` | reader only | **no, import is off** | needs real `.mpr`/`.mpt` pairs |
 
 Other known limits:
