@@ -1,5 +1,6 @@
 // Check app/lib/ against library.lock.json: the git blob hash of every copy, then byte for byte against the Library commit
 // on GitHub (needs internet; used by CI). --offline: hashes only. --write: record the hashes of the present copies.
+// `pins`: files taken from a commit of their own.
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 const root = new URL('../', import.meta.url), at = new URL('library.lock.json', root);

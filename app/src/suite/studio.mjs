@@ -8,6 +8,7 @@ import { show } from '../scale.mjs';
 import { swatch } from '../sidebar.mjs';
 import { FitRunner } from '../fit_runner.mjs';
 import { TECHS, tech, workflow } from './registry.mjs';
+import { asShown } from './simulation.mjs';
 import { KINDS, readColumns } from './columns.mjs';
 import { datasetDialog, metaFields, workingUnit } from './dataset_dialog.mjs';
 import { addDatasets, removeDataset, remap, datasetsFor, dataOf, fileOf, textOf } from './datasets.mjs';
@@ -15,6 +16,7 @@ import { META, metaFor, formOf, formKey, shownFields, selection, prepareRun, sam
 import { panelsOf, resultCsv, resultRecord, resultRowsOf, figureSource } from './output.mjs';
 import { settingsFor, notesOf, labelOf } from '../io/sources.mjs';
 import { bookOf } from '../io/export_data.mjs';
+import { mapCards } from './map_view.mjs';
 
 const PAGE = 200, TABLE_MAX = 200;
 /* what a raw plot shows, per kind: [title, x role, y role, x label, y label] */
@@ -65,13 +67,13 @@ export function createStudio({ project, render, setStatus, download }) {
   const resultsOf = wf => P().results.filter(r => r.workflow === wf.id);
   function shownResult(wf) { const all = resultsOf(wf); return all.find(r => r.id === v.shown[wf.id]) || all.find(r => !r.kept) || all.at(-1) || null; }
   function resultView(wf) {
-    const all = resultsOf(wf), r = shownResult(wf); if (!r) return null;
+    const all = resultsOf(wf), stored = shownResult(wf), r = asShown(stored); if (!r) return null;
     const stale = isStale(P(), wf, r), name = `${P().name}_${r.title}`.replace(/[^\p{L}\p{N} ._-]+/gu, '_'), save = (ext, text, type) => { download(`${name}.${ext}`, text, type); setStatus(`Saved to your download folder.${stale ? ' The result is marked OUT OF DATE in the file.' : ''}`, stale ? 'warn' : 'info'); };
     const b = (id, label, fn, title) => h('button', { type: 'button', id, onclick: fn, title }, label);
     return h('div', { class: `result${stale ? ' stale' : ''}`, id: 'suite-result' },
-      h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), r.simulated && h('span', { class: 'chip sim' }, 'simulated, not measured'), h('span', { class: 'chip' }, 'exploratory'),
+      h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), r.simulated && h('span', { class: 'chip sim' }, workflow(r.workflow)?.compares ? 'measured and simulated' : 'simulated, not measured'), h('span', { class: 'chip' }, 'exploratory'), r.limit && h('span', { class: 'chip old', id: 'result-limit' }, 'voltage not resolved'),
         all.length > 1 && h('label', {}, 'Show ', h('select', { id: 'result-pick', value: r.id, onchange: e => { v.shown[wf.id] = e.target.value; render(); } }, all.map(q => h('option', { value: q.id }, `${q.kept ? q.label || 'kept' : 'latest'} · ${q.computedAt.slice(0, 19).replace('T', ' ')}`)))),
-        h('span', { class: 'gap' }), !r.kept ? b('result-keep', 'Keep', () => { r.kept = true; r.label = `kept ${all.filter(q => q.kept).length + 0}`; render(); setStatus('Kept. The next calculation is stored next to it.'); }, 'Keep this result next to the next calculation') : b('result-drop', 'Delete', () => { P().results = P().results.filter(q => q !== r); delete v.shown[wf.id]; render(); }),
+        h('span', { class: 'gap' }), !r.kept ? b('result-keep', 'Keep', () => { stored.kept = true; stored.label = `kept ${all.filter(q => q.kept).length + 0}`; render(); setStatus('Kept. The next calculation is stored next to it.'); }, 'Keep this result next to the next calculation') : b('result-drop', 'Delete', () => { P().results = P().results.filter(q => q !== stored); delete v.shown[wf.id]; render(); }),
         b('result-csv', 'CSV', () => save('csv', resultCsv(r, stale), 'text/csv'), 'Commas between cells, decimal points'), b('result-csv-semi', 'CSV (1,5 ;)', () => save('csv', resultCsv(r, stale, ';'), 'text/csv'), 'Semicolons and decimal commas'), b('result-xlsx', 'Excel', async () => { const f = await bookOf([{ name: r.title, rows: resultRowsOf(r, stale, x => x) }], name); save('xlsx', f.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }, 'One Excel sheet; numbers are not rounded'), b('result-json', 'Record', () => save('result.json', resultRecord(r, stale), 'application/json'), 'The complete record: inputs, settings, values, tables, figures')),
       h('p', { class: 'meta' }, `${r.tool} · ${r.computedAt.slice(0, 19).replace('T', ' ')} UTC${r.inputs.datasets.length ? ` · ${r.inputs.datasets.map(d => r.names[d.id] || d.id).join(', ')}` : ''}`),
       stale && h('p', { class: 'msg warn' }, 'Data or settings have changed since this was calculated. The values below are the old ones; press Calculate for new ones.'),
@@ -81,6 +83,7 @@ export function createStudio({ project, render, setStatus, download }) {
         if (o.owner !== key) { o.view = null; o.owner = key; }
         queueMicrotask(() => o.update(p.series.map((s, j) => (f.panels[k].series[j].ds ? s : { ...s, points: s.points.map(({ rowId, ...q }) => q) })), { selected: v.selected && { id: `s${f.panels[k].series.findIndex(s => s.ds === v.selected.id)}`, rowId: v.selected.rowId } }));
         const keys = h('div', { class: 'keys' }, p.series.filter((s, i, all) => s.points.length && all.findIndex(q => q.name === s.name) === i).map(s => h('span', {}, keyOf(s), s.name))); if (o.keys) o.keys.replaceWith(keys); else o.el.append(keys); o.keys = keys; return o.el; }))),
+      r.maps && mapCards(r.maps),
       r.tables.map(t => h('details', { open: t.rows.length <= 40 }, h('summary', {}, `${t.title} (${t.rows.length} row${t.rows.length === 1 ? '' : 's'})`), t.note && h('p', { class: 'help' }, t.note), h('div', { class: 'table-wrap' }, h('table', { 'data-title': t.title }, h('thead', {}, h('tr', {}, t.columns.map(c => h('th', {}, c)))), h('tbody', {}, t.rows.slice(0, TABLE_MAX).map(x => h('tr', {}, x.map(c => h('td', { class: typeof c === 'string' ? 'left' : '' }, cell(c)))))))), t.rows.length > TABLE_MAX && h('p', { class: 'help' }, `The first ${TABLE_MAX} rows; all are in the CSV file.`))),
       r.methods.length > 0 && h('details', { open: true }, h('summary', {}, 'Method and assumptions'), h('ul', {}, r.methods.map(m => h('li', {}, m)))));
   }
@@ -209,7 +212,7 @@ export function createStudio({ project, render, setStatus, download }) {
     reset(x = {}) { runner.cancel(); errors.clear(); plots.clear(); const ok = o => (o && typeof o === 'object' ? o : {}); Object.assign(v, { tab: Object.fromEntries(Object.entries(ok(x.tab)).filter(([t, id]) => tech(t) && (id === 'data' || workflow(id)?.tech === t))), active: { ...ok(x.active) }, selected: null, page: 0, shown: {} }); },
     figures(t) {
       const p = P(), wf = workflow(v.tab[t]), out = [];
-      for (const w of wf ? [wf, ...tech(t).workflows.filter(q => q !== wf)] : tech(t).workflows) { const r = shownResult(w); if (r) r.figures.forEach(f => out.push({ name: r.figures.length > 1 || f.title !== r.title ? `${w.title}: ${f.title}` : f.title, figure: f, result: r, stale: isStale(p, w, r) })); }
+      for (const w of wf ? [wf, ...tech(t).workflows.filter(q => q !== wf)] : tech(t).workflows) { const r = shownResult(w); if (r) { r.figures.forEach(f => out.push({ name: r.figures.length > 1 || f.title !== r.title ? `${w.title}: ${f.title}` : f.title, figure: f, result: r, stale: isStale(p, w, r) })); (r.maps || []).forEach(m => out.push({ name: `${w.title}: ${m.title}`, map: m, result: r, stale: isStale(p, w, r) })); } }
       const raw = rawPlots(datasetsFor(p, t).filter(d => d.techs[t])).map(q => ({ name: `Data: ${q.title}`, figure: { panels: [{ x: { label: q.xl, scale: 'linear' }, y: { label: q.yl, scale: 'linear' }, series: q.series.map(s => { const pts = s.points.filter(z => !s.dim.has(z.rowId)); return { name: s.name, slot: s.slot, kind: 'measured', x: pts.map(z => z.x), y: pts.map(z => z.y), row: pts.map(z => z.rowId) }; }) }] }, sources: q.series.map(s => { const d = p.datasets.find(z => z.id === s.id); return { dataset: d.name, file: fileOf(p, d).name, sha256: fileOf(p, d).sha256, stated: d.meta, leftOutLines: d.exclude }; }) }));
       const all = wf ? [...out, ...raw] : [...raw, ...out];
       return all.length ? figureSource(all) : null;

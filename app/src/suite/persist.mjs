@@ -4,6 +4,7 @@ import { digestOf, libraryOf } from './workflow.mjs';
 import { KINDS } from './columns.mjs';
 import { readStored } from './datasets.mjs';
 import { workflow } from './registry.mjs';
+import { isMap } from './fieldmap.mjs';
 
 export const suiteState = p => [p.datasets, p.forms, p.results.map(r => [r.id, r.computedAt, r.kept, r.label])];
 export const saveSuite = p => ({ datasets: p.datasets, forms: p.forms, results: p.results });
@@ -18,8 +19,8 @@ export async function openSuite(d, files, notes, check) {
   });
   const results = [];
   for (const r of d.results || []) {
-    check(obj(r.inputs) && Array.isArray(r.inputs.datasets) && isText(r.workflow) && isText(r.title) && isText(r.tool) && Number.isFinite(Date.parse(r.computedAt)) && Array.isArray(r.values) && Array.isArray(r.figures) && texts(r.warnings) && texts(r.methods)
-      && Array.isArray(r.tables) && r.tables.every(t => isText(t.title) && texts(t.columns) && Array.isArray(t.rows) && t.rows.every(Array.isArray)) && r.figures.every(f => isText(f.title) && Array.isArray(f.panels) && f.panels.every(p => Array.isArray(p.series) && p.series.every(s => Array.isArray(s.x) && Array.isArray(s.y) && s.x.length === s.y.length))), 'a result cannot be read');
+    check(obj(r.inputs) && Array.isArray(r.inputs.datasets) && isText(r.workflow) && isText(r.title) && isText(r.tool) && Number.isFinite(Date.parse(r.computedAt)) && Array.isArray(r.values) && Array.isArray(r.figures) && texts(r.warnings) && texts(r.methods) && (r.limit === undefined || isText(r.limit))
+      && Array.isArray(r.tables) && r.tables.every(t => isText(t.title) && texts(t.columns) && Array.isArray(t.rows) && t.rows.every(Array.isArray)) && r.figures.every(f => isText(f.title) && Array.isArray(f.panels) && f.panels.every(p => Array.isArray(p.series) && p.series.every(s => Array.isArray(s.x) && Array.isArray(s.y) && s.x.length === s.y.length))) && (r.maps === undefined || (Array.isArray(r.maps) && r.maps.every(isMap))), 'a result cannot be read');
     check(await digestOf(r) === r.digest, `the result "${r.title}" was changed outside the app`);
     if (!workflow(r.workflow)) notes.push(`The result "${r.title}" belongs to a calculation this version does not have. It is shown as saved.`);
     results.push(r);

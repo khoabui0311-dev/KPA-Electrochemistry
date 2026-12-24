@@ -15,7 +15,7 @@ test('import stays off, and every entry of the list must carry its evidence', ()
   const f = mprFile({ ids: EIS_IDS, rows: eisRows(0, 1) }); assert.throws(() => decodeBytes('a.mpr', f), /switched off/); assert.throws(() => mprText('a.mpr', f, { qualified: [{ data: 2 }, { data: 2, kind: 'eis' }] }), /switched off/);
 });
 test('records: agreement in both decimal styles, no names or values, the EC-Lab version', async () => {
-  for (const comma of [false, true]) { const { text, record: r } = await pair(1, 2, { opt: { comma } }); assert.equal(r.result, 'agree', text); assert.match(text, /Result: AGREE/); assert.deepEqual([r.kind, r.data, r.cycles, r.ecLab, r.records.join()], ['eis', 2, 2, '11.43', '18,18']); assert.deepEqual(r.onlyMpr, ['mode']); assert.ok(!JSON.stringify(r).includes('21.')); }
+  for (const comma of [false, true]) { const { text, record: r } = await pair(1, 2, { opt: { comma } }); assert.equal(r.result, 'agree', text); assert.match(text, /Result: AGREE/); assert.deepEqual([r.kind, r.data, r.cycles, r.ecLab, r.records.join()], ['eis', 2, 2, '11.43', '18,18']); assert.deepEqual(r.onlyMpr, ['mode']); assert.ok(!JSON.stringify({ ...r, compared: '' }).includes('21.'));   /* the time of the comparison can hold "21." */ }
   const c = compareColumns(Mpr.parse(mprFile({ ids: EIS_IDS, rows: eisRows(1, 1) })), 'freq/Hz\n1\n'); assert.match(c.problem, /not an EC-Lab/);
 });
 test('every kind of disagreement is found and stops the version', async () => {

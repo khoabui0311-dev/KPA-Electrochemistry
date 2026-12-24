@@ -60,15 +60,16 @@ export const shownFields = (wf, form, p) => wf.fields.filter(f => !f.show || f.s
 
 /* ---------- a run: inputs checked, data collected ---------- */
 export function selection(p, wf) { return wf.kinds ? datasetsFor(p, wf.tech).filter(d => d.techs[wf.tech] && wf.kinds.includes(d.kind)) : []; }
-/* the Library commit of the tool that a calculation calls: its own pin, wf.library = {file, commit, blob}, or that of all other tools */
-export const libraryOf = wf => wf?.library?.commit || LIBRARY_COMMIT;
+/* the Library commit of the tool that a calculation calls: its own pin, or that of all other tools. wf.library = {file, commit, blob}
+   for one file, or a commit alone when the calculation calls several files that are all in that commit */
+export const libraryOf = wf => (typeof wf?.library === 'string' ? wf.library : wf?.library?.commit) || LIBRARY_COMMIT;
 /* the inputs a result depends on; also the staleness key. A workflow with `linked(p, form)` -> {errors, data, signature} also uses
    other parts of the project that the user chose in its form (an EIS fit, a result); all other workflows are not affected */
 function inputsOf(p, wf, list, form) {
   const params = {}, linked = [];
   for (const f of shownFields(wf, form, p)) if (f.k) { params[f.k] = form[f.k]; if (f.type === 'dataset' && form[f.k]) { const d = p.datasets.find(x => x.id === form[f.k]); if (d) linked.push(d); } }
   const seen = [...list, ...linked.filter(d => !list.includes(d))];
-  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: libraryOf(wf), ...(wf.library ? { libraryFile: { file: wf.library.file, blob: wf.library.blob } } : {}), params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])), ...(wf.linked ? { linked: wf.linked(p, form).signature } : {}) }));
+  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: libraryOf(wf), ...(wf.library?.file ? { libraryFile: { file: wf.library.file, blob: wf.library.blob } } : {}), params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])), ...(wf.linked ? { linked: wf.linked(p, form).signature } : {}) }));
 }
 export function prepareRun(p, wf) {
   const form = formOf(p, wf), errors = [], params = {}, list = selection(p, wf), extra = {};
@@ -129,7 +130,10 @@ export function thin(x, y, max = MAX) {
   return [...keep].sort((a, b) => a - b);
 }
 export class Result {
-  constructor() { this.values = []; this.tables = []; this.figures = []; this.warnings = []; this.methods = []; this.thinned = false; }
+  constructor() { this.values = []; this.tables = []; this.figures = []; this.warnings = []; this.methods = []; this.maps = []; this.thinned = false; }
+  /* the voltage of this result cannot be used as a number: shown on the result, on its figures and in every file */
+  unresolved(why) { this.limit = why; this.warnings.unshift(why); return this; }
+  note(name, text) { const v = this.values.find(q => q.name === name); if (v) v.note = v.note ? `${v.note}; ${text}` : text; return this; }
   /* a value that cannot be given keeps its reason in `note` */
   value(name, value, unit = '', { se = null, note = '', of = '' } = {}) { this.values.push({ of, name, value: clean(value), unit, se: clean(se), note }); return this; }
   table(title, columns, rows, note = '') { this.tables.push({ title, columns, rows: clean(rows), note }); return this; }
@@ -142,9 +146,12 @@ export class Result {
     }) })) });
     return this;
   }
+  /* a field map (fieldmap.mjs): every cell is kept, nothing is thinned */
+  map(m) { this.maps.push(m); return this; }
   warn(...t) { for (const x of t.flat()) if (x && !this.warnings.includes(x)) this.warnings.push(x); return this; }
   method(...t) { for (const x of t.flat()) if (x) this.methods.push(x); return this; }
-  done() { const { values, tables, figures, warnings, methods, thinned } = this; return { values, tables, figures, warnings, methods, thinned }; }
+  done() { if (this.limit) for (const v of this.values) if (v.unit === 'mV' && v.value !== null) v.note = v.note ? `${v.note}; voltage not resolved` : 'voltage not resolved';
+    const { values, tables, figures, warnings, methods, maps, thinned } = this; return { values, tables, figures, warnings, methods, thinned, ...(maps.length ? { maps } : {}), ...(this.limit ? { limit: this.limit } : {}) }; }
 }
 export const refuse = text => { throw new Error(text); };
 /* rows where all named columns are numbers: {role: array…, line, at (index in the dataset)} */
