@@ -18,7 +18,7 @@ const textWidth = (t, pt) => [...String(t)].reduce((w, c) => w + (/[ilIj.,:;'| (
 const wrapped = (t, pt, len) => { const out = ['']; for (let w of String(t).split(/\s+/)) { while (textWidth(w, pt) > len) { let n = 1; while (textWidth(w.slice(0, n + 1), pt) <= len) n++; if (out.at(-1)) out.push(''); out[out.length - 1] = w.slice(0, n); out.push(''); w = w.slice(n); } const s = out.at(-1) ? `${out.at(-1)} ${w}` : w; if (textWidth(s, pt) <= len) out[out.length - 1] = s; else out.push(w); } return out.filter(Boolean); };
 
 /* spec: {panels: [{x: {label, scale, lim}, y: {label, scale, lim}, equal, zero, weight, series: [...]}], metadata, remarks: [text written under the panels]}
-   series: {id, name, slot, points: [{x, y, rowId, breakBefore, open, err}], line, markers, dash, width, legend}
+   series: {id, name, slot, points: [{x, y, rowId, breakBefore, open, err}], line, markers, dash, width, legend, plain (many markers on one place: no white outline)}
    lim: [min, max] with null for automatic. -> {svg, width, height (pt), panels: [{box, X, Y, clipped, dropped}]} */
 export function figure(spec, options = {}) {
   const st = { ...STYLE, ...options }, w = st.widthMm * PT, h = st.heightMm * PT, fs = st.fontPt, out = [], done = [];
@@ -66,7 +66,7 @@ export function figure(spec, options = {}) {
         if (q.x < X[0] || q.x > X[1] || q.y < Y[0] || q.y > Y[1]) { if (marks || line && s.markers !== false) clipped++; }
         d.push(`${pen && !q.breakBefore ? 'L' : 'M'}${c.x.toFixed(3)} ${c.y.toFixed(3)}`); pen = true;
         if (q.err > 0 && marks) { const a = at(q.x, ay.scale === 'log' ? Math.max(q.y - q.err, Y[0]) : q.y - q.err), b = at(q.x, q.y + q.err); m.push(el('path', { d: `M${a.x.toFixed(3)} ${a.y.toFixed(3)}L${b.x.toFixed(3)} ${b.y.toFixed(3)}`, stroke: look.color, 'stroke-width': 0.6, class: 'err' })); }
-        if (marks) { const open = q.open || look.open; m.push(el('path', { d: markerPath(look.marker, c.x, c.y, st.markerPt), fill: open ? '#fff' : look.color, stroke: open ? look.color : '#fff', 'stroke-width': open ? 0.8 : 0.3, 'data-row': q.rowId, 'data-cx': c.x, 'data-cy': c.y })); }
+        if (marks) { const open = q.open || look.open; m.push(el('path', { d: markerPath(look.marker, c.x, c.y, st.markerPt), fill: open ? '#fff' : look.color, stroke: open ? look.color : '#fff', 'stroke-width': open ? 0.8 : s.plain ? 0 : 0.3, 'data-row': q.rowId, 'data-cx': c.x, 'data-cy': c.y })); }
       }
       return el('g', { 'data-series': s.id, 'data-name': s.name }, (line && d.length > 1 ? el('path', { class: 'line', d: d.join(''), fill: 'none', stroke: s.color || look.color, 'stroke-width': st.linePt * (s.width || 1), 'stroke-dasharray': s.dash === undefined ? look.dash : s.dash }) : '') + m.join(''));
     });

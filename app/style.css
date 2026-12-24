@@ -225,7 +225,7 @@ h3.part { display: flex; gap: 8px; align-items: center; justify-content: space-b
 .fit-large > #legend { grid-area: 1 / 1; max-height: 3.2em; overflow: auto; } .fit-large > #plots { grid-area: 2 / 1; overflow: auto; align-content: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; } .fit-large > #plots.one { grid-template-columns: minmax(0, 1fr); }
 .fit-large > .grip-fit { display: flex; grid-area: 1 / 2 / 3 / 3; } .fit-large > #tabs { grid-area: 1 / 3; position: static; padding-top: 0; } .fit-large > #table { grid-area: 2 / 3; min-height: 0; overflow: hidden; }
 .fit-large #plots figure { margin: 0; } .fit-large #plot-residuals { display: block; grid-column: 1 / -1; } .fit-large #plots.one #plot-nyquist { grid-row: auto; } .fit-large #plots.one #plot-residuals { order: 1; } .fit-large #plots.one :is(#plot-mod, #plot-phase) { order: 2; }
-.fit-large .sheet { overflow: auto; padding: 6px 10px; } .fit-large .sheet td, .fit-large .sheet th { padding: 2px 5px; } .fit-large .sheet td input.num { width: 74px; } .fit-large .fit-actions { position: sticky; bottom: -6px; z-index: 2; background: var(--surface); padding: 6px 0; margin: 4px 0; }
+.fit-large .sheet { overflow: auto; padding: 6px 10px; } .fit-large .sheet td, .fit-large .sheet th { padding: 2px 5px; } .fit-large .sheet td input.num { width: 74px; } .fit-large .fit-actions { position: sticky; top: -6px; bottom: -6px; left: 0; justify-self: start; z-index: 2; background: var(--surface); padding: 6px 0; margin: 4px 0; }
 #fit-large[aria-pressed=true] { background: var(--sel); border-color: var(--accent); }
 /* what a batch will give, and the mark for reporting */
 .foresee { grid-column: 2; display: grid; font-size: 12px; } .foresee .no { color: var(--warn); } .foresee b { font-weight: 600; } .ways { border: 1px solid var(--line); border-radius: 6px; margin: 4px 0; display: grid; gap: 2px; } .ways legend { color: var(--ink-2); font-size: 12px; }
@@ -234,3 +234,7 @@ h3.part { display: flex; gap: 8px; align-items: center; justify-content: space-b
 .reskey { font-weight: 400; } .reskey svg { vertical-align: middle; }
 /* one narrow column: the captions stay on one line, the height belongs to the plots */
 .fit-large .one .resdef { display: none; } .fit-large .one figcaption { gap: 2px 4px; font-size: 12px; } .fit-large .one figcaption .mini { padding: 0 4px; font-size: 11px; } .fit-large .one .reskey .swatch { width: 16px; }
+/* large view: a wide table or drawing scrolls sideways, the text and Fit do not; Fit stays in sight wherever the sheet is scrolled to */
+.fit-large #fit-sheet { container-type: inline-size; } .fit-large #fit-sheet > .cols > :first-child > .fit-actions { width: 100cqi; box-shadow: -10px 0 var(--surface); }
+.fit-large #fit-sheet > .cols { display: grid; width: max-content; min-width: 100%; grid-template-columns: 100cqi auto; gap: 0; } .fit-large #fit-sheet > .cols > :first-child { display: contents; } .fit-large #fit-sheet > .cols > * { min-width: 0; }
+.fit-large #fit-sheet > .cols > div:last-child, .fit-large #fit-sheet > .cols > :first-child > * { min-width: 0; grid-column: 1; } .fit-large #fit-sheet > .cols > :first-child > :is(table, .topology, .fit-actions) { min-width: max-content; grid-column: 1 / -1; justify-self: start; }

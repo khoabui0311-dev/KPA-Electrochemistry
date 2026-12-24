@@ -77,12 +77,12 @@ test('a mark in a file that was moved to another result or cannot be read does n
 
 /* i = m E + exp(−((E − 0.45) / 0.05)²) up; the straight background is exactly the baseline, the height above it is exactly 1 at 0.45 V */
 const C = 0.45, W = 0.05, bell = (e, c = C) => Math.exp(-(((e - c) / W) ** 2));
-async function peaks(m, form = {}) {
+async function peaks(m, form = {}, step = 0.002) {
   const E = [], I = [], up = e => m * e + bell(e), dn = e => -m * (0.8 - e) - 0.8 * bell(e, 0.38);
-  for (let c = 0; c < 2; c++) for (const d of [1, -1]) for (let k = 0; k < 400; k++) { const e = d > 0 ? 0.002 * k : 0.8 - 0.002 * k; E.push(e); I.push(d > 0 ? up(e) : dn(e)); } E.push(0); I.push(dn(0));
+  for (let c = 0; c < 2; c++) for (const d of [1, -1]) for (let k = 0; k < 0.8 / step - 1e-9; k++) { const e = d > 0 ? step * k : 0.8 - step * k; E.push(e); I.push(d > 0 ? up(e) : dn(e)); } E.push(0); I.push(dn(0));
   const p = newProject(); await add(p, 'cv', 'cv', 'p.csv', table(['E (V)', 'I (mA)'], E, I), { rate: '50' });
   const r = await run(p, 'cv-cycles', form), T = 'Cycles and peaks'; assert.equal(r.errors, undefined, String(r.errors));
-  const s = r.figures[0].panels[0].series.at(-1); return { r, s, up, E: col(r, T, 'E_pa')[1], i: col(r, T, 'i_pa')[1] };
+  const s = r.figures[0].panels[0].series.at(-1); return { r, s, up, E: col(r, T, 'E_pa')[1], i: col(r, T, 'i_pa')[1], Ec: col(r, T, 'E_pc')[1], ic: col(r, T, 'i_pc')[1], dE: col(r, T, 'ΔE_p')[1] };
 }
 /* top of the measured curve: m = 2 (E − c)/w² · exp(…), solved by bisection on the falling side near the top */
 const top = m => { let a = C, b = C + W / Math.SQRT2; for (let k = 0; k < 80; k++) { const e = (a + b) / 2; if (m - 2 * (e - C) / W ** 2 * bell(e) > 0) a = e; else b = e; } return (a + b) / 2; };
@@ -103,4 +103,32 @@ test('CV peaks on a sloping background: "found" gives the top of the curve near 
 });
 test('CV baseline: the first tenth of the searched range; a range that starts on the peak lowers i_p', async () => {
   near((await peaks(0, { lo: '0.35', hi: '0.6' })).i, 0.651, 2e-3); near((await peaks(0, { lo: '0.1', hi: '0.7' })).i, 1, 1e-3);
+});
+// Recorded as it is: both are listed in PLAN.md for the owner of the method.
+test('CV on a slope of 12: one cycle can mix both definitions of E_p, and the spacing of the points decides which one is used', async () => {
+  const a = await peaks(12), b = await peaks(12, {}, 0.0005);                              // true heights 1 at 0.45 V and 0.8 at 0.38 V, 70 mV apart
+  near(a.E, 0.466, 2e-3); near(a.Ec, 0.380, 1e-3); near(a.ic, 0.8, 2e-3); near(a.dE, 86, 1.5);
+  near(b.E, 0.467, 2e-3); near(b.Ec, 0.357, 1e-3); near(b.ic, 0.644, 3e-3); near(b.dE, 110, 1.5);
+});
+/* n cycles of 80 points, the peak falls from 1 to a half: every cycle has its own height */
+async function many(n, form = {}) {
+  const E = [], I = [], h = k => 1 - 0.5 * k / n;
+  for (let k = 0; k < n; k++) for (const d of [1, -1]) for (let j = 0; j < 40; j++) { const e = d > 0 ? 0.02 * j : 0.8 - 0.02 * j; E.push(e); I.push(d > 0 ? 0.1 + h(k) * bell(e, 0.46) : -0.1 - 0.8 * h(k) * bell(e, 0.38)); } E.push(0); I.push(-0.1);
+  const p = newProject(); await add(p, 'cv', 'cv', 'm.csv', table(['E (V)', 'I (mA)'], E, I), { rate: '50' }); const r = await run(p, 'cv-cycles', form); assert.equal(r.errors, undefined, String(r.errors)); return { r, h };
+}
+test('CV with many cycles: the figure says how many cycles it marks, every baseline stays a line of its own, the table has all', async () => {
+  for (const n of [150, 200, 201, 260, 600]) {
+    const { r, h } = await many(n), list = panelsOf(r.figures[0])[0].series, base = list.find(s => /^baseline/.test(s.name)), top = list.find(s => /: peaks/.test(s.name)), k = Math.min(n, 200);
+    assert.equal(col(r, 'Cycles and peaks', 'E_pa').length, n); assert.equal(top.points.length, 2 * k, `${n}: two peaks of each drawn cycle`); assert.equal(top.markers, true);
+    assert.equal(base.points.length, 6 * k); assert.equal(base.points.filter(q => q.breakBefore).length, 2 * k - 1, `${n}: the lines are not joined`);
+    for (const s of [base, top]) assert.equal(s.name.includes(`(200 of ${n} cycles)`), n > 200, s.name); assert.equal(r.warnings.some(w => w.includes(`200 of ${n} cycles`)), n > 200);
+    // first and last cycle are among the drawn ones; each marker is the peak of the table on its own baseline
+    near(top.points[0].y, 0.1 + h(0), 2e-3); near(top.points.at(-2).y, 0.1 + h(n - 1), 2e-3); near(top.points[0].x, col(r, 'Cycles and peaks', 'E_pa')[0], 1e-6);
+    for (let j = 0; j < base.points.length; j += 3) { assert.ok(base.points[j + 1].x === base.points[j + 2].x); assert.ok(top.points.some(q => q.x === base.points[j + 2].x && q.y === base.points[j + 2].y)); }
+  }
+});
+test('CV with many cycles: a curve with too few points per cycle is said to have lost its shape; a line saved without its gaps is not drawn', async () => {
+  const few = (await many(20)).r, lots = (await many(100)).r; assert.doesNotMatch(few.warnings.join(), /measured shape/); assert.match(lots.warnings.join(), /about 20 points of each cycle/); assert.equal(lots.thinned, true);
+  const old = structuredClone(few.figures[0]), s = old.panels[0].series.find(q => q.gaps); s.x = Array.from({ length: 1600 }, (_, k) => k % 7); s.y = s.x.map((v, k) => (k === 1599 ? null : v));
+  const shown = panelsOf(old)[0].series.find(q => /not drawn/.test(q.name)); assert.equal(shown.points.length, 0);
 });

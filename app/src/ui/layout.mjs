@@ -66,7 +66,7 @@ export const largeFit = {
 function clearOfBars() {
   const tall = (box, which) => Math.max(0, ...[...box.querySelectorAll(which)].map(e => e.offsetHeight));
   for (const [id, above, below] of [['center', '#tabs, #tab-pick-box', '#tabs'], ['panel', null, '.run']]) { const box = ws.querySelector(`#${id}`); if (!box) continue; box.style.scrollPaddingTop = `${above ? tall(box, above) + 4 : 4}px`; box.style.scrollPaddingBottom = `${tall(box, below) + 4}px`; }
-  for (const wrap of ws.querySelectorAll('.table-wrap, .sheet')) if (wrap.querySelector('td input, td select')) { wrap.style.scrollPaddingTop = `${tall(wrap, 'thead') + 4}px`; if (over) wrap.style.scrollPaddingBottom = `${tall(wrap, '.fit-actions') + 4}px`; }
+  for (const wrap of ws.querySelectorAll('.table-wrap, .sheet')) if (wrap.querySelector('td input, td select')) { wrap.style.scrollPaddingTop = `${tall(wrap, over ? 'thead, .fit-actions' : 'thead') + 4}px`; if (over) wrap.style.scrollPaddingBottom = `${tall(wrap, '.fit-actions') + 4}px`; }
 }
 export function startLayout(workspace) {
   ws = workspace;

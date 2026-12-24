@@ -30,6 +30,9 @@ const KINDS = {
   phase: { title: 'Bode: phase', x: { scale: 'log' }, y: { scale: 'linear' }, xLabel: () => 'Frequency (Hz)', yLabel: () => 'Phase of Z (°)' },
 };
 let uid = 0;
+/* a line with many points carries no markers; points without a line are always drawn, or they would not be seen at all */
+export const showsMarkers = (q, n) => q.markers !== false && (n <= 400 || q.line === false);
+const ALL = 4000;                                        // up to here points without a line, and lines with gaps, are drawn complete
 
 export class Plot {
   constructor(kind, { height = 300 } = {}) {
@@ -52,16 +55,19 @@ export class Plot {
     return { x: limits(x, this.k.x.scale), y: limits(y, this.k.y.scale) };
   }
   /* long recordings: inside the view, the lowest and highest point of each stretch; short series as they are */
-  visible(list) {
+  visible(list, alone = false) {
+    let part = 0; const whole = list, partOf = new Map(), gaps = list.some(p => p.breakBefore);
+    if (gaps) for (const p of whole) { if (p.breakBefore) part++; partOf.set(p, part); }
+    const cut = l => (gaps ? l.map((p, i) => (i && partOf.get(p) !== partOf.get(l[i - 1]) ? { ...p, breakBefore: true } : p)) : l);   // a gap stays when its first point is left out
     const log = [this.X.scale === 'log', this.Y.scale === 'log'];
     if (log[0] || log[1]) list = list.filter(p => (!log[0] || p.x > 0) && (!log[1] || p.y > 0));
-    const max = Math.max(800, 2 * this.width);
-    if (list.length <= max) return list;
+    const max = alone || gaps ? ALL : Math.max(800, 2 * this.width);
+    if (list.length <= max) return cut(list);
     const near = list.filter((p, i) => [list[i - 1], p, list[i + 1]].some(q => q && q.x >= this.X.min && q.x <= this.X.max));
-    if (near.length <= max) return near;
+    if (near.length <= max) return cut(near);
     const out = [], k = Math.floor(max / 2);
     for (let b = 0; b < k; b++) { const part = near.slice(Math.floor(b * near.length / k), Math.floor((b + 1) * near.length / k)); let lo = 0, hi = 0; part.forEach((p, i) => { if (p.y < part[lo].y) lo = i; if (p.y > part[hi].y) hi = i; }); for (const i of [...new Set([lo, hi])].sort((x, y) => x - y)) out.push(part[i]); }
-    return out;
+    return cut(out);
   }
   draw() {
     const w = this.width = this.svg.clientWidth;
@@ -86,11 +92,11 @@ export class Plot {
     const data = svg('g', { 'clip-path': `url(#${this.clip})` });
     this.screen = [...this.series].sort((a, b) => !!a.active - !!b.active).map(q => {
       const look = styleOf(q.slot), st = { ...look, color: q.color || look.color, open: q.open ?? look.open, dash: q.dash === undefined ? look.dash : q.dash };
-      const pts = this.visible(q.points).map(p => ({ ...this.at(p), rowId: p.rowId, breakBefore: p.breakBefore })), marks = q.markers !== false && pts.length <= 400;
+      const pts = this.visible(q.points, q.line === false).map(p => ({ ...this.at(p), rowId: p.rowId, breakBefore: p.breakBefore })), marks = showsMarkers(q, pts.length);
       const d = pts.map((p, i) => `${i && !p.breakBefore ? 'L' : 'M'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join('');
       data.append(svg('g', { 'data-series': q.id },
         q.line !== false && svg('path', { d, fill: 'none', stroke: st.color, 'stroke-width': q.active ? 2 : 1.5, 'stroke-dasharray': st.dash }),
-        q.name && svg('title', {}, q.name), marks && pts.map(p => svg('path', { d: markerPath(st.marker, p.x, p.y, q.active ? 4.5 : 3.8), fill: st.open ? '#fff' : st.color, stroke: st.open ? st.color : '#fff', 'stroke-width': st.open ? 1.5 : 0.8, class: q.dim?.has(p.rowId) ? 'dim' : null, 'data-row': p.rowId }))));
+        q.name && svg('title', {}, q.name), marks && pts.map(p => svg('path', { d: markerPath(st.marker, p.x, p.y, q.active ? 4.5 : 3.8), fill: st.open ? '#fff' : st.color, stroke: st.open || q.plain ? st.color : '#fff', 'stroke-width': st.open ? 1.5 : q.plain ? 0 : 0.8, class: q.dim?.has(p.rowId) ? 'dim' : null, 'data-row': p.rowId }))));
       return { id: q.id, points: pts.filter(p => p.rowId !== undefined).map(p => ({ ...p, visible: p.x >= box[0] && p.x <= box[2] && p.y >= box[1] && p.y <= box[3] })) };
     });
     for (const c of this.curves || []) {                                     // fitted curves: a plain dark line over the points

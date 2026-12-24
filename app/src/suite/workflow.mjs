@@ -120,7 +120,8 @@ export async function storeResult(p, wf, { inputs, names }, result, now = new Da
 /* ---------- building a result ---------- */
 /* only plain JSON leaves a run: a number that does not exist is null, never 0 or text */
 export const clean = v => (v === undefined || (typeof v === 'number' && !Number.isFinite(v)) ? null : ArrayBuffer.isView(v) || Array.isArray(v) ? Array.from(v, clean) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => typeof x !== 'function').map(([k, x]) => [k, clean(x)])) : v);
-const MAX = 2000, r7 = v => (Number.isFinite(v) ? +v.toPrecision(7) : null);
+export const MAX = 2000;
+const r7 = v => (Number.isFinite(v) ? +v.toPrecision(7) : null);
 /* figure points: lowest and highest of each stretch, so no spike is lost */
 export function thin(x, y, max = MAX) {
   const n = x.length;

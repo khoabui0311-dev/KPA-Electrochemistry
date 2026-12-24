@@ -1,6 +1,6 @@
 // CV Studio: cycles and peaks, Dunn (k1, k2, b), Trasatti, kinetics, capacitance and Ragone. All science: KPA-CV-01.
 import { Dunn, Kin, prepareCurves, dunn, trasatti, kinetics, detectSign, storagePerformance } from '../../lib/kpa_cv.mjs';
-import { complete, basisOf, perSample, refuse } from './workflow.mjs';
+import { MAX, complete, basisOf, perSample, refuse } from './workflow.mjs';
 
 const TOOL = 'KPA-CV-01';
 export const curDisp = b => (b === 'A/g' ? { f: 1, u: 'A/g', q: 1, qu: 'C/g' } : b === 'A/cm²' ? { f: 1e3, u: 'mA/cm²', q: 1e3, qu: 'mC/cm²' } : { f: 1e3, u: 'mA', q: 1e3, qu: 'mC' });
@@ -44,6 +44,8 @@ function used(it) {
 export const cycleTable = (R, prep) => R.table('Cycles used', ['Dataset', 'Scan rate (mV/s)', 'Used', 'Complete cycles found', 'Lines in the file', 'Cycle number in the file'], prep.items.map(it => { const u = used(it); return [it.label, it.v, it.pb.pick.label, it.pb.nCycles, u.lines, u.file]; }));
 
 /* ---------- cycles, peaks, area ---------- */
+/* the figure marks at most this many cycles, spread evenly with the first and the last, and says so; the table has all */
+const DRAWN = 200, POINTS = MAX, evenly = (l, n) => (l.length <= n ? l : Array.from({ length: n }, (_, i) => l[Math.round(i * (l.length - 1) / (n - 1))]));
 const cycles = {
   id: 'cv-cycles', title: 'Cycles, peaks and area', tool: TOOL, kinds: ['cv'], meta: ['rate'],
   about: 'Finds the cycles and sweeps of each ticked CV, the oxidation and reduction peak of every cycle, their separation and the area inside the curve.',
@@ -62,7 +64,7 @@ const cycles = {
       series.push({ name: d.name, slot: d.slot, ds: d.id, x: c.E, y: c.I.map(v => v * D.f), row: c.line, markers: false });
       if (!n) R.warn(`${d.name}: no complete cycle (two full sweeps in opposite directions); the sweeps are joined.`);
       const incomplete = info.seg.segs.length - 2 * n; if (n && incomplete > 0) R.warn(`${d.name}: ${incomplete} incomplete sweep${incomplete > 1 ? 's' : ''} at the start or end not used.`);
-      const px = [], py = [], bx = [], by = [];
+      const drawn = [];                                  // per cycle: [peaks, baselines and heights]
       for (let k = 1; k <= Math.max(1, n); k++) {
         const pb = Dunn.prepare({ E: c.E, I: c.I, cycInfo: info }, { smooth: p.smooth ?? 1 }, n ? { mode: 'n', n: k } : { mode: 'last' });
         if (!pb.pos || !pb.neg) { R.warn(`${d.name}: only one sweep direction, no peak pair or area.`); break; }
@@ -74,12 +76,15 @@ const cycles = {
         const get = (f, dir, at) => (p.peaks === 'hand' ? Kin.peakAt(f, l, h, dir, sg, p.base, 0.1, at, (p.snap ?? 0) / 1000) : Kin.findPeak(f, l, h, dir, sg, p.base, 0.1));
         const a = get(fp, 1, p.Ea), r = get(fn, -1, p.Ec), ok = a.valid && r.valid, seg = info.seg.segs, idx = [...pb.pick.pos, ...pb.pick.neg], i0 = Math.min(...idx.map(q => seg[q].a)), i1 = Math.max(...idx.map(q => seg[q].b));
         // drawn as they were used: the marker on the curve, the baseline from its start to the peak, and i_p upright between them
-        for (const [q, f, from] of [[a, fp, l], [r, fn, h]]) if (q.valid) { const under = e => (q.base[0] * e + q.base[1]) * D.f; px.push(q.E); py.push(f(q.E) * D.f); bx.push(...(p.base === 'none' ? [] : [from]), q.E, q.E, null); by.push(...(p.base === 'none' ? [] : [under(from)]), under(q.E), f(q.E) * D.f, null); }
+        const at = { peaks: [], lines: [] }; for (const [q, f, from] of [[a, fp, l], [r, fn, h]]) if (q.valid) { const under = e => (q.base[0] * e + q.base[1]) * D.f, top = [q.E, f(q.E) * D.f]; at.peaks.push(top); at.lines.push(...(p.base === 'none' ? [] : [[from, under(from)]]), [q.E, under(q.E)], top, [null, null]); }
+        drawn.push(at);
         rows.push([d.name, n ? k : 'joined', `${c.line[i0]} to ${c.line[i1]}`, seg[Math.min(...idx)].dir > 0 ? 'up first' : 'down first', sg > 0 ? 'oxidation positive' : 'oxidation negative', a.valid ? a.E : null, a.valid ? a.h * D.f : null, r.valid ? r.E : null, r.valid ? r.h * D.f : null,
           ok ? (a.E - r.E) * 1000 : null, ok ? (a.E + r.E) / 2 : null, ok ? a.h / r.h : null, Math.abs(int.pos - int.neg) * D.f, d.m.rate ? Math.abs(int.pos - int.neg) / (d.m.rate / 1000) * D.q : null, [!a.valid && `oxidation: ${a.why}`, !r.valid && `reduction: ${r.why}`].filter(Boolean).join('; ')]);
       }
-      heights.push({ name: 'baseline and height i_p', slot: d.slot, x: bx, y: by, gaps: true, line: true, markers: false, dash: '3 2', kind: 'fit' });
-      marks.push({ name: `${d.name}: peaks${p.smooth > 1 ? ' (on the smoothed curve)' : ''}`, slot: d.slot, x: px, y: py, line: false, markers: true, kind: 'fit' });
+      const few = evenly(drawn, DRAWN), all = drawn.length, each = Math.round(POINTS / all), rough = c.E.length > POINTS && each < 40, part = few.length < all ? `${few.length} of ${all} cycles` : '', xy = (key, k) => few.flatMap(q => q[key].map(v => v[k])), tail = l => (l.some(Boolean) ? ` (${l.filter(Boolean).join('; ')})` : '');
+      if (rough || part) R.warn(`${d.name}, figure only: ${[part && `peaks and baselines are drawn for ${part}, spread evenly`, rough && `the curve holds only about ${each} points of each cycle, so it does not have its measured shape between them`].filter(Boolean).join('; ')}. The table has every cycle, calculated from all points.`);
+      heights.push({ name: part ? `baseline and i_p (${part})` : 'baseline and height i_p', slot: d.slot, x: xy('lines', 0), y: xy('lines', 1), gaps: true, line: true, markers: false, dash: '3 2', kind: 'fit' });
+      marks.push({ name: `${d.name}: peaks${tail([p.smooth > 1 && 'on the smoothed curve', part])}`, slot: d.slot, x: xy('peaks', 0), y: xy('peaks', 1), line: false, markers: true, kind: 'fit' });
       if (!d.m.rate) R.warn(`${d.name}: no scan rate given, so no charge.`);
     }
     R.table('Cycles and peaks', ['Dataset', 'Cycle', 'Lines', 'First sweep', 'Sign convention (detected)', 'E_pa (V)', `i_pa (${D.u})`, 'E_pc (V)', `i_pc (${D.u})`, 'ΔE_p (mV)', 'E_½ (V)', 'i_pa / i_pc', `Area inside (V·${D.u})`, `Charge both sweeps (${D.qu})`, 'Remark'], rows, 'Peak currents are heights above the baseline. A marker in the figure lies on the curve: its current is the baseline there plus i_p (minus, for the lower peak). The area is ∮ i dE.');

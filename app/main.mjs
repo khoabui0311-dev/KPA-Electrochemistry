@@ -24,7 +24,7 @@ import { FitRunner } from './src/fit_runner.mjs';
 import { createStudio } from './src/suite/studio.mjs';
 import { expandItems, settingsFor, notesOf, labelOf } from './src/io/sources.mjs';
 import { chooseSheets, offerReport, dataExportDialog } from './src/io/dialogs.mjs';
-import { chooseTargets } from './src/ui/targets.mjs';
+import { chooseTargets, renewTargets } from './src/ui/targets.mjs';
 import { columns, startLayout, showSettings, largeFit } from './src/ui/layout.mjs';
 import { importDetails } from './src/ui/import_details.mjs';
 import { hasOwn } from './src/ui/examples.mjs';
@@ -265,7 +265,7 @@ function renderData(x) {
   const n = project.spectra.reduce((k, o) => k + resultsOf(project, o).length, 0);
   const button = (id, label) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(tab === id), onclick: () => { openTab(id); } }, label);
   fill(tabs, button('data', ['Data', h('span', { class: 'cut', title: x.name }, `: ${x.name}`)]), button('fit', ['Circuit fit', project.spectra.some(o => o.fitResult) && h('small', {}, ' ✓')]), button('temp', ['Temperature', project.series.some(o => o.result) && h('small', {}, ' ✓')]), button('results', `Results (${n})`), h('span', { class: 'gap' }),
-    tab === 'fit' && h('button', { type: 'button', id: 'fit-large', 'aria-pressed': String(largeFit.on()), title: 'Circuit, Nyquist, Bode and residuals side by side over the whole width; press again to go back. Zoom, settings and data stay.', onclick: () => { largeFit.set(!largeFit.on()); render(); } }, 'Large view'),
+    tab === 'fit' && h('button', { type: 'button', id: 'fit-large', 'aria-pressed': String(largeFit.on()), title: 'Circuit, Nyquist, Bode and residuals side by side over the whole width; press again to go back. Zoom, settings and data stay.', onclick: () => { largeFit.set(!largeFit.on()); keepFocus(render); } }, 'Large view'),
     tab === 'results' && n > 0 && [h('button', { type: 'button', id: 'export-csv', title: 'Commas between cells, decimal points', onclick: () => exportCsv(',') }, 'Export CSV'), h('button', { type: 'button', id: 'export-csv-semi', title: 'Semicolons between cells, decimal commas: for Excel in French, German, Vietnamese…', onclick: () => exportCsv(';') }, 'Export CSV (1,5 ;)')]);
   if (tab === 'temp' && project.series.some(o => o.result)) tabs.append(...[[',', 'Export series CSV', 'temp-csv'], [';', 'Export series CSV (1,5 ;)', 'temp-csv-semi']].map(([sep, label, id]) => h('button', { type: 'button', id, onclick: () => { download(`temperature_series_${new Date().toISOString().slice(0, 10)}.csv`, seriesCsv(project, sep), 'text/csv'); setStatus('Series exported to your download folder.'); } }, label)));
   if (tab === 'results') return keepFocus(() => fill(table, resultsTable(project, { activeId: x.id, refused: refusals() }, samples)));
@@ -329,7 +329,8 @@ const curveOf = x => { if (!curves.has(x.fitResult)) curves.set(x.fitResult, cur
 
 /* ---------- circuit fits ---------- */
 const fitErrors = new Map(), fitNotes = new Map();
-const runner = new FitRunner(() => { if (project.spectra.length) render(); });
+const runner = new FitRunner(() => { if (project.spectra.length) render(); renewTargets(); });
+const fitRuns = x => [runner.now, ...runner.queue].some(t => t?.id === x.id);
 function startFits(list) {
   const tasks = [];
   let ok = 0, bad = 0, dropped = 0;
@@ -339,7 +340,7 @@ function startFits(list) {
     fitErrors.delete(x.id);
     if (p.errors) { fitErrors.set(x.id, p.errors); bad++; continue; }
     const key = JSON.stringify(p.inputs);
-    tasks.push({ job: p.job, done: r => {
+    tasks.push({ id: x.id, job: p.job, done: r => {
       if (!project.spectra.includes(x) || JSON.stringify(fitInputs(project, x)) !== key) dropped++;
       else if (r.error) { fitErrors.set(x.id, [r.error]); bad++; } else { x.fitResult = finish(p, r); ok++; }
       if (runner.queue.length === 0) report();
@@ -359,7 +360,7 @@ const fitting = {
   exclude() { editFit(f => { const id = view.selected.rowId; f.exclude = f.exclude.includes(id) ? f.exclude.filter(o => o !== id) : [...f.exclude, id]; }); },
   include() { editFit(f => { f.exclude = []; }); },
   fit() { startFits([active()]); },
-  async fitAll() { const to = await targets('fit', { title: 'Fit several samples', about: 'Each selected sample is fitted with its own circuit and settings.', verb: n => `Fit ${many(n)}`, note: x => (!x.fit.circuit ? 'has no circuit' : [`${x.fit.circuit}, membrane: ${resistorsOf(x)}`, x.fitResult && 'its fit is replaced', x.fitSigma && 'the conductivity from its fit goes out of date'].filter(Boolean).join(' · ')) }); if (to) startFits(to); },
+  async fitAll() { const to = await targets('fit', { title: 'Fit several samples', about: 'Each selected sample is fitted with its own circuit and settings.', verb: n => `Fit ${many(n)}`, note: x => { const no = x.fit.circuit && prepare(project, x).errors; return !x.fit.circuit ? 'has no circuit' : no ? `cannot be fitted: ${no.join(' ')}${x.fitResult ? ' Its earlier fit stays.' : ''}` : [`${x.fit.circuit}, membrane: ${resistorsOf(x)}`, x.fitResult && 'its fit is replaced', x.fitSigma && 'the conductivity from its fit goes out of date'].filter(Boolean).join(' · '); } }); if (to) startFits(to); },
   cancel() { runner.cancel(); setStatus('Fit stopped; nothing changed.'); },
   async copy() {
     const from = active(), to = await targets('circuit', { title: `Copy the circuit of ${from.name}`, about: `${from.fit.circuit}, membrane: ${resistorsOf(from)}; with start and fixed values and window. The circuit and the membrane resistor of the chosen samples are replaced. The left-out points of each sample stay its own.`, from, verb: n => `Copy circuit to ${many(n)}`, note: x => (x.fit.circuit ? `replaces ${x.fit.circuit}, membrane: ${resistorsOf(x)}` : 'has no circuit yet') });
@@ -421,7 +422,7 @@ let lastTargets = {};
 const many = n => `${n} sample${n === 1 ? '' : 's'}`;
 async function targets(action, { from = null, note = () => '', ...o }) {
   commitTyping();
-  const last = lastTargets[action] || [], p = project, ids = await chooseTargets({ ...o, chosen: last, items: project.spectra.filter(x => x !== from).map(x => ({ id: x.id, name: x.name, plotted: x.visible, note: note(x) })) });
+  const last = lastTargets[action] || [], p = project, ids = await chooseTargets({ ...o, chosen: last, items: () => p.spectra.filter(x => x !== from).map(x => ({ id: x.id, name: x.name, plotted: x.visible, note: note(x) })) });
   if (!ids || p !== project) return null;
   lastTargets[action] = [...ids, ...(from && last.includes(from.id) ? [from.id] : [])];
   return project.spectra.filter(x => ids.includes(x.id));
@@ -438,9 +439,9 @@ async function batch(start) {
   commitTyping();
   const p = project, item = source => x => {
     const see = foresee(p, x, source), held = resultsOf(p, x).find(o => o.source === source), m = held && markOf(p, x, held);
-    return { id: x.id, name: x.name, plotted: x.visible, see, ready: see.sigma.ok, note: [see.old ? 'its result is replaced' : 'no result yet', m?.ok && 'its mark for reporting will lapse'].filter(Boolean).join(' · '), lines: [{ k: 'R', ...see.R }, { k: 'σ', ...see.sigma }, { k: '± of σ', ...see.u }] };
+    return { id: x.id, name: x.name, plotted: x.visible, see, ready: see.sigma.ok, note: [!see.old ? 'no result yet' : see.R.ok ? 'its result is replaced' : `not calculated; its earlier result stays${isEdited(p, held.key, held.r) ? ', not verified' : held.stale ? ', out of date' : ''}`, see.R.ok && m?.ok && 'its mark for reporting will lapse', source === 'fit' && fitRuns(x) && 'its fit is still running'].filter(Boolean).join(' · '), lines: [{ k: 'R', ...see.R }, { k: 'σ', ...see.sigma }, { k: '± of σ', ...see.u }] };
   };
-  const way = (source, about) => ({ label: FROM[source], about, items: p.spectra.map(item(source)) });
+  const way = (source, about) => ({ label: FROM[source], about, items: () => p.spectra.map(item(source)) });
   const ids = await chooseTargets({ title: 'Calculate several samples', verb: n => `Calculate ${many(n)}`, tally, chosen: lastTargets.calculate || [],
     ways: { start, options: { graph: way('graph', 'Each selected sample is calculated with its own method and geometry.'), fit: way('fit', 'Each selected sample is calculated from its own fit, its own ticked resistors and its own geometry. Circuits may differ; no resistor is taken over from another sample.') } } });
   if (!ids || p !== project) return;

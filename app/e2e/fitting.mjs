@@ -75,8 +75,51 @@ await check('fitting', async t => {
     p = await t.open(); await p.setInputFiles('#project-input', saved); await p.waitForSelector('#datasets li');
     await p.waitForFunction(() => /★ 1 marked/.test(document.querySelector('#summary').textContent)); await p.click('#tab-results'); assert.match(await row('one', 'Circuit fit').innerText(), /★ marked/);
   });
+  await step('batch: a refused sample keeps its earlier result, and the list says so, for both sources', async () => {
+    const line = async n => (await p.locator('#targets li', { hasText: n }).innerText()).replace(/\s+/g, ' ');
+    p = await t.open(); await p.setViewportSize({ width: 1366, height: 768 }); await p.setInputFiles('#project-input', saved); await p.waitForSelector('#datasets li'); await p.locator('#datasets .pick', { hasText: 'one' }).click();
+    await p.click('#calculate-all'); assert.match(await line('one'), /its result is replaced/); await p.keyboard.press('Escape');
+    await p.selectOption('#panel select:has(option[value="manual"])', 'manual'); await p.click('#tab-fit'); await p.fill('#fit-fmin', '10'); await p.press('#fit-fmin', 'Tab'); await p.waitForSelector('#fit-stale');
+    for (const [way, re] of [['graph', /R: no Type a resistance/], ['fit', /R: no/]]) {
+      await p.click('#calculate-all'); await p.check(`#targets-way-${way}`); const s = await line('one'); assert.match(s, /not calculated; its earlier result stays, out of date/); assert.match(s, re); assert.doesNotMatch(s, /replaced|will lapse/);
+      const before = await p.locator('#datasets li').first().innerText(); await p.click('#targets-none'); await p.locator('#targets li', { hasText: 'one' }).locator('input').check(); await p.click('#targets-ok'); await p.waitForSelector('#targets', { state: 'detached' });
+      assert.match(await p.innerText('#status'), /1 not calculated: one/); assert.equal(await p.locator('#datasets li').first().innerText(), before);
+    }
+  });
+  await step('batch: a fit that ends while the list is open is taken up; choice and focus stay; a press already on its way does not count', async () => {
+    p = await t.open(); await p.setViewportSize({ width: 1366, height: 768 }); await t.load([file('long.csv', csv(freqs(1e7, 1, 60), cell(5, [[100, 1e-9], [60, 1e-7], [300, 1e-5]])))]);
+    await p.click('#tab-fit'); await t.set('#fit-circuit', 'R1-p(R2,CPE1)-p(R3,CPE2)-p(R4,CPE3)-CPE4'); for (const r of ['R2', 'R3', 'R4']) await p.check(`[id="use-${r}"]`);
+    await p.selectOption('#geo-kind', 'through'); await t.set('#geo-thick', '46'); await t.set('#geo-area', '1');
+    await p.evaluate(() => { // press the button in the same moment in which the list changes
+      new MutationObserver((_, o) => { const n = document.querySelector('#targets-news'); if (n && !n.hidden) { o.disconnect(); window.early = document.querySelector('#targets-tally').textContent; document.querySelector('#targets-ok').click(); } }).observe(document.body, { subtree: true, childList: true, attributes: true }); });
+    await p.evaluate(() => { document.querySelector('#fit-run').click(); document.querySelector('#calculate-all').click(); document.querySelector('#targets-way-fit').click(); const b = document.querySelector('#targets li input'); b.click(); b.focus(); window.first = document.querySelector('#targets').innerText; });
+    assert.match(await p.evaluate(() => window.first), /its fit is still running/); assert.match(await p.evaluate(() => window.first), /Nothing: 1 \(long\)/);
+    await p.waitForSelector('#targets-news:not([hidden])', { timeout: 30000 }); const s = (await p.innerText('#targets')).replace(/\s+/g, ' ');
+    assert.match(s, /Changed while this list was open: long/); assert.match(s, /R and σ: 1/); assert.doesNotMatch(s, /still running/); assert.ok(await p.isChecked('#targets li input')); assert.ok(await p.evaluate(() => document.activeElement.matches('#targets li input')));
+    await p.waitForTimeout(700); await p.click('#targets-ok'); await p.waitForSelector('#targets', { state: 'detached' }); await t.tick(); assert.match(await p.innerText('#status'), /1 result from circuit fits/); await p.click('#tab-results'); assert.match(await p.innerText('#results-table'), /460.*1\.000e−5/);    // 46e-4 / 460
+  });
+  await step('Large view keeps the focus and the typed values; Fit stays in sight with three arcs on small windows', async () => {
+    const at = () => p.evaluate(() => document.activeElement.id); await p.click('#tab-fit'); await p.fill('[id="start-R3"]', '61'); await p.click('#fit-large'); await p.waitForSelector('.fit-large'); assert.equal(await p.inputValue('[id="start-R3"]'), '61');
+    for (const key of ['Enter', 'Space', 'Enter']) { await p.focus('#fit-large'); const was = await p.getAttribute('#fit-large', 'aria-pressed'); await p.keyboard.press(key); await t.tick(); assert.equal(await at(), 'fit-large'); assert.notEqual(await p.getAttribute('#fit-large', 'aria-pressed'), was); }
+    if (!await p.locator('.fit-large').count()) await p.click('#fit-large'); assert.equal(await p.inputValue('[id="start-R3"]'), '61');
+    for (const font of ['', 'DejaVu Sans, Verdana']) for (const [w, h] of [[911, 512], [1093, 614], [1366, 768]]) {
+      await p.setViewportSize({ width: w, height: h }); await p.evaluate(f => { document.body.style.fontFamily = f; }, font); await p.waitForTimeout(120);
+      for (const [x, y] of [[0, 0], [9999, 0], [9999, 200], [9999, 9999], [0, 9999]]) assert.ok(await p.evaluate(([a, b]) => { const q = document.querySelector('#fit-sheet'), r = document.querySelector('#fit-run'); q.scrollTo(a, b); const c = r.getBoundingClientRect(), s = q.getBoundingClientRect(); return c.left >= s.left && c.right <= s.right && c.top >= s.top && c.bottom <= s.bottom && document.elementFromPoint((c.left + c.right) / 2, (c.top + c.bottom) / 2) === r; }, [x, y]), `${w} ${font} ${x},${y}`);
+      // every control of the sheet, by Tab: seen, and not under the bar
+      await p.evaluate(() => document.querySelector('#fit-sheet').scrollTo(0, 0)); await p.focus('#fit-preset');
+      for (let k = 0; k < 60; k++) { await p.keyboard.press('Tab'); const q = await p.evaluate(() => { const e = document.activeElement; if (!e.closest('#fit-sheet')) return null; const r = e.getBoundingClientRect(), s = document.querySelector('#fit-sheet').getBoundingClientRect(), o = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); return { id: e.id, ok: r.left >= s.left - 1 && r.right <= s.right + 1 && (o === e || e.contains(o)) }; }); if (!q) break; assert.ok(q.ok, `${w} ${font}: ${q.id} is covered`); }
+    }
+    await t.shot('fit-three-arcs'); await p.setViewportSize({ width: 1366, height: 768 });
+  });
   await step('CV: the peak markers are drawn on the curve', async () => {
     await t.tech('cv'); await t.demo(); await p.click('#tab-cv-cycles'); await t.run();
     const n = await p.evaluate(() => [...document.querySelectorAll('#suite-result .figs svg.plot g[data-series]')].filter(g => /peaks$/.test(g.querySelector('title')?.textContent)).map(g => g.querySelectorAll('path').length)); assert.deepEqual(n, [4, 4, 4, 4, 4, 4]);
+  });
+  await step('CV with 260 cycles: peaks and separate baselines are drawn, the screen says for how many cycles and that the curve is thinned', async () => {
+    const L = ['E (V),I (mA)'], b = (e, c) => Math.exp(-(((e - c) / 0.05) ** 2)); for (let k = 0; k < 260; k++) for (const d of [1, -1]) for (let j = 0; j < 40; j++) { const e = d > 0 ? 0.02 * j : 0.8 - 0.02 * j; L.push(`${e.toFixed(3)},${(d > 0 ? 0.1 + b(e, 0.46) : -0.1 - b(e, 0.38)).toFixed(6)}`); } L.push('0,-0.1');
+    p = await t.open(); await t.tech('cv'); await t.bring([file('many.csv', L.join('\n'))]); await p.click('#tab-cv-cycles'); await t.run();
+    const q = await p.evaluate(() => [...document.querySelectorAll('#suite-result .figs svg.plot g[data-series]')].map(g => [g.querySelector('title').textContent, g.querySelectorAll('path').length, (g.querySelector('path').getAttribute('d').match(/M/g) || []).length]));
+    assert.deepEqual(q.slice(1).map(x => x[0]), ['baseline and i_p (200 of 260 cycles)', 'many: peaks (200 of 260 cycles)']); assert.equal(q[1][2], 400); assert.equal(q[2][1], 400);
+    assert.match(await p.innerText('#suite-result'), /drawn for 200 of 260 cycles/); assert.ok(await p.isVisible('#result-thinned')); assert.match(await p.innerText('#suite-result .keys'), /200 of 260/);
   });
 });

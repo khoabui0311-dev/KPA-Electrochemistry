@@ -2,7 +2,7 @@
 // values and the settings of the open calculation on the right. Every technique is drawn from its description (registry).
 import { h, fill, ask, afterPointer, keepFocus } from '../dom.mjs';
 import { decodeBytes } from '../importer.mjs';
-import { Plot } from '../plots.mjs';
+import { Plot, showsMarkers } from '../plots.mjs';
 import { interact } from '../interact.mjs';
 import { show } from '../scale.mjs';
 import { swatch } from '../sidebar.mjs';
@@ -90,6 +90,7 @@ export function createStudio({ project, render, setStatus, download, details }) 
         if (o.owner !== key) { o.view = null; o.owner = key; }
         queueMicrotask(() => o.update(p.series.map((s, j) => (f.panels[k].series[j].ds ? s : { ...s, points: s.points.map(({ rowId, ...q }) => q) })), { selected: v.selected && { id: `s${f.panels[k].series.findIndex(s => s.ds === v.selected.id)}`, rowId: v.selected.rowId } }));
         const keys = h('div', { class: 'keys' }, p.series.filter((s, i, all) => s.points.length && all.findIndex(q => q.name === s.name) === i).map(s => h('span', {}, keyOf(s), s.name))); if (o.keys) o.keys.replaceWith(keys); else o.el.append(keys); o.keys = keys; return o.el; }))),
+      r.thinned && h('p', { class: 'help', id: 'result-thinned' }, 'Long curves are drawn with the lowest and highest point of each stretch. Values, tables and files hold the numbers from all points.'),
       r.maps && mapCards(r.maps),
       ...parted(r.tables.map(t => [partOfTable(t.title), h('details', { open: t.rows.length <= 40 }, h('summary', {}, `${t.title} (${t.rows.length} row${t.rows.length === 1 ? '' : 's'})`), t.note && h('p', { class: 'help' }, t.note), h('div', { class: 'table-wrap' }, h('table', { 'data-title': t.title }, h('thead', {}, h('tr', {}, t.columns.map(c => h('th', {}, c)))), h('tbody', {}, t.rows.slice(0, TABLE_MAX).map(x => h('tr', {}, x.map(c => h('td', { class: typeof c === 'string' ? 'left' : '' }, cell(c)))))))), t.rows.length > TABLE_MAX && h('p', { class: 'help' }, `The first ${TABLE_MAX} rows; all are in the CSV file.`))]),
       r.methods.length > 0 && h('details', { open: true }, h('summary', {}, 'Method and assumptions'), h('ul', {}, r.methods.map(m => h('li', {}, m))))));
@@ -100,7 +101,7 @@ export function createStudio({ project, render, setStatus, download, details }) 
     return [1, 2, 0].map(k => { const l = tables.filter(x => x[0] === k).map(x => x[1]); return (l.length || (k === 2 && last)) && [h('h3', { class: 'part' }, ['Input of this result', PARTS[1], 'Validation and limits'][k]), l, k === 2 && last]; });
   }
   const cell = c => (typeof c === 'number' ? show(c) : c === null || c === undefined ? '' : String(c));
-  const keyOf = s => swatch(s.slot, { ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), ...(s.dash === undefined ? {} : { dash: s.dash }), ...(s.line === false ? { line: false } : {}), ...(s.markers === false || s.points.length > 400 ? { marker: false } : {}) });
+  const keyOf = s => swatch(s.slot, { ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), ...(s.dash === undefined ? {} : { dash: s.dash }), ...(s.line === false ? { line: false } : {}), ...(!showsMarkers(s, s.points.length) ? { marker: false } : {}) });
 
   /* ---------- table of the active dataset ---------- */
   function dataTable(d) {
@@ -136,7 +137,7 @@ export function createStudio({ project, render, setStatus, download, details }) 
   let lastTargets = [];
   async function copyMeta(d, all) {
     const p = P(), T = now, keys = all.filter(k => !['rate', 'soc', 'current'].includes(k)), stated = q => keys.filter(k => String(q.meta[k] ?? '') !== ''), told = q => stated(q).map(k => { const f = META[k], o = f.options?.find(([a]) => a === q.meta[k]); return `${f.label} ${o ? o[1] : q.meta[k]}${f.unit ? ` ${f.unit}` : ''}`; }).join(', ');
-    const ids = await chooseTargets({ title: `Copy what is stated about ${d.name}`, about: `${told(d) || 'Nothing is stated: the fields of the others are emptied'}. Not copied: scan rate, current, state of charge.`, chosen: lastTargets, items: list().filter(q => q !== d && q.kind === d.kind).map(q => ({ id: q.id, name: q.name, plotted: plotted(q), note: keys.every(k => String(q.meta[k] ?? '') === String(d.meta[k] ?? '')) ? 'has the same' : stated(q).length ? `replaces ${told(q)}` : '' })), verb: n => `Copy to ${n} dataset${n === 1 ? '' : 's'}` });
+    const ids = await chooseTargets({ title: `Copy what is stated about ${d.name}`, about: `${told(d) || 'Nothing is stated: the fields of the others are emptied'}. Not copied: scan rate, current, state of charge.`, chosen: lastTargets, items: () => list().filter(q => q !== d && q.kind === d.kind).map(q => ({ id: q.id, name: q.name, plotted: plotted(q), note: keys.every(k => String(q.meta[k] ?? '') === String(d.meta[k] ?? '')) ? 'has the same' : stated(q).length ? `replaces ${told(q)}` : '' })), verb: n => `Copy to ${n} dataset${n === 1 ? '' : 's'}` });
     if (!ids || p !== P() || T !== now) return; lastTargets = ids;
     edit(() => { for (const q of p.datasets.filter(x => ids.includes(x.id))) for (const k of keys) q.meta[k] = d.meta[k] ?? ''; }); setStatus(`Copied to ${ids.length} dataset${ids.length === 1 ? '' : 's'} (not scan rate, current or SOC).`);
   }
