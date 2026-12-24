@@ -10,7 +10,9 @@ import { newProject, addImport } from '../src/project.mjs';
 import { dataOf } from '../src/suite/datasets.mjs';
 import { calculate } from '../src/analysis.mjs';
 import { TECHS } from '../src/suite/registry.mjs';
-import { add, csv } from './suite_util.mjs';
+import { workflow } from '../src/suite/registry.mjs';
+import { storeResult } from '../src/suite/workflow.mjs';
+import { add, csv, run } from './suite_util.mjs';
 
 const enc = s => new TextEncoder().encode(s);
 async function full() {
@@ -61,4 +63,15 @@ test('results as sheets: text that starts like a formula stays text; state and t
 test('names of sheets and columns', () => {
   const t = new Set(['provenance']); assert.deepEqual(["a/b:c*?", 'Provenance', "'x'", '', 'History', '../../x', 'L'.repeat(40), 'L'.repeat(40)].map(n => sheetName(n, t)), ['a_b_c_', 'Provenance~2', 'x', 'Sheet', 'History_', '_.._x', 'L'.repeat(31), `${'L'.repeat(29)}~2`]);
   assert.equal(columnName('iv', 'I', 'A/cm²'), 'Current (A/cm²)');
+});
+test('the stated contents name every dataset and sample in the sheets, also results that the choice of data leaves out', async () => {
+  const p = await full(), z = 'f/Hz,Re/Ohm,Im/Ohm\n' + Array.from({ length: 40 }, (_, k) => 10 ** (5 - k / 8)).map(f => `${f},25,${-1 / (2 * Math.PI * f * 1e-5)}`).join('\n');
+  for (const n of ['shown', 'hidden']) { const [x] = await addImport(p, { name: `${n}.csv`, bytes: enc(z), source: 'file', settings: suggest(z) }); x.result = calculate(p, x).result; x.visible = n === 'shown'; }
+  const c = collect(p, { tech: 'eis', only: true }), e = c.contents.results.find(q => q.what === 'EIS results'), rows = c.sheets.find(q => q.name === 'EIS results').rows.slice(1);
+  assert.deepEqual(e.of, [...new Set(rows.map(r => r[0]))]); assert.equal(e.n, rows.length); assert.ok(e.apart.includes('hidden') && !e.apart.includes('shown')); assert.ok(c.contents.data.includes('shown') && !c.contents.data.includes('hidden'));
+  assert.deepEqual(collect(p, { tech: 'eis' }).contents.results.flatMap(q => q.apart), []); assert.deepEqual(collect(p, { results: false }).contents.results, []);
+  const all = collect(p); assert.deepEqual(all.contents.data, all.sheets.at(-1).rows.slice(7, 7 + all.data).map(r => r[1]));
+  const wf = workflow('gcd-rate'), { prepared, ...x } = await run(p, 'gcd-rate', TECHS.find(q => q.id === 'gcd').demoForms['gcd-rate']); assert.equal(x.errors, undefined); const r = await storeResult(p, wf, prepared, x), used = r.inputs.datasets.map(d => r.names[d.id]);
+  p.datasets.filter(d => d.techs.gcd).slice(1).forEach(d => { d.techs.gcd = false; }); const g = collect(p, { tech: 'gcd', only: true }); assert.equal(g.contents.data.length, 1); assert.ok(used.length > 1);
+  assert.deepEqual(g.contents.results, [{ what: r.title, n: 1, of: used, apart: used.filter(n => n !== g.contents.data[0]) }]); const sheet = g.sheets.find(q => q.name.startsWith(r.title.slice(0, 20).replace(/[\[\]:*?/\\]/g, '_'))); for (const n of used) assert.ok(sheet.rows.some(l => l[0] === n), n);
 });

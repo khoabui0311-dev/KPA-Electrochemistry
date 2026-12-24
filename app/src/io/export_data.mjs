@@ -66,7 +66,9 @@ export function datasetSource(p, d, sheet) {
 }
 
 /* tech: 'eis', the id of a technique, or null for the whole project; only: ticked data only.
-   -> {sheets: [{name, rows}], data, results}; throws when a sheet does not fit into Excel */
+   -> {sheets: [{name, rows}], data, results, contents}; throws when a sheet does not fit into Excel.
+   contents names what the sheets hold, for the user to read before saving: data: names, results: [{what, n, of: names,
+   apart: names of those the choice `only` leaves out of the data but whose results are written all the same}] */
 export function collect(p, { tech = null, only = false, data = true, results = true, now = new Date() } = {}) {
   const taken = new Set(['provenance']), sheets = [], sources = [], made = [], eis = tech === null || tech === 'eis';
   const add = (name, rows, extra = {}) => { if (rows.length > MAX_ROWS) throw new Error(`"${name}" has ${rows.length} rows; an Excel sheet holds ${MAX_ROWS}.`); const s = { name: sheetName(name, taken), rows, freeze: 1, boldRows: [0], ...extra }; sheets.push(s); return s.name; };
@@ -84,7 +86,15 @@ export function collect(p, { tech = null, only = false, data = true, results = t
   }
   const nResults = sheets.length - nData;
   if (sheets.length) sheets.push({ name: 'Provenance', rows: [['KPA Electrochemistry', APP_VERSION], ['KPA Library commit', LIBRARY_COMMIT, ...PINNED], ['Project', p.name], ['Written (UTC)', now.toISOString()], ['Data sheets', 'Working units and signs as used by the calculations. Numbers are not rounded. No cell holds a formula; in CSV files an apostrophe stands in front of text that a spreadsheet could run as one.'], [], SOURCE_HEAD, ...sources, ...(made.length ? [[], ['Sheet', 'Result', 'Tool', 'KPA Library commit of the tool', 'App', 'Calculated (UTC)'], ...made] : [])], boldRows: [6] });
-  return { sheets, data: nData, results: nResults, names: data ? [...spectra, ...sets].map(x => x.name) : [] };
+  const inData = new Set([...spectra, ...sets].map(x => x.id)), held = [], hold = (what, n, list) => { const q = [...new Map(list)]; held.push({ what, n, of: q.map(([, name]) => name), apart: only ? q.filter(([id]) => !inData.has(id)).map(([, name]) => name) : [] }); };
+  if (results) {
+    const nameOf = id => p.spectra.find(x => x.id === id)?.name ?? id, ids = eis ? p.spectra.flatMap(x => resultsOf(p, x).map(() => [x.id, x.name])) : [];
+    if (ids.length) hold('EIS results', ids.length, ids);
+    if (eis) for (const o of p.series.filter(q => q.result)) hold(`EIS temperature series ${o.group}`, 1, o.result.points.flatMap(q => q.members).map(id => [id, nameOf(id)]));
+    // the names a result was saved with, as in its sheet; a circuit fit it was made from is named there too
+    for (const r of p.results) if (tech === null || r.tech === tech) hold(`${r.title}${r.kept ? ` ${r.label || 'kept'}` : ''}`, 1, [...r.inputs.datasets.map(d => [d.id, r.names[d.id] || d.id]), ...(r.inputs.linked?.fit ? [[r.inputs.linked.fit.id, `${nameOf(r.inputs.linked.fit.id)} (EIS fit)`]] : [])]);
+  }
+  return { sheets, data: nData, results: nResults, contents: { data: data ? [...spectra, ...sets].map(x => x.name) : [], results: held } };
 }
 /* a result as one workbook sheet, for the button next to CSV */
 export const bookOf = (sheets, stem) => exportSheets(sheets.map(s => ({ ...s, name: sheetName(s.name, new Set()) })), { fmt: 'book', stem });

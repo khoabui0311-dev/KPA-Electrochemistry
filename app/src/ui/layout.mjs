@@ -40,8 +40,16 @@ function grip(k, what) {
 /* the children of the workspace: side, grip, center, grip, panel */
 export function columns(side, center, panel) { return [side, grip('side', 'the list of datasets'), center, grip('panel', 'the settings'), panel]; }
 export function showSettings() { if (!open('panel')) change(s.focus ? { focus: false, sideOpen: false, panelOpen: true } : { panelOpen: true }); }
+/* a control that gets the focus by Tab must not end up under a bar that stays in place: keep the height of these bars free */
+function clearOfBars() {
+  const tall = (box, which) => Math.max(0, ...[...box.querySelectorAll(which)].map(e => e.offsetHeight));
+  for (const [id, above, below] of [['center', '#tabs, #tab-pick-box', '#tabs'], ['panel', null, '.run']]) { const box = ws.querySelector(`#${id}`); if (!box) continue; box.style.scrollPaddingTop = `${above ? tall(box, above) + 4 : 4}px`; box.style.scrollPaddingBottom = `${tall(box, below) + 4}px`; }
+  for (const wrap of ws.querySelectorAll('.table-wrap, .sheet')) if (wrap.querySelector('td input, td select')) wrap.style.scrollPaddingTop = `${tall(wrap, 'thead') + 4}px`;
+}
 export function startLayout(workspace) {
   ws = workspace;
+  // measured at the key press: the bars change with the text in them, the width and the zoom of the browser
+  document.addEventListener('keydown', e => { if (e.key === 'Tab') clearOfBars(); }, true);
   focusButton = h('button', { type: 'button', id: 'focus-plots', title: 'Close both sides, or open them again. Settings, zoom and data stay as they are.', onclick: () => change(s.focus ? { focus: false, sideOpen: true, panelOpen: true } : { focus: true }) }, 'Focus plots');
   apply();
   return focusButton;

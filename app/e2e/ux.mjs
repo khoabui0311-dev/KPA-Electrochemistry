@@ -31,7 +31,18 @@ await check('ux: targets of an action', async t => {
     await eye(t, 'gel_20').focus(); await p.keyboard.press('Space'); await t.tick(); assert.equal(await eye(t, 'gel_20').getAttribute('aria-pressed'), 'false'); assert.equal(await p.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Plot gel_20');
   });
   await step('a refused calculation is listed under Compare and counted below', async () => { await t.pick('gel_20'); await set('#geo-thick', 'x'); await p.selectOption('#method', 'manual'); await set('#manual-r', ''); await p.click('#calculate'); assert.match(await text('#summary'), /1 refused/); await p.click('#compare'); assert.match(await text('#results-table'), /gel_20\s+calculation refused/); });
-  await step('figure and data exports say what they hold', async () => { await p.click('#figure'); assert.match(await text('.exp-form'), /Plotted samples: gel_10\./); await p.click('#exp-close'); await p.click('#export-data'); assert.match(await text('#xd-count'), /1 dataset, 1 result: gel_10$/); await p.selectOption('#xd-scope', 'tech'); assert.match(await text('#xd-count'), /3 datasets, 1 result: gel_10, gel_20, gel_30$/); assert.match(await text('dialog'), /not a saved project/); await p.click('#xd-cancel'); });
+  await step('figure and data exports say what they hold: also results of samples that are not plotted, name by name', async () => {
+    await p.click('#figure'); assert.match(await text('.exp-form'), /Plotted samples: gel_10\./); await p.click('#exp-close'); await p.click('#export-data');
+    assert.match(await text('#xd-contents'), /Data of 1 dataset: gel_10\nEIS results \(3\): gel_10, gel_20, gel_30$/); assert.match(await text('#xd-also'), /not plotted: gel_20, gel_30\./); assert.equal(await text('#xd-count'), '1 dataset, 3 results'); await t.shot('ux-export');
+    const names = f => p.evaluate(async b64 => { const { openWorkbook } = await import('./src/io/xlsx.mjs'), w = await openWorkbook(Uint8Array.from(atob(b64), c => c.charCodeAt(0))); return Object.fromEntries(w.sheets.map(s => [s.name, [...new Set(s.text.match(/gel_\d+(?!\d|\.csv)/g))].sort()])); }, readFileSync(f).toString('base64'));
+    assert.deepEqual(await names(await t.save('#xd-ok', 'ux-plotted.xlsx')), { gel_10: [], 'EIS results': ['gel_10', 'gel_20', 'gel_30'], Provenance: ['gel_10'] }, 'the file holds what the dialog said'); await gone(t);
+    await p.click('#export-data'); await p.uncheck('#xd-results'); assert.match(await text('#xd-contents'), /Data of 1 dataset: gel_10$/); assert.equal(await p.locator('#xd-also').isVisible(), false); await p.check('#xd-results'); await p.uncheck('#xd-data'); assert.match(await text('#xd-contents'), /^(?![\s\S]*Data of)[\s\S]*EIS results \(3\): gel_10, gel_20, gel_30$/); assert.match(await text('#xd-also'), /gel_20, gel_30/);
+    await p.check('#xd-data'); await p.selectOption('#xd-scope', 'tech'); assert.match(await text('#xd-contents'), /Data of 3 datasets: gel_10, gel_20, gel_30\nEIS results \(3\)/); assert.equal(await p.locator('#xd-also').isVisible(), false); assert.match(await text('dialog'), /not a saved project/); await p.click('#xd-cancel');
+  });
+  await step('the last choice is offered again for the same action only', async () => {
+    await t.targets('#calculate-all'); await gone(t); await t.pick('gel_10'); await p.click('#copy-geo'); assert.match(await text('#targets-count'), /1 of 2 selected: gel_\d+$/, 'its own last choice'); await p.click('#targets-cancel');
+    await p.click('#tab-fit'); await p.click('#fit-all'); assert.match(await text('#targets-count'), /^0 of 3 selected\. Nothing is selected for you/); await p.click('#targets-cancel'); await p.click('#calculate-all'); assert.match(await text('#targets-count'), /3 of 3 selected/); await p.click('#targets-cancel');
+  });
 });
 
 await check('ux: imports and demos', async t => {
@@ -77,5 +88,33 @@ await check('ux: screens', async t => {
     await p.setViewportSize({ width: w, height: h }); await tech('eis'); assert.ok(await inView('#tab-results'), 'tabs under the plots'); await p.click('#tab-fit'); await t.tick(); assert.ok((await box('#fit-sheet')).y < h - 100, 'the opened sheet is in view'); await p.locator('#center').evaluate(e => { e.scrollTop = 1e6; }); assert.ok(await inView('#tab-data')); await t.shot(`ux-eis-${w}`);
     for (const id of ['gcd', 'sim']) { await tech(id); const [a, b] = [await p.locator('#tabs').isVisible(), await p.locator('#tab-pick').isVisible()]; assert.notEqual(a, b); if (b) { assert.ok(await inView('#tab-pick')); assert.equal(await p.locator('#tab-pick option').count(), await p.locator('#tabs [role=tab]').count()); await p.selectOption('#tab-pick', id === 'sim' ? 'sim-conv' : 'gcd-rate'); } else { for (const e of await p.locator('#tabs [role=tab]').all()) assert.ok((await e.boundingBox()).x < w); await p.click(`#tab-${id === 'sim' ? 'sim-conv' : 'gcd-rate'}`); } await t.tick(); assert.ok(await inView('#run')); await t.shot(`ux-${id}-${w}`); }
     for (const s of ['#save', '#export-data', '#figure', '#compare', '#import', '#quit']) assert.ok(await inView(s), s); assert.deepEqual(await p.evaluate(() => ['html', '#side', '#panel', '#center'].filter(s => { const e = document.querySelector(s); return e.scrollWidth > e.clientWidth + 1; })), []); assert.match(await text('#summary'), /Piezoionic simulation/);
+  });
+});
+
+/* Tab forwards and backwards through the page: controls of the workspace that have the focus and are covered at the top, middle or bottom; of a long table the end where it was entered counts */
+async function covered(p, key) {
+  await p.evaluate(k => { for (const s of ['#side', '#center', '#panel']) document.querySelector(s).scrollTop = k === 'Tab' ? 0 : 1e6; const l = k === 'Tab' ? [document.querySelector('#techs button')] : [...document.querySelectorAll('#panel button, #panel input, #panel select, #panel summary')].filter(e => e.offsetParent && !e.disabled); l.at(-1).focus({ preventScroll: true }); }, key);
+  const bad = []; let seen = 0;
+  for (let i = 0, out = 0; i < 250 && out < 6; i++) {
+    await p.keyboard.press(key);
+    const x = await p.evaluate(() => { const e = document.activeElement, q = e.getBoundingClientRect(); if (!e.closest('#side, #center, #panel')) return null; const at = c => { const o = document.elementFromPoint(q.left + Math.min(q.width / 2, 30), q.top + q.height * c); return !!o && e.contains(o); }; return { name: e.id || e.className || e.textContent.slice(0, 20), ok: q.height > 200 ? at(12 / q.height) || at(1 - 12 / q.height) : q.height > 60 ? [0.15, 0.5, 0.85].some(at) : [0.15, 0.5, 0.85].every(at) }; });
+    if (!x) { if (seen) out++; continue; } seen++; if (!x.ok) bad.push(x.name);
+  }
+  assert.ok(seen > 15, `only ${seen} controls were reached`); return bad;
+}
+await check('ux: keyboard', async t => {
+  const { p, step, tech, text } = t;
+  for (const id of ['gcd', 'cv', 'sim', 'eis']) { await tech(id); await p.click('#demo'); await p.waitForFunction(() => /Demo loaded/.test(document.querySelector('#status').textContent)); }
+  for (const [w, h] of [[1500, 1100], [1366, 768], [1093, 614], [911, 512]]) await step(`${w} × ${h}: a control with the focus is never covered by the Calculate bar, the list of calculations or a table head`, async () => {
+    await p.setViewportSize({ width: w, height: h });
+    for (const [id, tab] of [['gcd', 'gcd-rate'], ['cv', 'cv-kinetics'], ['sim', 'sim-run'], ['eis', 'fit'], ['eis', 'temp'], ['gcd', 'data']]) {
+      await tech(id); if (id !== 'eis' && await p.locator('#tab-pick').isVisible()) await p.selectOption('#tab-pick', tab); else await p.click(`#tab-${tab}`); if (await p.locator('#groups-all', { hasText: 'Open all' }).count()) await p.click('#groups-all');
+      for (const key of ['Tab', 'Shift+Tab']) assert.deepEqual(await covered(p, key), [], `${id} ${tab}, ${key}`);
+    }
+  });
+  await step('150 %: typing while tabbing keeps the field in view and the typed values in their fields', async () => {
+    await p.setViewportSize({ width: 911, height: 512 }); await tech('gcd'); await p.selectOption('#tab-pick', 'gcd-rate'); await p.locator('#panel input[id$="-current"]').first().focus();
+    for (let i = 0; i < 4; i++) { await p.keyboard.type(String(10 + i)); await p.keyboard.press('Tab'); await t.tick(); const seen = await p.evaluate(() => { const e = document.activeElement, q = e.getBoundingClientRect(); return e.closest('#panel') && document.elementFromPoint(q.left + 10, q.top + q.height * 0.85) === e; }); assert.ok(seen, `field ${i}`); await p.keyboard.press('Tab'); await t.tick(); }
+    assert.deepEqual(await p.$$eval('#panel input[id$="-current"]', l => l.map(e => e.value)), ['10', '11', '12', '13']);
   });
 });

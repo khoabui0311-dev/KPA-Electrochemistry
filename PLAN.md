@@ -126,7 +126,7 @@ Q1 to Q3, Q6 and Q8 were accepted on #35 (265ac68). The mesh warning in the volt
 | U1 | Excel, batch and data export (#34) | L | S7 | Findings 1 to 5 of the review closed | **done**, accepted at 6d6485d |
 | U2 | One candidate from #32, #34 and #35 | M | U1, Q8 | Inputs accepted; CI green on Linux and Windows | **built** as 1.2.0-beta.1; the combination needs an independent review, see docs/BETA-1.2.md |
 | U3 | Owner test with real data | L | U2 | Checklist in docs/BETA-1.2.md | open |
-| U4 | Safer daily use: named targets for batch actions, plot apart from calculation, import context, demo guard, side columns, Import → Analyze → Compare → Save. Screens only | L | U2 | Same numbers, units and records as U2; `app/e2e/ux.mjs` passes | **built**; needs an independent UX and regression review |
+| U4 | Safer daily use: named targets for batch actions, plot apart from calculation, import context, demo guard, side columns, Import → Analyze → Compare → Save. Screens only | L | U2 | Same numbers, units and records as U2; `app/e2e/ux.mjs` passes | **built**; both required findings of the review at d36d21d are fixed, a delta review is open |
 
 ### R — Findings of the independent EIS review (comments on #24)
 | ID | Task | Size | Needs | Done when | Status |
@@ -161,6 +161,12 @@ Open from the review of #31: a recorded current step inside a discharge (20 → 
 - a fit passes up to three times the scatter; with few points per decade this is loose and only said: which limit?
 
 ### Later
+Small screen findings of the review of U4 (none changes a result):
+- ◉ has no effect in a calculation without a result: all ticked datasets are drawn
+- the question before a demo speaks of ticks and left-out settings, which EIS does not have
+- unticking *Use* also hides a dataset whose ◉ was never touched
+- a change of ◉ outside EIS is not marked "not saved"
+
 Kramers–Kronig check, DRT, batch processing.
 
 ## Owner to-do (outside the code)

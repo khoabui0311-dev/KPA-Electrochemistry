@@ -155,7 +155,7 @@ async function mayLeave(what) {
   return !dirty() || !!await ask('Unsaved changes', `"${project.name}" has changes that are not saved. ${what} anyway?`, [{ label: 'Cancel', value: false, primary: true }, { label: `${what} without saving`, value: true }]);
 }
 function useProject(p, v = {}) {
-  runner.cancel(); lastTargets = []; sessionFiles.length = 0;
+  runner.cancel(); lastTargets = {}; sessionFiles.length = 0;
   project = p;
   errorsOf.clear(); fitErrors.clear(); fitNotes.clear(); seriesErrors.clear();
   Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null, series: v.series ?? null });
@@ -323,10 +323,10 @@ const fitting = {
   exclude() { editFit(f => { const id = view.selected.rowId; f.exclude = f.exclude.includes(id) ? f.exclude.filter(o => o !== id) : [...f.exclude, id]; }); },
   include() { editFit(f => { f.exclude = []; }); },
   fit() { startFits([active()]); },
-  async fitAll() { const to = await targets({ title: 'Fit several samples', about: 'Each selected sample is fitted with its own circuit and settings.', verb: n => `Fit ${many(n)}`, note: x => (!x.fit.circuit ? 'has no circuit' : x.fitResult ? 'its fit is replaced' : '') }); if (to) startFits(to); },
+  async fitAll() { const to = await targets('fit', { title: 'Fit several samples', about: 'Each selected sample is fitted with its own circuit and settings.', verb: n => `Fit ${many(n)}`, note: x => (!x.fit.circuit ? 'has no circuit' : x.fitResult ? 'its fit is replaced' : '') }); if (to) startFits(to); },
   cancel() { runner.cancel(); setStatus('Fit stopped; nothing changed.'); },
   async copy() {
-    const from = active(), to = await targets({ title: `Copy the circuit of ${from.name}`, about: `${from.fit.circuit}, with start and fixed values, resistor choice and window. The left-out points of each sample stay its own.`, from, verb: n => `Copy circuit to ${many(n)}`, note: x => (x.fit.circuit ? `replaces ${x.fit.circuit}` : 'has no circuit yet') });
+    const from = active(), to = await targets('circuit', { title: `Copy the circuit of ${from.name}`, about: `${from.fit.circuit}, with start and fixed values, resistor choice and window. The left-out points of each sample stay its own.`, from, verb: n => `Copy circuit to ${many(n)}`, note: x => (x.fit.circuit ? `replaces ${x.fit.circuit}` : 'has no circuit yet') });
     if (!to) return;
     for (const x of to) { x.fit = { ...structuredClone(from.fit), exclude: x.fit.exclude }; fitErrors.delete(x.id); fitNotes.delete(x.id); }
     render(); setStatus(`Circuit, fixed values, resistor choice and window copied to ${to.length} sample${to.length === 1 ? '' : 's'}.`);
@@ -347,7 +347,7 @@ const temps = {
   temp(id, v) { editTemps(() => { const x = project.spectra.find(o => o.id === id); x.temp = { ...x.temp, ...v }; }); },
   async groupSeveral(name) {
     if (!name.trim()) return setStatus('Type a name for the series first.', 'error');
-    const to = await targets({ title: `Samples of the series "${name.trim()}"`, about: 'One sample at several temperatures, under one set of conditions.', verb: n => `Put ${many(n)} in the series`, note: x => (x.group ? `now in series "${x.group}"` : '') });
+    const to = await targets('series', { title: `Samples of the series "${name.trim()}"`, about: 'One sample at several temperatures, under one set of conditions.', verb: n => `Put ${many(n)} in the series`, note: x => (x.group ? `now in series "${x.group}"` : '') });
     if (!to) return;
     editTemps(() => { for (const x of to) x.group = name.trim(); view.series = name.trim(); pruneSeries(project); });
     setStatus(`${many(to.length)} put in series "${name.trim()}".`);
@@ -377,14 +377,14 @@ function run(list) {
   const failed = list.length - done;
   setStatus([done && `${done} result${done > 1 ? 's' : ''} calculated.`, failed && `${failed} not calculated: ${list.filter(x => errorsOf.has(x.id)).map(x => `${x.name}: ${errorsOf.get(x.id).join(' ')}`).join(' | ')}`].filter(Boolean).join(' '), failed ? 'error' : list.some(x => x.result?.flagged || x.result?.sigmaError) ? 'warn' : 'info');
 }
-/* the samples of one action, chosen by name; the last choice is offered again, and shown */
-let lastTargets = [];
+/* the samples of one action, chosen by name; the last choice for the same action is offered again, and shown */
+let lastTargets = {};
 const many = n => `${n} sample${n === 1 ? '' : 's'}`;
-async function targets({ from = null, note = () => '', ...o }) {
+async function targets(action, { from = null, note = () => '', ...o }) {
   commitTyping();
-  const p = project, ids = await chooseTargets({ ...o, chosen: lastTargets, items: project.spectra.filter(x => x !== from).map(x => ({ id: x.id, name: x.name, plotted: x.visible, note: note(x) })) });
+  const last = lastTargets[action] || [], p = project, ids = await chooseTargets({ ...o, chosen: last, items: project.spectra.filter(x => x !== from).map(x => ({ id: x.id, name: x.name, plotted: x.visible, note: note(x) })) });
   if (!ids || p !== project) return null;
-  lastTargets = [...ids, ...(from && lastTargets.includes(from.id) ? [from.id] : [])];
+  lastTargets[action] = [...ids, ...(from && last.includes(from.id) ? [from.id] : [])];
   return project.spectra.filter(x => ids.includes(x.id));
 }
 const refusals = () => project.spectra.flatMap(x => [[errorsOf, 'calculation'], [fitErrors, 'fit']].filter(([m]) => m.has(x.id)).map(([m, what]) => ({ x, what, text: m.get(x.id).join(' ') })));
@@ -392,14 +392,14 @@ const analysis = {
   set(fn) { fn(); errorsOf.delete(view.activeId); afterPointer(render); },
   useSelected() { analysis.set(() => { active().analysis.pointRow = view.selected.rowId; }); },
   async copyGeometry() {
-    const blank = JSON.stringify(newAnalysis().geometry), from = active(), to = await targets({ title: `Copy the geometry of ${from.name}`, about: `${GEOMETRY[from.analysis.geometry.kind]?.name || 'No direction'}: ${Object.entries(GEOMETRY[from.analysis.geometry.kind]?.fields || {}).map(([k, [n, u]]) => `${n.toLowerCase()} ${from.analysis.geometry[k] || '(empty)'} ${u}`).join(', ')}`, from, verb: n => `Copy geometry to ${many(n)}`, note: x => { const g = JSON.stringify(x.analysis.geometry); return g === JSON.stringify(from.analysis.geometry) ? 'has the same geometry' : g === blank ? 'has no geometry yet' : 'its own geometry is replaced'; } });
+    const blank = JSON.stringify(newAnalysis().geometry), from = active(), to = await targets('geometry', { title: `Copy the geometry of ${from.name}`, about: `${GEOMETRY[from.analysis.geometry.kind]?.name || 'No direction'}: ${Object.entries(GEOMETRY[from.analysis.geometry.kind]?.fields || {}).map(([k, [n, u]]) => `${n.toLowerCase()} ${from.analysis.geometry[k] || '(empty)'} ${u}`).join(', ')}`, from, verb: n => `Copy geometry to ${many(n)}`, note: x => { const g = JSON.stringify(x.analysis.geometry); return g === JSON.stringify(from.analysis.geometry) ? 'has the same geometry' : g === blank ? 'has no geometry yet' : 'its own geometry is replaced'; } });
     if (!to) return;
     for (const x of to) x.analysis.geometry = structuredClone(from.analysis.geometry);
     render();
     setStatus(`Geometry copied to ${to.length} sample${to.length === 1 ? '' : 's'}.`);
   },
   calculate() { run([active()]); },
-  async calculateAll() { const to = await targets({ title: 'Calculate several samples', about: 'Each selected sample is calculated with its own method and geometry.', verb: n => `Calculate ${many(n)}`, note: x => (x.result ? 'its result is replaced' : 'no result yet') }); if (to) run(to); },
+  async calculateAll() { const to = await targets('calculate', { title: 'Calculate several samples', about: 'Each selected sample is calculated with its own method and geometry.', verb: n => `Calculate ${many(n)}`, note: x => (x.result ? 'its result is replaced' : 'no result yet') }); if (to) run(to); },
 };
 function renderPanel(x) {
   const imp = importOf(x), file = fileOf(x);

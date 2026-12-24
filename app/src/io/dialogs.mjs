@@ -36,18 +36,29 @@ export function offerReport(rows) {
 /* tech: {id, name} of the open technique */
 export function dataExportDialog(project, tech, { download, setStatus }) {
   return dialog('Export data', 'import', close => {
-    const o = { scope: 'ticked', fmt: 'book', data: true, results: true }, msg = h('p', { class: 'msg error', id: 'xd-error', hidden: true }), count = h('span', { class: 'grow', id: 'xd-count' });
+    const o = { scope: 'ticked', fmt: 'book', data: true, results: true }, msg = h('p', { class: 'msg error', id: 'xd-error', hidden: true }), count = h('span', { class: 'grow', id: 'xd-count' }), holds = h('ul', { id: 'xd-contents', 'aria-live': 'polite', tabindex: 0, 'aria-label': 'What the file will hold' }), also = h('p', { class: 'msg warn', id: 'xd-also', hidden: true });
     const plan = () => collect(project, { tech: o.scope === 'project' ? null : tech.id, only: o.scope === 'ticked', data: o.data, results: o.results });
     const go = h('button', { type: 'button', id: 'xd-ok', class: 'primary', onclick: async () => {
       go.disabled = true;
       try { const { sheets } = plan(), f = await exportFile(sheets, o.fmt, project.name); download(f.name, f.data, /zip$/.test(f.name) ? 'application/zip' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); close(true); setStatus(`Saved to your download folder as ${f.name}.`); }
       catch (e) { msg.textContent = `Not exported: ${e.message}`; msg.hidden = false; go.disabled = false; }
     } }, 'Export');
-    const update = () => { msg.hidden = true; try { const c = plan(); count.textContent = `${c.data} dataset${c.data === 1 ? '' : 's'}, ${c.results} result${c.results === 1 ? '' : 's'}${c.names.length ? `: ${c.names.join(', ')}` : ''}`; go.disabled = !(c.data + c.results); } catch (e) { msg.textContent = e.message; msg.hidden = false; go.disabled = true; } };
+    const some = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+    const update = () => {
+      msg.hidden = also.hidden = true;
+      try {
+        const c = plan(), { data, results } = c.contents, apart = [...new Set(results.flatMap(r => r.apart))];
+        count.textContent = `${some(c.data, 'dataset')}, ${some(results.reduce((n, r) => n + r.n, 0), 'result')}`;
+        fill(holds, data.length > 0 && h('li', {}, h('b', {}, `Data of ${some(data.length, 'dataset')}: `), data.join(', ')), results.map(r => h('li', {}, h('b', {}, `${r.what}${r.n > 1 ? ` (${r.n})` : ''}: `), r.of.join(', ') || 'settings only')), !data.length && !results.length && h('li', {}, 'Nothing.'));
+        also.textContent = `Results also name what is ${tech.id === 'eis' ? 'not plotted' : 'not ticked here'}: ${apart.join(', ')}. "Data of" limits the data only; untick the results to leave all results out.`; also.hidden = !apart.length;
+        go.disabled = !(c.data + c.results);
+      } catch (e) { count.textContent = ''; fill(holds); msg.textContent = e.message; msg.hidden = false; go.disabled = true; }
+    };
     const select = (id, label, k, options) => h('label', {}, label, h('select', { id, value: o[k], onchange: e => { o[k] = e.target.value; update(); } }, Object.entries(options).map(([v, t]) => h('option', { value: v }, t)))), tick = (id, label, k) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', id, checked: o[k], onchange: e => { o[k] = e.target.checked; update(); } }), label);
     setTimeout(update);
-    return [h('h2', {}, 'Export data for publication or another program'), h('div', { class: 'fields' }, select('xd-scope', 'What', 'scope', { ticked: `${tech.name}: ${tech.id === 'eis' ? 'plotted data' : 'data ticked for calculations'}`, tech: `${tech.name}: all data`, project: 'The whole project' }), select('xd-format', 'As', 'fmt', FORMATS)), tick('xd-data', 'Data: values as used, in the units of the app', 'data'), tick('xd-results', 'Results, with their state and warnings', 'results'),
-      h('p', { class: 'help' }, 'A sheet "Provenance" names the file, checksum, columns, units and signs of every dataset. Exported data can be imported again. This is not a saved project: to go on working later, use Save project.'), msg,
+    return [h('h2', {}, 'Export data for publication or another program'), h('div', { class: 'fields' }, select('xd-scope', 'Data of', 'scope', { ticked: `${tech.name}: ${tech.id === 'eis' ? 'plotted data' : 'data ticked for calculations'}`, tech: `${tech.name}: all data`, project: 'The whole project' }), select('xd-format', 'As', 'fmt', FORMATS)), tick('xd-data', 'Data: values as used, in the units of the app', 'data'), tick('xd-results', 'All results of this technique or project, with their state and warnings', 'results'),
+      h('p', { class: 'help', id: 'xd-holds' }, 'The file will hold:'), holds, also,
+      h('p', { class: 'help' }, 'A sheet "Provenance" names the file, checksum, columns, units and signs of every dataset; results name their source files too. Exported data can be imported again. This is not a saved project: to go on working later, use Save project.'), msg,
       h('div', { class: 'buttons' }, count, h('button', { type: 'button', id: 'xd-cancel', onclick: () => close(null) }, 'Cancel'), go)];
   });
 }

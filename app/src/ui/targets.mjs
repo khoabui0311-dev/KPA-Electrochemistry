@@ -2,7 +2,8 @@
 // and sees how many there are and what is replaced, before anything is copied or calculated.
 import { h, fill } from '../dom.mjs';
 
-/* items: [{id, name, plotted, note}], note = what happens to this one. chosen: ids picked last time (shown again, never used unseen).
+/* items: [{id, name, plotted, note}], note = what happens to this one. chosen: ids picked last time for the same
+   action (shown again, never used unseen; the choice for one action says nothing about another).
    verb(n): text of the button. -> ids in the order of the list, or null */
 export function chooseTargets({ title, about, items, chosen = [], verb }) {
   const back = document.activeElement?.id, on = new Set(items.filter(x => chosen.includes(x.id)).map(x => x.id));
