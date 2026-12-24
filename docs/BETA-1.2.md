@@ -45,7 +45,7 @@ Other known limits:
 - A recorded current step inside a discharge can still give a low R² and the advice "battery".
 - Simulation results saved by rc.8 open unchanged and out of date.
 - Projects that hold a workbook are file version 4; rc.8 refuses them as newer.
-- The CSV of one result names its dataset but not the Excel sheet if you renamed the dataset. *Provenance* in **Export data…** always names the sheet.
+- The CSV of one result names its dataset but not the Excel sheet if you renamed the dataset. *Provenance* in **For publication: Data…** always names the sheet.
 - The Windows package is not signed.
 
 ## Owner test with real data
@@ -60,7 +60,7 @@ Keep the files private and out of this repository. Write down the app version an
 | 4 | Import one file of each other technique you use | You accept the differences to your usual evaluation |
 | 5 | Save the same measurement as `.xlsx` with your own Excel, with one formula column | The app asks about the formulas; the results equal those of step 3 or 4 |
 | 6 | Import several sheets and files in one go, one of them damaged | **Details…** names the damaged one; the others are complete |
-| 7 | **Export data…** as workbook and as French CSV, open both in Excel | Numbers are right, no cell calculates anything, *Provenance* names file, sheet, columns, commit |
+| 7 | **For publication: Data…** as workbook and as French CSV, open both in Excel | Numbers are right, no cell calculates anything, *Provenance* names file, sheet, columns, commit |
 | 8 | Fit the impedance of a real gel cell, confirm it under Piezoionic, compare σ with step 3 | Same σ; every other value reads "exploratory" or "derived" |
 | 9 | Compare a real voltage recording with the model, with measured geometry, stiffness and permeability | You read it as a comparison only; "not resolved" cases give no score |
 | 10 | `/mpr_check.html` with real pairs, see [IO-1.2.md](IO-1.2.md) | Send the report; import stays off until a reviewed change |

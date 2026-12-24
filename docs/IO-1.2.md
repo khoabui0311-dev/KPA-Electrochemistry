@@ -27,7 +27,7 @@ Excel works for every technique: EIS, CV, charge–discharge, polarization/LSV, 
 - The project keeps the original workbook once, with its SHA-256, and the sheet name of every dataset.
 - Limits: 50 MB per file, 200 MB per unpacked part, 400 MB unpacked, 4 million filled cells. Damaged or contradicting files are refused.
 
-## Export data…
+## For publication: Data…
 
 One workbook, CSV files, or CSV for French Excel; the shown technique or the whole project; data, results or both. Data are the values as used, not rounded, with the row of the original file and the state of each row. Cells of rows that are not used are kept as text. *Provenance* lists source file, SHA-256, sheet, columns with their letter or number, units, signs, confirmed choices with their rows, and for each result the tool and its Library commit. In CSV files an apostrophe stands in front of text that a spreadsheet could run as a formula (`=`, `+`, `-`, `@` at the start, or after a comma, semicolon, tab or line break inside the text); numbers stay numbers. Workbooks need no apostrophe: there text is stored as text. An export can be imported again; to keep settings and results, use **Save**.
 

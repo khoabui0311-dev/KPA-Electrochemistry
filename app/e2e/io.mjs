@@ -55,7 +55,7 @@ await check('io: batch and round trip', async t => {
   });
   await t.step('cancel all remaining stops a batch', async () => { await p.setInputFiles('#file-input', [eis(4), eis(5), eis(6)]); await p.click('#im-stop'); await status(p, /3 files cancelled/); assert.equal(await p.locator('#datasets li').count(), 3); });
   await t.step('demo data of every technique, exported as one workbook, comes back with the same numbers', async () => {
-    for (const id of ['cv', 'gcd', 'cat', 'ely', 'rfb', 'piezo', 'sim']) { await t.tech(id); await p.click('#demo'); await status(p, /Demo loaded/); }
+    for (const id of ['cv', 'gcd', 'cat', 'ely', 'rfb', 'piezo', 'sim']) { await t.tech(id); await t.demo(); }
     await p.click('#export-data'); await p.selectOption('#xd-scope', 'project'); const n = +(await t.text('#xd-count')).split(' ')[0]; assert.ok(n > 15); await t.shot('io-4-export'); const book = await t.save('#xd-ok', 'all.xlsx'); await status(p, /Saved to your download folder as/);
     const same = await p.evaluate(async b64 => {
       const { openWorkbook } = await import('./src/io/xlsx.mjs'), u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), w = await openWorkbook(u8); return { n: w.sheets.length, formulas: w.sheets.reduce((s, x) => s + (x.formulas || 0), 0), last: w.sheets.at(-1).name };
@@ -91,7 +91,7 @@ await check('io: findings of the review', async t => {
   });
   await t.step('CSV export: dangerous text is literal, also names; a stale result is marked', async () => {
     await t.tech('cat'); await p.setInputFiles('#file-input', file('=1+1.csv', 'E (V),I (A)\n0.1,-1\n0.2,2\n=HYPERLINK("http://example.invalid";"x"),3\n@SUM(1+1),4\n')); await p.selectOption('#ds-kind', 'iv'); await p.click(ok); await status(p, /Imported 1 dataset/);
-    await t.tech('ely'); await p.click('#demo'); await status(p, /Demo loaded/); await t.tech('ely', 'ely-cell'); await t.run(); const tick = await p.locator('#datasets li input[type=checkbox]').first(); await tick.click(); await t.tick();
+    await t.tech('ely'); await t.demo(); await t.tech('ely', 'ely-cell'); await t.run(); const tick = await p.locator('#datasets li input[type=checkbox]').first(); await tick.click(); await t.tick();
     for (const [fmt, name] of [['csv', 'safe.zip'], ['csvfr', 'safe-fr.zip']]) {
       await p.click('#export-data'); await p.selectOption('#xd-scope', 'project'); await p.selectOption('#xd-format', fmt); const z = readFileSync(await t.save('#xd-ok', name)).toString('utf8');
       assert.match(z, /'=HYPERLINK/); assert.match(z, /'@SUM/); assert.match(z, /'=1\+1\.csv/); assert.doesNotMatch(z, /(^|[\n,;"])[=@](1\+1|HYPER|SUM)/m); assert.match(z, fmt === 'csv' ? /\n0\.1,-1,/ : /\n0,1;-1;/); assert.match(z, /OUT OF DATE/); assert.match(z, /\[column C\] = 10/); assert.match(z, /confirmed: saved values of 10 formulas/);

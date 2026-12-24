@@ -1,5 +1,7 @@
-// Dataset list: tick to plot, click to make active, double-click (or F2) to rename.
-import { h, s, fill } from './dom.mjs';
+// Dataset list: the eye shows or hides a sample in the plots, a click opens it, double-click (or F2) renames it. What an action
+// for several samples changes is chosen in its own dialog (ui/targets.mjs), never here.
+import { h, s, fill, keepFocus } from './dom.mjs';
+import { plotToggle } from './ui/targets.mjs';
 import { styleOf, markerPath } from './style.mjs';
 
 /* own: {open, dash, line: false, marker: false} of one curve, where it differs from the style of the slot */
@@ -10,19 +12,19 @@ export const swatch = (slot, own = {}) => {
 
 export function renderSidebar(el, { project, activeId, badge = () => null }, on) {
   const all = project.spectra.length > 0 && project.spectra.every(x => x.visible);
-  fill(el,
+  keepFocus(() => fill(el,
     h('div', { class: 'side-head' }, h('h2', {}, `Samples (${project.spectra.length})`),
       project.spectra.length > 1 && h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'show-all', checked: all, onchange: e => on.showAll(e.target.checked) }), 'plot all')),
     h('ul', { id: 'datasets' }, project.spectra.map(x => {
       const bad = x.rows.filter(r => r.status !== 'ok').length, imp = project.imports.find(i => i.id === x.importId), file = project.files.find(f => f.id === imp.fileId);
       const start = () => rename(x, li, on);
       const li = h('li', { class: x.id === activeId ? 'active' : '', 'data-id': x.id },
-        h('input', { type: 'checkbox', checked: x.visible, 'aria-label': `Plot ${x.name}`, onchange: e => on.show(x.id, e.target.checked) }),
-        h('button', { type: 'button', class: 'pick', 'aria-pressed': String(x.id === activeId), title: `${x.name}\nFile: ${file.name}`, onclick: () => on.activate(x.id), ondblclick: start, onkeydown: e => { if (e.key === 'F2') start(); } },
+        plotToggle(x.id, x.name, x.visible, v => on.show(x.id, v)),
+        h('button', { type: 'button', class: 'pick', id: `open-${x.id}`, 'aria-pressed': String(x.id === activeId), title: `${x.name}\nFile: ${file.name}`, onclick: () => on.activate(x.id), ondblclick: start, onkeydown: e => { if (e.key === 'F2') start(); } },
           swatch(x.slot), h('span', { class: 'name' }, x.name),
-          h('small', {}, `${x.rows.length - bad} points${bad ? ` · ${bad} unusable` : ''}${file.source === 'demo' ? ' · synthetic demo' : ''}`), badge(x)));
+          h('small', {}, `${x.rows.length - bad} points${bad ? ` · ${bad} unusable` : ''}${file.source === 'demo' ? ' · synthetic demo' : ''}`), badge(x), x.id === activeId && h('small', { class: 'open-now' }, 'open')));
       return li;
-    })));
+    }))));
 }
 function rename(x, li, on) {
   const input = h('input', { value: x.name, 'aria-label': 'New name', class: 'rename' });

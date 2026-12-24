@@ -6,7 +6,7 @@ import path from 'node:path';
 import { check, file, near, out } from './driver.mjs';
 import { demoSim } from '../src/suite/simulation.mjs';
 
-const preset = async (t, name, tab) => { await t.tech('sim'); await t.p.click(`#tab-${tab}`); await t.p.click(`#preset-${name}`); await t.tick(); };
+const preset = async (t, name, tab) => { await t.tech('sim'); await t.p.click(`#tab-${tab}`); await t.example(name); await t.tick(); };
 const refused = async (t, re) => { const before = await t.p.locator('#suite-result').count() ? await t.text('#suite-result .meta') : ''; await t.p.click('#run'); await t.p.waitForFunction(() => !document.querySelector('#stop') && /[Nn]ot calculated/.test(document.querySelector('#status').textContent)); assert.match(await t.text('#panel'), re); assert.equal(await t.p.locator('#suite-result').count() ? await t.text('#suite-result .meta') : '', before, 'the result before is untouched'); };
 const wide = t => t.p.setViewportSize({ width: 1500, height: 1500 });
 /* rows of one map in the CSV of a result: [x from, x to, y from, y to, value, cell] */

@@ -3,6 +3,7 @@ import { h, fill, afterPointer, keepFocus } from '../dom.mjs';
 import { DELIMITERS, REASONS } from '../importer.mjs';
 import { show } from '../scale.mjs';
 import { KINDS, UNITS, WORKING, readColumns, suggestMapping, suggestLayout, statedMeta, statedUnit, groupsIn } from './columns.mjs';
+import { importContext } from '../ui/import_context.mjs';
 import { META, metaFor, checkField } from './workflow.mjs';
 
 const PREVIEW = 100;
@@ -14,7 +15,7 @@ export function metaFields(keys, meta, set, prefix, from = {}) {
 }
 /* reuse: mapping and meta are those of the file before, shown because something about this file must be confirmed.
    sheet, notes: the worksheet the text comes from, and what to know about it. -> {mapping, meta, same}, {stop: true} or null */
-export function datasetDialog({ name, text, kinds, tech, mapping = null, meta = null, batch = 0, reuse = false, sheet, notes = [] }) {
+export function datasetDialog({ name, text, kinds, tech, mapping = null, meta = null, batch = 0, reuse = false, sheet, notes = [], techName = tech, file = name }) {
   const editing = !!mapping && !reuse;
   let m = structuredClone(mapping || null), typed = { ...meta }, stated = { meta: {}, from: {} }, same = reuse && batch > 0, r;
   if (!m) {
@@ -35,7 +36,8 @@ export function datasetDialog({ name, text, kinds, tech, mapping = null, meta = 
       const t = r.table, bad = f => r.problems.some(p => p.field === f), cols = (t ? t.header : []).map((c, i) => [i, `${i + 1}: ${c || '(no name)'}`]), K = KINDS[m.kind];
       const own = m.sheet === undefined ? {} : { sheet: m.sheet }, layout = { delimiter: m.delimiter, headerLine: m.headerLine, ...own }, now = { ...stated.meta, ...typed }, keys = metaFor(tech, m.kind), scroll = body.querySelector('.preview')?.scrollTop || 0;
       const groups = m.group && t ? groupsIn(text, m) : [], wait = m.group && r.confirms.some(c => !c.done && c.id.startsWith(`formula:${m.group.col}:`));
-      fill(body, h('h2', {}, `${editing ? 'Edit mapping' : 'Import'}: ${name}`),
+      fill(body, h('h2', {}, `${editing ? 'Edit mapping' : `Import into ${techName}`}: ${name}`),
+        importContext('ds-context', { technique: `${techName}: ${K.name.toLowerCase()}`, file, sheet: m.sheet, uses: Object.entries(K.roles).filter(([q, def]) => def.need || (m.cols[q] && m.cols[q].col !== null)).map(([q, def]) => { const c = m.cols[q] || { col: null }; return [def.label, c.col === null ? null : t?.header[c.col] || `column ${c.col + 1}`, c.unit, c.flip ? 'sign reversed' : '', def.q === 'count']; }) }),
         t && h('p', { class: 'meta' }, [t.meta.format, t.meta.technique, t.meta.started && `started ${t.meta.started}`, `${t.lines} lines`].filter(Boolean).join(' · ')),
         t && t.preamble.length > 0 && h('details', {}, h('summary', {}, `File header (${t.preamble.length} lines)`), h('pre', {}, t.preamble.join('\n'))),
         h('div', { class: 'fields' }, select('ds-kind', 'What is measured', m.kind, kinds.map(k => [k, KINDS[k].name]), v => { if (v) again(v, layout); }),
@@ -56,7 +58,7 @@ export function datasetDialog({ name, text, kinds, tech, mapping = null, meta = 
           batch > 0 && tick('ds-same', `Use this mapping for the next ${batch} file${batch > 1 ? 's' : ''} with the same columns`, same, v => { same = v; }),
           batch > 0 && h('button', { type: 'button', id: 'ds-stop', onclick: () => close({ stop: true }) }, 'Cancel all remaining'),
           h('button', { type: 'button', id: 'ds-cancel', onclick: () => close(null) }, 'Cancel'),
-          h('button', { type: 'button', id: 'ds-ok', class: 'primary', disabled: !r.ready, onclick: () => { r = readColumns(text, m); if (r.ready) close({ mapping: m, meta: typed, same }); else redraw(); } }, editing ? 'Apply' : 'Import')));
+          h('button', { type: 'button', id: 'ds-ok', class: 'primary', disabled: !r.ready, onclick: () => { r = readColumns(text, m); if (r.ready) close({ mapping: m, meta: typed, same }); else redraw(); } }, editing ? 'Apply' : `Import into ${techName}`)));
       const p = body.querySelector('.preview'); if (p) p.scrollTop = scroll;
     }
     function preview(t) {

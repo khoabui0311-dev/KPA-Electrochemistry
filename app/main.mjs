@@ -9,12 +9,12 @@ import { interact } from './src/interact.mjs';
 import { renderTable } from './src/datatable.mjs';
 import { show } from './src/scale.mjs';
 import { analysisPanel, resultsTable } from './src/panel.mjs';
-import { calculate, isStale, typed } from './src/analysis.mjs';
+import { calculate, isStale, typed, newAnalysis, GEOMETRY } from './src/analysis.mjs';
 import { exportDialog } from './src/export_dialog.mjs';
 import { resultsCsv, resultsOf, seriesCsv } from './src/results.mjs';
 import { setCircuit, prepare, finish, curve, fitRows, fitConductivity, fitInputs, isFitStale, isSigmaStale } from './src/fit.mjs';
 import { fitSheet } from './src/fit_view.mjs';
-import { isEdited, stateText as stateLine } from './src/integrity.mjs';
+import { isEdited, stateOf, stateText as stateLine } from './src/integrity.mjs';
 import { groupsOf, seriesOf, ensureSeries, pruneSeries, isSeriesStale, calculateSeries } from './src/series.mjs';
 import { seriesSheet } from './src/series_view.mjs';
 import { Memb } from './lib/kpa_membrane.mjs';
@@ -22,6 +22,10 @@ import { FitRunner } from './src/fit_runner.mjs';
 import { createStudio } from './src/suite/studio.mjs';
 import { expandItems, settingsFor, notesOf, labelOf } from './src/io/sources.mjs';
 import { chooseSheets, offerReport, dataExportDialog } from './src/io/dialogs.mjs';
+import { chooseTargets } from './src/ui/targets.mjs';
+import { columns, startLayout, showSettings } from './src/ui/layout.mjs';
+import { importDetails } from './src/ui/import_details.mjs';
+import { hasOwn } from './src/ui/examples.mjs';
 import { saveProject, openProject, stateText, EXTENSION } from './src/project_file.mjs';
 
 const $ = id => document.getElementById(id);
@@ -42,9 +46,10 @@ async function importFiles(files) {
   if (busy) return;
   busy = true;
   try {
-    const { items, report } = await expandItems(files, chooseSheets), refused = report.filter(r => r.state === 'refused').map(r => r.text);
+    const { items, report } = await expandItems(files, (name, sheets) => chooseSheets(name, sheets, techName(technique))), refused = report.filter(r => r.state === 'refused').map(r => r.text);
     if (items.length) report.push(...await (technique === 'eis' ? importSpectra(items, refused) : studio.importFiles(items, refused)) || []);
     else setStatus(refused.join(' ') || 'Cancelled, nothing changed.', refused.length ? 'error' : 'info');
+    if (report.length) sessionFiles.push({ at: new Date().toLocaleTimeString(), tech: techName(technique), rows: report });
     offerReport(report);
   } finally { busy = false; }
 }
@@ -57,7 +62,7 @@ async function importSpectra(items, errors) {
       const again = like && shared.columns === columnsOf(text, like) ? review(text, like) : null, start = again && !again.ready && !again.problems.length ? like : null;
       let settings = again?.ready ? like : null;
       if (!settings) {
-        const ans = await importDialog({ name: labelOf(it), text, batch: items.length - i - 1, settings: start, sheet: it.sheet, notes });
+        const ans = await importDialog({ name: labelOf(it), file: it.name, text, batch: items.length - i - 1, settings: start, sheet: it.sheet, notes });
         if (ans?.stop) { for (const q of items.slice(i)) report.push({ label: labelOf(q), state: 'cancelled', text: '' }); cancelled += items.length - i; break; }
         if (!ans) { cancelled++; report.push({ label: labelOf(it), state: 'cancelled', text: '' }); continue; }
         settings = ans.settings;
@@ -88,11 +93,19 @@ async function pickFiles(files) {
   await importFiles(items);
 }
 async function paste() {
-  const p = await pasteDialog();
+  const p = await pasteDialog(techName(technique));
   if (p) await importFiles([{ name: p.name, bytes: new TextEncoder().encode(p.text), source: 'paste' }]);
 }
 const DEMO = ['demo_A_blocking_2cycles.mpt', 'demo_B_arc.csv'];
+/* a demo is put into a project with own work only after a question; the unsaved work is asked for as with New */
 async function loadDemo() {
+  commitTyping();
+  if (hasOwn(project, studio.demoForms)) {
+    const name = techName(technique), ans = await ask('Synthetic demo data', [`"${project.name}" holds your own data or settings. The ${name} demo is calculated data, not a measurement.`, `Beside your data: nothing of yours is replaced. If ${name} already has your data, the demo is not ticked for calculations and its example settings are left out.`],
+      [{ label: 'Cancel', value: null, primary: true }, { label: 'Open the demo in a new project', value: 'new' }, { label: 'Add it beside my data', value: 'beside' }]);
+    if (!ans) return setStatus('No demo loaded, nothing changed.');
+    if (ans === 'new') { if (!await mayLeave('Open the demo in a new project')) return; const t = technique; useProject(newProject(), { technique: t }); }
+  }
   if (technique !== 'eis') return studio.demo().catch(e => setStatus(`Demo: ${e.message}`, 'error'));
   try {
     for (const name of DEMO) {
@@ -142,7 +155,7 @@ async function mayLeave(what) {
   return !dirty() || !!await ask('Unsaved changes', `"${project.name}" has changes that are not saved. ${what} anyway?`, [{ label: 'Cancel', value: false, primary: true }, { label: `${what} without saving`, value: true }]);
 }
 function useProject(p, v = {}) {
-  runner.cancel();
+  runner.cancel(); lastTargets = []; sessionFiles.length = 0;
   project = p;
   errorsOf.clear(); fitErrors.clear(); fitNotes.clear(); seriesErrors.clear();
   Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null, series: v.series ?? null });
@@ -167,7 +180,7 @@ async function startNew() { if (await mayLeave('Start a new project')) { useProj
 /* ---------- samples ---------- */
 async function editMapping(x) {
   const imp = importOf(x), file = fileOf(x);
-  const ans = await importDialog({ name: file.name, text: decodeBytes(file.name, file.bytes, imp.settings.sheet), settings: imp.settings, editing: true, notes: notesOf(file.bytes, imp.settings.sheet) });
+  const ans = await importDialog({ name: file.name, file: file.name, text: decodeBytes(file.name, file.bytes, imp.settings.sheet), settings: imp.settings, editing: true, notes: notesOf(file.bytes, imp.settings.sheet) });
   if (!ans) return setStatus('Mapping unchanged.');
   if (JSON.stringify(ans.settings) === JSON.stringify(imp.settings)) return setStatus('Mapping unchanged.');
   const plan = planRemap(project, imp.id, ans.settings);
@@ -189,7 +202,8 @@ const samples = {
 };
 
 /* ---------- screen ---------- */
-const el = { side: h('nav', { id: 'side', 'aria-label': 'Samples' }), center: h('section', { id: 'center' }), panel: h('aside', { id: 'panel' }) };
+const el = { side: h('nav', { id: 'side', 'aria-label': 'Samples' }), center: h('section', { id: 'center' }), panel: h('aside', { id: 'panel', 'aria-label': 'Settings of the open sample' }) };
+const cols = columns(el.side, el.center, el.panel);
 const plots = { nyquist: new Plot('nyquist', { height: 442 }), mod: new Plot('mod', { height: 200 }), phase: new Plot('phase', { height: 200 }) };
 const legend = h('div', { id: 'legend' });
 const equalBox = h('input', { type: 'checkbox', id: 'equal', checked: true, onchange: e => { plots.nyquist.equal = e.target.checked; plots.nyquist.draw(); } });
@@ -214,11 +228,11 @@ for (const [a, b] of [[plots.mod, plots.phase], [plots.phase, plots.mod]]) a.cha
 let cellCache = {};
 function renderData(x) {
   const n = project.spectra.reduce((k, o) => k + resultsOf(project, o).length, 0);
-  const button = (id, label) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(tab === id), onclick: () => { tab = id; keepFocus(render); } }, label);
-  fill(tabs, button('data', `Data: ${x.name}`), button('fit', 'Circuit fit'), button('temp', 'Temperature'), button('results', `Results (${n})`), h('span', { class: 'gap' }),
+  const button = (id, label) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(tab === id), onclick: () => { openTab(id); } }, label);
+  fill(tabs, button('data', ['Data', h('span', { class: 'cut', title: x.name }, `: ${x.name}`)]), button('fit', 'Circuit fit'), button('temp', 'Temperature'), button('results', `Results (${n})`), h('span', { class: 'gap' }),
     tab === 'results' && n > 0 && [h('button', { type: 'button', id: 'export-csv', title: 'Commas between cells, decimal points', onclick: () => exportCsv(',') }, 'Export CSV'), h('button', { type: 'button', id: 'export-csv-semi', title: 'Semicolons between cells, decimal commas: for Excel in French, German, Vietnamese…', onclick: () => exportCsv(';') }, 'Export CSV (1,5 ;)')]);
   if (tab === 'temp' && project.series.some(o => o.result)) tabs.append(...[[',', 'Export series CSV', 'temp-csv'], [';', 'Export series CSV (1,5 ;)', 'temp-csv-semi']].map(([sep, label, id]) => h('button', { type: 'button', id, onclick: () => { download(`temperature_series_${new Date().toISOString().slice(0, 10)}.csv`, seriesCsv(project, sep), 'text/csv'); setStatus('Series exported to your download folder.'); } }, label)));
-  if (tab === 'results') return fill(table, resultsTable(project, { activeId: x.id }, samples));
+  if (tab === 'results') return fill(table, resultsTable(project, { activeId: x.id, refused: refusals() }, samples));
   if (tab === 'temp') {
     const groups = groupsOf(project), g = groups.includes(view.series) ? view.series : groups.includes(x.group) ? x.group : groups[0], o = g && seriesOf(project, g);
     return keepFocus(() => fill(table, seriesSheet(project, { group: g, series: o, stale: o && isSeriesStale(project, o), edited: !!o?.result && isEdited(project, `series.${g}`, o.result), state: o?.result && stateLine(project, `series.${g}`, o.result, isSeriesStale(project, o), 'A temperature, a conductivity or a setting changed, a conductivity is not verified, or the chosen arcs do not belong together.', 'Press Calculate series.'), errors: seriesErrors.get(g), isStale: q => isStale(project, q), isSigmaStale: q => isSigmaStale(project, q) }, temps)));
@@ -235,15 +249,23 @@ function renderPlots() {
     { selected: view.selected, curves: shown.filter(x => x.fitResult && !isEdited(project, `${x.id}.fitResult`, x.fitResult)).map(x => ({ id: x.id, name: `${x.name}: fit of ${x.fitResult.circuit}${isFitStale(project, x) ? ' (out of date)' : ''}`, stale: isFitStale(project, x), points: curvePoints(curveOf(x), kind) })), marks: kind === 'nyquist' ? shown.filter(x => x.result?.marker > 0).map(x => ({ slot: x.slot, x: x.result.marker, stale: isStale(project, x), name: `${x.name}: R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}` })) : [] });
 }
 const showAllPoints = () => Object.values(plots).forEach(p => { p.view = null; });
-const studio = createStudio({ project: () => project, render: () => render(), setStatus, download });
+const studio = createStudio({ project: () => project, render: () => render(), setStatus, download, details: d => importDetails(project, techName, { only: d }) });
+const techName = id => (id === 'eis' ? 'EIS' : studio.techs.find(t => t.id === id)?.name || id);
+const sessionFiles = [];                                  // what happened to the files of this session
 const nav = h('nav', { id: 'techs', 'aria-label': 'Techniques' });
 $('toolbar').after(nav);
 function renderNav() {
   const has = t => !!(t.id === 'eis' ? project.spectra.length : project.datasets.some(d => Object.hasOwn(d.techs, t.id)) || project.results.some(r => r.tech === t.id));
   fill(nav, [{ id: 'eis', name: 'EIS' }, ...studio.techs].map(t => h('button', { type: 'button', id: `tech-${t.id}`, 'aria-pressed': String(technique === t.id), onclick: () => { commitTyping(); setTimeout(() => { technique = t.id; keepFocus(render); }); } }, t.name, has(t) && h('span', { class: 'dot', title: 'has data' }, ' •'))));
 }
+/* the lower part of the page under the plots: brought into view when it is opened */
+function openTab(id) {
+  tab = id; keepFocus(render);
+  const c = el.center.getBoundingClientRect(), t = tabs.getBoundingClientRect();
+  if (c.bottom - table.getBoundingClientRect().top < 160) el.center.scrollTop += table.getBoundingClientRect().top - c.top - t.height - 4;
+}
 function render() {
-  showDirty(); renderNav();
+  showDirty(); renderNav(); renderFlow();
   if (technique !== 'eis') return studio.render($('workspace'), technique);
   const sel = view.selected && project.spectra.find(x => x.id === view.selected.id);
   if (view.selected && !sel?.rows.some(r => r.rowId === view.selected.rowId)) view.selected = null;
@@ -252,7 +274,7 @@ function render() {
     return fill($('workspace'), h('p', { class: 'empty' }, 'Import EC-Lab .mpt, CSV/TXT or Excel .xlsx files (or drop them here), paste cells, or load the demo.'));
   }
   if (!active()) view.activeId = project.spectra[0].id;
-  if (!el.side.isConnected) fill($('workspace'), el.side, el.center, el.panel);
+  if (!el.side.isConnected) fill($('workspace'), ...cols);
   renderSidebar(el.side, { project, activeId: view.activeId, badge: x => x.result && h('small', { class: isStale(project, x) ? 'old' : '' }, `R = ${show(x.result.R)} Ω${isStale(project, x) ? isEdited(project, `${x.id}.result`, x.result) ? ' (not verified)' : ' (out of date)' : ''}`) }, samples);
   renderPlots();
   renderData(active());
@@ -301,10 +323,11 @@ const fitting = {
   exclude() { editFit(f => { const id = view.selected.rowId; f.exclude = f.exclude.includes(id) ? f.exclude.filter(o => o !== id) : [...f.exclude, id]; }); },
   include() { editFit(f => { f.exclude = []; }); },
   fit() { startFits([active()]); },
-  fitAll() { startFits(ticked()); },
+  async fitAll() { const to = await targets({ title: 'Fit several samples', about: 'Each selected sample is fitted with its own circuit and settings.', verb: n => `Fit ${many(n)}`, note: x => (!x.fit.circuit ? 'has no circuit' : x.fitResult ? 'its fit is replaced' : '') }); if (to) startFits(to); },
   cancel() { runner.cancel(); setStatus('Fit stopped; nothing changed.'); },
-  copy() {
-    const from = active(), to = ticked().filter(x => x !== from);
+  async copy() {
+    const from = active(), to = await targets({ title: `Copy the circuit of ${from.name}`, about: `${from.fit.circuit}, with start and fixed values, resistor choice and window. The left-out points of each sample stay its own.`, from, verb: n => `Copy circuit to ${many(n)}`, note: x => (x.fit.circuit ? `replaces ${x.fit.circuit}` : 'has no circuit yet') });
+    if (!to) return;
     for (const x of to) { x.fit = { ...structuredClone(from.fit), exclude: x.fit.exclude }; fitErrors.delete(x.id); fitNotes.delete(x.id); }
     render(); setStatus(`Circuit, fixed values, resistor choice and window copied to ${to.length} sample${to.length === 1 ? '' : 's'}.`);
   },
@@ -322,10 +345,12 @@ const editTemps = fn => { fn(); seriesErrors.clear(); afterPointer(render); };
 const temps = {
   group(id, name) { editTemps(() => { project.spectra.find(x => x.id === id).group = name.trim(); view.series = name.trim() || view.series; pruneSeries(project); }); },
   temp(id, v) { editTemps(() => { const x = project.spectra.find(o => o.id === id); x.temp = { ...x.temp, ...v }; }); },
-  groupTicked(name) {
+  async groupSeveral(name) {
     if (!name.trim()) return setStatus('Type a name for the series first.', 'error');
-    editTemps(() => { for (const x of ticked()) x.group = name.trim(); view.series = name.trim(); pruneSeries(project); });
-    setStatus(`${ticked().length} samples are in series "${name.trim()}".`);
+    const to = await targets({ title: `Samples of the series "${name.trim()}"`, about: 'One sample at several temperatures, under one set of conditions.', verb: n => `Put ${many(n)} in the series`, note: x => (x.group ? `now in series "${x.group}"` : '') });
+    if (!to) return;
+    editTemps(() => { for (const x of to) x.group = name.trim(); view.series = name.trim(); pruneSeries(project); });
+    setStatus(`${many(to.length)} put in series "${name.trim()}".`);
   },
   fromNames() {
     let n = 0;
@@ -352,31 +377,42 @@ function run(list) {
   const failed = list.length - done;
   setStatus([done && `${done} result${done > 1 ? 's' : ''} calculated.`, failed && `${failed} not calculated: ${list.filter(x => errorsOf.has(x.id)).map(x => `${x.name}: ${errorsOf.get(x.id).join(' ')}`).join(' | ')}`].filter(Boolean).join(' '), failed ? 'error' : list.some(x => x.result?.flagged || x.result?.sigmaError) ? 'warn' : 'info');
 }
-const ticked = () => project.spectra.filter(x => x.visible);
+/* the samples of one action, chosen by name; the last choice is offered again, and shown */
+let lastTargets = [];
+const many = n => `${n} sample${n === 1 ? '' : 's'}`;
+async function targets({ from = null, note = () => '', ...o }) {
+  commitTyping();
+  const p = project, ids = await chooseTargets({ ...o, chosen: lastTargets, items: project.spectra.filter(x => x !== from).map(x => ({ id: x.id, name: x.name, plotted: x.visible, note: note(x) })) });
+  if (!ids || p !== project) return null;
+  lastTargets = [...ids, ...(from && lastTargets.includes(from.id) ? [from.id] : [])];
+  return project.spectra.filter(x => ids.includes(x.id));
+}
+const refusals = () => project.spectra.flatMap(x => [[errorsOf, 'calculation'], [fitErrors, 'fit']].filter(([m]) => m.has(x.id)).map(([m, what]) => ({ x, what, text: m.get(x.id).join(' ') })));
 const analysis = {
   set(fn) { fn(); errorsOf.delete(view.activeId); afterPointer(render); },
   useSelected() { analysis.set(() => { active().analysis.pointRow = view.selected.rowId; }); },
-  copyGeometry() {
-    const from = active(), to = ticked().filter(x => x !== from);
+  async copyGeometry() {
+    const blank = JSON.stringify(newAnalysis().geometry), from = active(), to = await targets({ title: `Copy the geometry of ${from.name}`, about: `${GEOMETRY[from.analysis.geometry.kind]?.name || 'No direction'}: ${Object.entries(GEOMETRY[from.analysis.geometry.kind]?.fields || {}).map(([k, [n, u]]) => `${n.toLowerCase()} ${from.analysis.geometry[k] || '(empty)'} ${u}`).join(', ')}`, from, verb: n => `Copy geometry to ${many(n)}`, note: x => { const g = JSON.stringify(x.analysis.geometry); return g === JSON.stringify(from.analysis.geometry) ? 'has the same geometry' : g === blank ? 'has no geometry yet' : 'its own geometry is replaced'; } });
+    if (!to) return;
     for (const x of to) x.analysis.geometry = structuredClone(from.analysis.geometry);
     render();
     setStatus(`Geometry copied to ${to.length} sample${to.length === 1 ? '' : 's'}.`);
   },
   calculate() { run([active()]); },
-  calculateAll() { run(ticked()); },
+  async calculateAll() { const to = await targets({ title: 'Calculate several samples', about: 'Each selected sample is calculated with its own method and geometry.', verb: n => `Calculate ${many(n)}`, note: x => (x.result ? 'its result is replaced' : 'no result yet') }); if (to) run(to); },
 };
 function renderPanel(x) {
   const imp = importOf(x), file = fileOf(x);
   fill(el.panel, h('h2', {}, x.name),
     h('p', { class: 'meta' }, [file.name, imp.meta.technique, imp.meta.started && `started ${imp.meta.started}`].filter(Boolean).join(' · ')),
-    h('p', { class: 'actions' }, h('button', { type: 'button', id: 'edit-mapping', onclick: () => editMapping(x) }, 'Edit mapping…'), h('button', { type: 'button', id: 'remove', onclick: () => removeSample(x) }, 'Remove…')),
+    h('p', { class: 'actions' }, h('button', { type: 'button', id: 'edit-mapping', onclick: () => editMapping(x) }, 'Edit mapping…'), h('button', { type: 'button', id: 'source-details', onclick: () => importDetails(project, techName, { only: x }) }, 'Import details…'), h('button', { type: 'button', id: 'remove', onclick: () => removeSample(x) }, 'Remove…')),
     x.warnings.map(w => h('p', { class: 'msg warn' }, w)),
     analysisPanel(x, { stale: isStale(project, x), state: x.result && stateLine(project, `${x.id}.result`, x.result, isStale(project, x), 'The data or settings changed after this result was calculated.', 'Press Calculate to update it.'), selectedRow: view.selected?.id === x.id, errors: errorsOf.get(x.id) }, analysis));
 }
 
 function exportFigure() {
   const custom = technique !== 'eis' ? studio.figures(technique) : null;
-  if (technique === 'eis' ? !project.spectra.length : !custom) return setStatus(technique === 'eis' ? 'Import a file first.' : 'There is no figure yet: tick a dataset or calculate a result.', 'error');
+  if (technique === 'eis' ? !project.spectra.length : !custom) return setStatus(technique === 'eis' ? 'Import a file first.' : 'There is no figure yet: plot a dataset or calculate a result.', 'error');
   exportDialog({ project, equal: plots.nyquist.equal, tab, custom }, { download, setStatus });
 }
 
@@ -398,8 +434,32 @@ async function quit() {
 const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, hidden: true, accept: '.mpt,.csv,.txt,.tsv,.dat,.dta,.xlsx,.xlsm', onchange: async e => { const f = [...e.target.files]; e.target.value = ''; await pickFiles(f); } });
 const button = (id, label, onclick, cls) => h('button', { type: 'button', id, onclick, class: cls }, label);
 const projectInput = h('input', { type: 'file', id: 'project-input', hidden: true, accept: '.json', onchange: e => { const f = e.target.files[0]; if (f) openFile(f).finally(() => { e.target.value = ''; }); } });
-$('toolbar').append(fileInput, projectInput, nameInput, button('new', 'New', startNew), button('open', 'Open…', () => projectInput.click()), button('save', 'Save', save), mark, h('span', { class: 'gap' }),
-  button('import', 'Import files…', () => fileInput.click(), 'primary'), button('paste', 'Paste data…', paste), button('demo', 'Load demo', loadDemo), button('export-data', 'Export data…', () => { commitTyping(); setTimeout(exportData); }), button('figure', 'Export figure…', () => { commitTyping(); setTimeout(() => exportFigure()); }), h('span', { class: 'gap' }), button('quit', 'Quit', quit));
+$('toolbar').append(fileInput, projectInput, nameInput, mark, button('new', 'New', startNew), button('open', 'Open…', () => projectInput.click()), h('span', { class: 'gap' }), startLayout($('workspace')), button('quit', 'Quit', quit));
+/* the same four steps in every technique */
+const importButton = button('import', '', () => fileInput.click(), 'primary'), compareButton = button('compare', '', () => { commitTyping(); setTimeout(() => (technique === 'eis' ? active() && openTab('results') : studio.open('compare'))); }), analyzeButton = button('analyze', 'Settings', () => { commitTyping(); setTimeout(analyze); });
+const step = (n, name, ...kids) => h('div', { class: 'step', role: 'group', 'aria-label': name }, h('span', { class: 'step-name' }, h('b', {}, n), name), kids);
+const flow = h('nav', { id: 'flow', 'aria-label': 'Workflow' },
+  step(1, 'Import', importButton, button('paste', 'Paste…', paste), button('demo', 'Demo', loadDemo), button('sources-open', 'Details…', () => importDetails(project, techName, { log: sessionFiles }))),
+  step(2, 'Analyze', analyzeButton), step(3, 'Compare', compareButton),
+  step(4, 'Save', button('save', 'Save project', save)), step('', 'For publication', button('export-data', 'Data…', () => { commitTyping(); setTimeout(exportData); }), button('figure', 'Figure…', () => { commitTyping(); setTimeout(() => exportFigure()); })));
+nav.after(flow);
+/* nothing is chosen here: it goes to the settings, or to the list of calculations */
+function analyze() {
+  showSettings();
+  if (technique !== 'eis') return studio.open('analyze');
+  if (active()) document.getElementById('method')?.focus();
+}
+function eisCounts() {
+  const c = { current: 0, check: 0, 'out of date': 0, 'not verified': 0, refused: refusals().length };
+  for (const x of project.spectra) for (const o of resultsOf(project, x)) { const s = stateOf(project, o.key, o.r, o.stale, o.r.flagged); c[s.edited ? 'not verified' : o.stale ? 'out of date' : o.r.flagged ? 'check' : 'current']++; }
+  return { counts: c, scope: `${project.spectra.filter(x => x.visible).length} of ${project.spectra.length} plotted`, open: active()?.name };
+}
+function renderFlow() {
+  const name = techName(technique), s = technique === 'eis' ? eisCounts() : studio.summary(technique), n = Object.values(s.counts).reduce((a, b) => a + b, 0);
+  importButton.textContent = `${technique === 'sim' ? 'Recordings' : name}…`; importButton.title = `Import files into ${name}`; importButton.setAttribute('aria-label', `Import files into ${name}`);
+  compareButton.textContent = `Results (${n - s.counts.refused})`; compareButton.title = `All results of ${name}, side by side`;
+  fill($('summary'), h('strong', {}, name), s.open && h('span', { class: 'sum-open' }, `open: ${s.open}`), h('span', {}, s.scope), Object.entries(s.counts).filter(([, k]) => k).map(([k, v]) => h('span', { class: `chip ${{ current: '', refused: 'bad' }[k] ?? 'old'}`, 'data-state': k }, `${v} ${k}`)), !n && h('span', {}, 'no results'), s.note && h('span', { class: 'chip' }, s.note));
+}
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
 window.addEventListener('beforeunload', e => { commitTyping(); if (dirty()) e.preventDefault(); });
 document.addEventListener('dragover', e => e.preventDefault());

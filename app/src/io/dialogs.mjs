@@ -11,11 +11,11 @@ function dialog(label, cls, build) {
   });
 }
 /* -> names of the ticked sheets, or null. Nothing is ticked beforehand: the app does not know which sheets are data. */
-export const chooseSheets = (name, sheets) => dialog(`Sheets of ${name}`, 'import', close => {
+export const chooseSheets = (name, sheets, technique = '') => dialog(`Sheets of ${name}`, 'import', close => {
   const ok = h('button', { type: 'button', id: 'sheets-ok', class: 'primary', disabled: true, onclick: () => close(boxes.filter(b => b.el.checked).map(b => b.name)) }, 'Next');
   const update = () => { const n = boxes.filter(b => b.el.checked).length; ok.disabled = !n; ok.textContent = n ? `Next: ${n} sheet${n > 1 ? 's' : ''}` : 'Next'; };
   const boxes = sheets.filter(s => !s.error).map(s => ({ name: s.name, visible: s.state === 'visible', el: h('input', { type: 'checkbox', 'data-sheet': s.name, 'aria-label': `Read ${s.name}`, onchange: update }) }));
-  return [h('h2', {}, `Which sheets of ${name}?`), h('p', { class: 'help' }, 'Each ticked sheet is imported on its own; you check its columns, units and signs next.'),
+  return [h('h2', {}, `${technique ? `Import into ${technique}: which` : 'Which'} sheets of ${name}?`), h('p', { class: 'help' }, `Each ticked sheet is imported on its own${technique ? ` into ${technique}` : ''}; you check its columns, units and signs next.`),
     h('div', { class: 'preview' }, h('table', { id: 'sheet-list' }, h('thead', {}, h('tr', {}, ['', 'Sheet', 'Rows', 'Columns', 'First cells', 'Remarks'].map(t => h('th', { class: /^(Sheet|First|Rem)/.test(t) ? 'left' : '' }, t)))),
       h('tbody', {}, sheets.map(s => h('tr', { class: s.error ? 'nondata' : '' }, h('td', {}, boxes.find(b => b.name === s.name)?.el), h('td', { class: 'left' }, s.name), h('td', {}, s.rows ?? ''), h('td', {}, s.cols ?? ''),
         h('td', { class: 'left' }, s.error ? '' : (s.text.split('\n').find(Boolean) || '').split('\t').filter(Boolean).slice(0, 5).join(' | ').slice(0, 80)),
@@ -43,11 +43,11 @@ export function dataExportDialog(project, tech, { download, setStatus }) {
       try { const { sheets } = plan(), f = await exportFile(sheets, o.fmt, project.name); download(f.name, f.data, /zip$/.test(f.name) ? 'application/zip' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); close(true); setStatus(`Saved to your download folder as ${f.name}.`); }
       catch (e) { msg.textContent = `Not exported: ${e.message}`; msg.hidden = false; go.disabled = false; }
     } }, 'Export');
-    const update = () => { msg.hidden = true; try { const c = plan(); count.textContent = `${c.data} dataset${c.data === 1 ? '' : 's'}, ${c.results} result${c.results === 1 ? '' : 's'}`; go.disabled = !(c.data + c.results); } catch (e) { msg.textContent = e.message; msg.hidden = false; go.disabled = true; } };
+    const update = () => { msg.hidden = true; try { const c = plan(); count.textContent = `${c.data} dataset${c.data === 1 ? '' : 's'}, ${c.results} result${c.results === 1 ? '' : 's'}${c.names.length ? `: ${c.names.join(', ')}` : ''}`; go.disabled = !(c.data + c.results); } catch (e) { msg.textContent = e.message; msg.hidden = false; go.disabled = true; } };
     const select = (id, label, k, options) => h('label', {}, label, h('select', { id, value: o[k], onchange: e => { o[k] = e.target.value; update(); } }, Object.entries(options).map(([v, t]) => h('option', { value: v }, t)))), tick = (id, label, k) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', id, checked: o[k], onchange: e => { o[k] = e.target.checked; update(); } }), label);
     setTimeout(update);
-    return [h('h2', {}, 'Export data'), h('div', { class: 'fields' }, select('xd-scope', 'What', 'scope', { ticked: `${tech.name}: ticked data`, tech: `${tech.name}: all data`, project: 'The whole project' }), select('xd-format', 'As', 'fmt', FORMATS)), tick('xd-data', 'Data: values as used, in the units of the app', 'data'), tick('xd-results', 'Results, with their state and warnings', 'results'),
-      h('p', { class: 'help' }, 'A sheet "Provenance" names the file, checksum, columns, units and signs of every dataset. Exported data can be imported again. To keep everything, also the settings, use Save.'), msg,
+    return [h('h2', {}, 'Export data for publication or another program'), h('div', { class: 'fields' }, select('xd-scope', 'What', 'scope', { ticked: `${tech.name}: ${tech.id === 'eis' ? 'plotted data' : 'data ticked for calculations'}`, tech: `${tech.name}: all data`, project: 'The whole project' }), select('xd-format', 'As', 'fmt', FORMATS)), tick('xd-data', 'Data: values as used, in the units of the app', 'data'), tick('xd-results', 'Results, with their state and warnings', 'results'),
+      h('p', { class: 'help' }, 'A sheet "Provenance" names the file, checksum, columns, units and signs of every dataset. Exported data can be imported again. This is not a saved project: to go on working later, use Save project.'), msg,
       h('div', { class: 'buttons' }, count, h('button', { type: 'button', id: 'xd-cancel', onclick: () => close(null) }, 'Cancel'), go)];
   });
 }

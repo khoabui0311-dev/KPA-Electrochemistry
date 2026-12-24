@@ -78,5 +78,6 @@ export function interact(plot, on) {
     tip.style.top = `${Math.max(24, hit.screen.y)}px`;
   }
   const b = (label, title, fn) => h('button', { type: 'button', title, 'aria-label': `${plot.k.title}: ${title}`, class: 'mini', onclick: fn }, label);
-  plot.el.querySelector('figcaption').append(h('span', { class: 'gap' }), b('+', 'Zoom in', () => zoom(0.7)), b('−', 'Zoom out', () => zoom(1 / 0.7)), b('Reset', 'Show all points (or double-click the plot)', reset));
+  plot.el.querySelector('figcaption').append(h('span', { class: 'gap' }), b('+', 'Zoom in', () => zoom(0.7)), b('−', 'Zoom out', () => zoom(1 / 0.7)), b('Reset', 'Show all points (or double-click the plot)', reset),
+    h('button', { type: 'button', class: 'mini wide-button', title: 'Full width, or back; the zoom stays', 'aria-label': `${plot.k.title}: full width`, 'aria-pressed': 'false', onclick: e => { plot.setWide(!plot.wide); e.currentTarget.setAttribute('aria-pressed', String(plot.wide)); } }, '⤢'));
 }

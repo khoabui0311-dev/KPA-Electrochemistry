@@ -33,7 +33,7 @@ export function buildFigure(project, o, now = new Date()) {
   const panels = [], sources = [], remarks = remarksOf(), again = 'The saved values stay in the project.';
   if (isTemp(o.kind)) {
     const list = project.series.filter(q => q.result && shown.some(x => x.group === q.group)).map((q, i) => ({ group: q.group, slot: i, result: q.result, stale: isSeriesStale(project, q), edited: isEdited(project, `series.${q.group}`, q.result), state: stateOf(project, `series.${q.group}`, q.result, isSeriesStale(project, q), q.result.warnings.length > 0) }));
-    if (!list.length) return { errors: ['No temperature series with a result is ticked. Calculate one in the Temperature sheet first.'] };
+    if (!list.length) return { errors: ['No temperature series with a result has a plotted sample. Calculate one in the Temperature sheet first.'] };
     const refused = list.filter(q => q.edited).map(q => `${q.group}: the saved series is NOT VERIFIED, so no figure is made from it. Calculate the series again. ${again}`), good = list.filter(q => !q.edited);
     if (!good.length) return { errors: refused };
     notes.push(...refused);
@@ -55,12 +55,12 @@ export function buildFigure(project, o, now = new Date()) {
       sources.push({ series: q.group, status: q.state.csv, stale: q.stale, arrhenius: q.result.arr, vtf: q.result.vtf, points: q.result.points.length, calculated: q.result.computedAt });
     }
   } else {
-    if (!shown.length) return { errors: ['No sample is ticked.'] };
+    if (!shown.length) return { errors: ['No sample is plotted.'] };
     // a fit that is not verified gives no curve and no residual: they would be new values from parameters that are in doubt
     const wanted = o.kind === 'fitres' || o.fits ? shown.filter(x => x.fitResult) : [], held = wanted.filter(x => isEdited(project, `${x.id}.fitResult`, x.fitResult)), fits = wanted.filter(x => !held.includes(x));
     const what = o.kind === 'fitres' ? 'residuals' : 'curve', refused = held.map(x => `${x.name}: the saved fit is NOT VERIFIED, so no ${what} ${what === 'curve' ? 'is' : 'are'} calculated from it. Fit again. ${again}`);
     if (o.kind === 'fitres') {
-      if (!fits.length) return { errors: refused.length ? refused : ['No ticked sample has a circuit fit.'] };
+      if (!fits.length) return { errors: refused.length ? refused : ['No plotted sample has a circuit fit.'] };
       const names = fits.length > 1 ? x => `${x.name}, ` : () => '';
       for (const [k, label] of [['re', 'Re'], ['im', 'Im']]) panels.push({ x: { label: 'Frequency (Hz)', scale: 'log' }, y: { label: `Δ${label}(Z) / |Z| (%)`, scale: 'linear' }, zero: true, series: fits.map(x => ({ id: `${x.id}-${k}`, name: names(x) ? x.name : 'fit − measured', slot: x.slot, line: false, points: residuals(x.fitResult, x).map(p => ({ x: p.f, y: p[k], rowId: p.rowId })) })) });
     } else for (const kind of o.kind === 'bode' ? ['mod', 'phase'] : [o.kind]) {
@@ -72,7 +72,7 @@ export function buildFigure(project, o, now = new Date()) {
       if (kind !== 'nyquist' && raw.some(q => !q.pts.length)) notes.push(`No frequencies, not shown: ${raw.filter(q => !q.pts.length).map(q => q.x.name).join(', ')}.`);
       panels.push(kind === 'nyquist' ? { x: { label: `Z′ (${u})`, scale: 'linear' }, y: { label: `−Z″ (${u})`, scale: 'linear' }, equal: o.equal, zero: true, series } : { x: { label: 'Frequency (Hz)', scale: 'log' }, y: kind === 'mod' ? { label: `|Z| (${u})`, scale: 'log' } : { label: 'Phase of Z (°)', scale: 'linear' }, series });
     }
-    if (!panels.some(p => p.series.some(s => s.points.length))) return { errors: ['There is nothing to draw: no ticked sample has frequencies.'] };
+    if (!panels.some(p => p.series.some(s => s.points.length))) return { errors: ['There is nothing to draw: no plotted sample has frequencies.'] };
     notes.push(...refused);
     for (const x of held) remarks.add(`${what === 'curve' ? 'Fitted curve' : 'Residuals'} left out, saved fit NOT VERIFIED`, x.name);
     for (const x of shown) {

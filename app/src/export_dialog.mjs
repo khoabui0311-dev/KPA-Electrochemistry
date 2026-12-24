@@ -28,7 +28,7 @@ export function exportDialog({ project, equal, tab, custom = null }, { download,
   let fig = null;
   const form = h('div', { class: 'exp-form' }), view = h('div', { class: 'exp-view' }), notes = h('div', { id: 'exp-notes', class: 'messages' });
   const svgBtn = h('button', { type: 'button', class: 'primary', id: 'exp-svg', onclick: () => save('svg') }, 'Save SVG'), pngBtn = h('button', { type: 'button', class: 'primary', id: 'exp-png', onclick: () => save('png') }, 'Save PNG');
-  const dlg = h('dialog', { class: 'import', id: 'export', 'aria-label': 'Export figure' }, h('h2', {}, 'Export figure'), h('div', { class: 'exp' }, form, h('div', {}, view, notes)),
+  const dlg = h('dialog', { class: 'import', id: 'export', 'aria-label': 'Export figure' }, h('h2', {}, 'Export figure for publication'), h('div', { class: 'exp' }, form, h('div', {}, view, notes)),
     h('div', { class: 'buttons' }, h('span', { class: 'grow', id: 'exp-size' }), h('button', { type: 'button', id: 'exp-close', onclick: () => close() }, 'Close'), svgBtn, pngBtn));
   const close = () => { last = { ...o, xLabel: '', yLabel: '', y2Label: '', xMin: '', xMax: '', yMin: '', yMax: '' }; dlg.remove(); };
   dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
@@ -40,7 +40,7 @@ export function exportDialog({ project, equal, tab, custom = null }, { download,
   const box = (k, label) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: `exp-${k}`, checked: o[k], onchange: e => set(k, e.target.checked) }), label);
   function drawForm() {
     const T = !custom && isTemp(o.kind), two = custom ? custom.panels(o.kind) > 1 : o.kind === 'bode' || o.kind === 'fitres';
-    fill(form, h('p', { class: 'help' }, custom ? custom.help : T ? 'All series with a result and at least one ticked sample.' : 'All ticked samples.'), pick('kind', 'Figure', Object.entries(FIGURES)),
+    fill(form, h('p', { class: 'help' }, custom ? custom.help : T ? 'All series with a result and at least one plotted sample.' : `Plotted samples: ${project.spectra.filter(x => x.visible).map(x => x.name).join(', ') || 'none'}.`), pick('kind', 'Figure', Object.entries(FIGURES)),
       wrap('Size (mm)', h('select', { id: 'exp-preset', onchange: e => { const s = SIZES[e.target.value]; if (s) { [o.widthMm, o.heightMm] = s; drawForm(); draw(); } } }, h('option', { value: '' }, 'choose…'), Object.keys(SIZES).map(k => h('option', { value: k }, k)))),
       num('widthMm', 'Width', 'mm'), num('heightMm', 'Height', 'mm'), num('dpi', 'PNG resolution', 'dpi'), pick('font', 'Font', FONT_NAMES.map(f => [f, f])), num('fontPt', 'Font size', 'pt'), num('linePt', 'Line width', 'pt'), num('markerPt', 'Marker radius', 'pt'),
       h('div', { class: 'line' }, !T && !custom && [box('lines', 'join points'), box('markers', 'markers')], !custom && box('fits', 'fitted curves'), box('legend', 'legend'), box('grid', 'grid'), o.kind === 'nyquist' && box('equal', 'equal axes'), T && [box('perM', 'S/m'), ['sigma', 'tempres'].includes(o.kind) && box('kelvin', 'kelvin')]),

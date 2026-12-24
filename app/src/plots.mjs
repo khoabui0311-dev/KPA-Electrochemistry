@@ -40,6 +40,8 @@ export class Plot {
     this.el = h('figure', { id: `plot-${kind}` }, h('figcaption', {}, h('span', {}, this.k.title)), this.svg);
     new ResizeObserver(() => { if (this.svg.clientWidth && this.svg.clientWidth !== this.width) this.draw(); }).observe(this.svg);
   }
+  /* the whole width of the page, and higher; zoom and axes stay as they are */
+  setWide(on) { this.base ||= this.height; this.wide = on; this.height = on ? Math.max(this.base, Math.min(620, Math.round(window.innerHeight * 0.68))) : this.base; this.svg.setAttribute('height', this.height); this.el.classList.toggle('wide', on); this.draw(); }
   /* series: [{id, slot, points, active}] */
   update(series, extra = {}) { this.series = series; Object.assign(this, extra); this.draw(); }
   auto() {
@@ -101,7 +103,7 @@ export class Plot {
     const sel = this.selected && this.screen.find(q => q.id === this.selected.id)?.points.find(p => p.rowId === this.selected.rowId);
     if (sel) data.append(svg('circle', { class: 'picked', cx: sel.x, cy: sel.y, r: 8 }));
     g.push(data);
-    if (!this.series.some(q => q.points.length)) g.push(svg('text', { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, 'text-anchor': 'middle' }, this.k.empty || (this.kind === 'nyquist' ? 'No sample is ticked' : 'No sample with frequencies is ticked')));
+    if (!this.series.some(q => q.points.length)) g.push(svg('text', { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2, 'text-anchor': 'middle' }, this.k.empty || (this.kind === 'nyquist' ? 'No sample is plotted' : 'No sample with frequencies is plotted')));
     fill(this.svg, g);
   }
 }

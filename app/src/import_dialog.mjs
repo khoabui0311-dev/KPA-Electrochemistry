@@ -1,5 +1,6 @@
 // The import dialog: how the file is read, with a live preview. Resolves with the settings, or null when cancelled.
 import { h, fill, afterPointer, keepFocus } from './dom.mjs';
+import { importContext } from './ui/import_context.mjs';
 import { suggest, suggestColumns, review, DELIMITERS, F_UNITS, Z_UNITS, REASONS } from './importer.mjs';
 
 const UNIT_TEXT = { ohm: 'Ω', mohm: 'mΩ', kohm: 'kΩ', Mohm: 'MΩ' };
@@ -8,7 +9,7 @@ const PREVIEW = 200;
 
 /* settings with editing = false: those of the file before, shown because something about this file must be confirmed.
    sheet, notes: the worksheet the text comes from, and what to know about it. -> {settings, same}, {stop: true} or null */
-export function importDialog({ name, text, settings = null, batch = 0, editing = false, sheet, notes = [] }) {
+export function importDialog({ name, text, settings = null, batch = 0, editing = false, sheet, notes = [], file = name }) {
   let s = structuredClone(settings || suggest(text, sheet)), same = !!settings && !editing && batch > 0, r;
   return new Promise(resolve => {
     const body = h('div'), dlg = h('dialog', { class: 'import', 'aria-label': `Import ${name}` }, body);
@@ -30,7 +31,10 @@ export function importDialog({ name, text, settings = null, batch = 0, editing =
       const zUnits = Object.keys(Z_UNITS).map(u => [u, UNIT_TEXT[u]]);
       const scroll = body.querySelector('.preview')?.scrollTop || 0;
       fill(body,
-        h('h2', {}, `${editing ? 'Edit mapping' : 'Import'}: ${name}`),
+        h('h2', {}, `${editing ? 'Edit mapping' : 'Import into EIS'}: ${name}`),
+        importContext('im-context', { technique: 'EIS (impedance)', file, sheet: s.sheet, uses: [
+          s.nyquistOnly && s.f.col === null ? null : ['Frequency', s.f], ['Re(Z)', s.re], ['Im(Z)', s.im, { neg: 'holds −Im(Z)', im: 'holds Im(Z)' }[s.im.sign] || 'sign not chosen'], s.cycle.col !== null && ['Cycle number', s.cycle, '', true]].filter(Boolean)
+          .map(([q, c, remark, plain]) => [q, c.col === null ? null : t?.header[c.col] || `column ${c.col + 1}`, UNIT_TEXT[c.unit] || c.unit, remark, plain]) }),
         t && h('p', { class: 'meta' }, [t.meta.format, t.meta.technique, t.meta.started && `started ${t.meta.started}`, `${t.lines} lines`].filter(Boolean).join(' · ')),
         t && t.preamble.length > 0 && h('details', {}, h('summary', {}, `File header (${t.preamble.length} lines)`), h('pre', {}, t.preamble.join('\n'))),
         h('div', { class: 'fields' },
@@ -58,7 +62,7 @@ export function importDialog({ name, text, settings = null, batch = 0, editing =
           batch > 0 && !editing && tick('im-same', `Use these settings for the next ${batch} file${batch > 1 ? 's' : ''} with the same columns`, same, v => { same = v; }),
           batch > 0 && !editing && h('button', { type: 'button', id: 'im-stop', onclick: () => close({ stop: true }) }, 'Cancel all remaining'),
           h('button', { type: 'button', id: 'im-cancel', onclick: () => close(null) }, 'Cancel'),
-          h('button', { type: 'button', id: 'im-ok', class: 'primary', disabled: !r.ready, onclick: () => { r = review(text, s); if (r.ready) close({ settings: s, same }); else redraw(); } }, editing ? 'Apply' : 'Import')));
+          h('button', { type: 'button', id: 'im-ok', class: 'primary', disabled: !r.ready, onclick: () => { r = review(text, s); if (r.ready) close({ settings: s, same }); else redraw(); } }, editing ? 'Apply' : 'Import into EIS')));
       const p = body.querySelector('.preview'); if (p) p.scrollTop = scroll;
     }
     // the unit and sign written in the file for a newly chosen column
@@ -85,12 +89,12 @@ export function importDialog({ name, text, settings = null, batch = 0, editing =
 }
 
 /* Paste dialog: resolves with {name, text} or null. */
-export function pasteDialog() {
+export function pasteDialog(technique) {
   return new Promise(resolve => {
     const area = h('textarea', { id: 'paste-text', rows: 14, cols: 80, placeholder: 'Paste cells from Excel, Origin or EC-Lab here, with the column names if possible' });
     const name = h('input', { id: 'paste-name', value: 'Pasted data' });
     const close = v => { dlg.remove(); resolve(v); };
-    const dlg = h('dialog', { 'aria-label': 'Paste data' }, h('h2', {}, 'Paste data'), h('div', { class: 'fields' }, h('label', {}, 'Name', name)), area,
+    const dlg = h('dialog', { 'aria-label': 'Paste data' }, h('h2', {}, `Paste data into ${technique}`), h('div', { class: 'fields' }, h('label', {}, 'Name', name)), area,
       h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: () => close(null) }, 'Cancel'),
         h('button', { type: 'button', id: 'paste-ok', class: 'primary', onclick: () => { if (area.value.trim()) close({ name: name.value.trim() || 'Pasted data', text: area.value }); else area.focus(); } }, 'Next')));
     dlg.addEventListener('cancel', e => { e.preventDefault(); close(null); });

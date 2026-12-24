@@ -28,8 +28,8 @@ export function analysisPanel(x, { stale, state, selectedRow, errors }, on) {
       Object.entries(geo.fields).map(([k, [name, unit]]) => field(`geo-${k}`, name, unit, g[k], setG(k))),
       h('p', { class: 'help' }, 'Relative standard uncertainties (optional):'),
       Object.entries(geo.u).map(([k, name]) => field(`geo-${k}`, `± ${name}`, '%', g[k], setG(k))),
-      h('button', { type: 'button', id: 'copy-geo', onclick: on.copyGeometry }, 'Copy geometry to all ticked samples')],
-    h('p', { class: 'actions' }, h('button', { type: 'button', id: 'calculate', class: 'primary', onclick: on.calculate }, 'Calculate'), h('button', { type: 'button', id: 'calculate-all', onclick: on.calculateAll }, 'Calculate all ticked')),
+      h('button', { type: 'button', id: 'copy-geo', onclick: on.copyGeometry }, 'Copy geometry to…')],
+    h('p', { class: 'actions' }, h('button', { type: 'button', id: 'calculate', class: 'primary', onclick: on.calculate, title: `Calculates only ${x.name}` }, 'Calculate'), h('button', { type: 'button', id: 'calculate-all', onclick: on.calculateAll }, 'Calculate several…')),
     errors && h('div', { class: 'msg error', id: 'calc-errors' }, errors.map(e => h('div', {}, e))),
     x.result && card(x.result, stale, state));
 }
@@ -56,9 +56,9 @@ export function card(r, stale, state, id = 'result') {
 }
 
 /* the results of all samples; on: {activate(id), exportCsv(sep)} */
-export function resultsTable(project, { activeId }, on) {
+export function resultsTable(project, { activeId, refused = [] }, on) {
   const list = project.spectra.flatMap(x => resultsOf(project, x).map(o => ({ x, ...o })));
-  if (!list.length) return h('p', { class: 'empty small' }, 'No results yet. Choose a method and geometry on the right, then Calculate.');
+  if (!list.length && !refused.length) return h('p', { class: 'empty small' }, 'No results yet. Choose a method and geometry on the right, then Calculate.');
   return h('div', { class: 'table-wrap' }, h('table', { id: 'results-table' },
     h('thead', {}, h('tr', {}, ['Sample', 'Status', 'R (Ω)', 'R is', 'Found by', 'Kind', 'Geometry', 'σ (S/cm)', 'σ (S/m)', '± σ, geometry only'].map(t => h('th', {}, t)))),
     h('tbody', {}, list.map(({ x, r, key, stale: old }) => {
@@ -68,5 +68,5 @@ export function resultsTable(project, { activeId }, on) {
         h('td', { class: 'left' }, st.ok ? st.label : h('span', { class: 'chip old', title: [...st.why, ...r.warnings, r.sigmaError].filter(Boolean).join('\n') }, st.label)),
         h('td', {}, show(r.R)), h('td', { class: 'left' }, quantityName(r)), h('td', { class: 'left' }, usedName(r)), h('td', { class: 'left' }, r.kind), h('td', { class: 'left' }, r.geometry ? GEOMETRY[r.geometry.kind].name : '–'),
         h('td', {}, r.sigma === null ? '–' : r.sigma.toExponential(3).replace('-', '−')), h('td', {}, r.sigma === null ? '–' : r.sigmaSm.toExponential(3).replace('-', '−')), h('td', {}, r.uRel === null ? 'not given' : `${(100 * r.uRel).toFixed(1)} %`));
-    }))));
+    }), refused.map(({ x, what, text }) => h('tr', { class: 'refused', onclick: () => on.activate(x.id) }, h('td', { class: 'left' }, x.name), h('td', { class: 'left' }, h('span', { class: 'chip bad' }, `${what} refused`)), h('td', { class: 'left wrap', colspan: 8 }, text))))));
 }

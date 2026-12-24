@@ -7,7 +7,7 @@ import { show } from './scale.mjs';
 
 const sci = (v, d = 3) => (v === null || v === undefined ? '–' : v.toExponential(d).replace(/-/g, '−')), pm = (v, e, d = 4) => `${show(+v.toPrecision(d))}${e ? ` ± ${show(+e.toPrecision(2))}` : ''}`;
 
-/* on: {group(id, text), temp(id, change), groupTicked(text), fromNames(), choose(group), set(k, v), calculate()} */
+/* on: {group(id, text), temp(id, change), groupSeveral(text), fromNames(), choose(group), set(k, v), calculate()} */
 export function seriesSheet(project, { group, series: o, stale, edited, state, errors, isStale, isSigmaStale }, on) {
   const s = o?.settings, r = o?.result, names = new Map(project.spectra.map(x => [x.id, x.name]));
   const sel = (id, k, options) => h('select', { id, value: s[k], onchange: e => on.set(k, e.target.value) }, options.map(([v, t]) => h('option', { value: v }, t)));
@@ -15,7 +15,7 @@ export function seriesSheet(project, { group, series: o, stale, edited, state, e
   const jumps = group ? arcJumps(project, group) : [];
   const val = (res, old) => (!res ? '–' : res.sigma === null ? 'no σ' : `${sci(res.sigma)}${old ? ' (old)' : ''}`);
   return h('div', { class: 'sheet', id: 'temp-sheet' },
-    h('div', { class: 'line' }, h('label', {}, 'Put the ticked samples in series ', h('input', { id: 'temp-group-name', placeholder: 'sample and conditions' })), h('button', { type: 'button', id: 'temp-group', onclick: () => on.groupTicked(document.getElementById('temp-group-name').value) }, 'Set series'), h('button', { type: 'button', id: 'temp-names', title: 'For names such as "membrane_60C" or "353K"; fills only empty fields', onclick: on.fromNames }, 'Read temperatures from names')),
+    h('div', { class: 'line' }, h('label', {}, 'New series ', h('input', { id: 'temp-group-name', placeholder: 'sample and conditions' })), h('button', { type: 'button', id: 'temp-group', onclick: () => on.groupSeveral(document.getElementById('temp-group-name').value) }, 'Choose its samples…'), h('button', { type: 'button', id: 'temp-names', title: 'For names such as "membrane_60C" or "353K"; fills only empty fields', onclick: on.fromNames }, 'Read temperatures from names')),
     h('div', { class: 'cols' },
       h('div', {}, h('table', { id: 'temp-members' }, h('thead', {}, h('tr', {}, ['Use', 'Sample', 'Series', 'Temperature', '', 'σ, panel (S/cm)', 'σ, fit (S/cm)'].map(t => h('th', {}, t)))),
         h('tbody', {}, project.spectra.map(x => {

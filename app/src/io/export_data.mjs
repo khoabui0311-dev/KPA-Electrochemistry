@@ -48,18 +48,18 @@ function datasetSheet(p, d) {
 }
 
 /* where a sheet comes from */
-const HEAD = ['Sheet', 'Name', 'Kind of data', 'File', 'File SHA-256', 'Origin', 'Sheet in the file', 'Column names in row', 'Columns: used as = name in the file, unit in the file', 'Choices confirmed by the user', 'Rows used', 'Rows not usable', 'Rows left out by the user', 'Stated by the user'];
+export const SOURCE_HEAD = ['Sheet', 'Name', 'Kind of data', 'File', 'File SHA-256', 'Origin', 'Sheet in the file', 'Column names in row', 'Columns: used as = name in the file, unit in the file', 'Choices confirmed by the user', 'Rows used', 'Rows not usable', 'Rows left out by the user', 'Stated by the user'];
 /* names of columns can occur twice: the letter or number tells them apart */
 const place = (header, col, sheet) => `${header[col] ? `${header[col]} ` : ''}[column ${sheet === undefined ? col + 1 : letters(col)}]`;
 /* what the user ticked, in words, and what the file asks now but was never ticked (a project of an earlier version) */
 const consent = list => [...list.filter(c => c.done).map(c => `confirmed: ${c.said || c.text}`), ...list.filter(c => !c.done).map(c => `NOT CONFIRMED: ${c.said || c.text}`)].join('; ') || null;
 const origin = f => ({ file: 'file', paste: 'pasted text', demo: 'SYNTHETIC demo data, not a measurement' })[f.source] || f.source;
-function spectrumSource(p, x, sheet) {
+export function spectrumSource(p, x, sheet) {
   const imp = p.imports.find(i => i.id === x.importId), f = p.files.find(q => q.id === imp.fileId), s = imp.settings, h = originalCells(p, imp.id).header, asked = review(decodeBytes(f.name, f.bytes, s.sheet), s).confirms, ok = x.rows.filter(r => r.status === 'ok').length;
   const cols = [['frequency', s.f], ['Re(Z)', s.re], ['Im(Z)', s.im], ['cycle number', s.cycle]].filter(([, c]) => c.col !== null).map(([n, c]) => `${n} = ${place(h, c.col, s.sheet)}${c.unit ? `, ${c.unit}` : ''}${c.sign === 'neg' ? ' (holds −Im(Z); sign changed)' : ''}`);
   return [sheet, x.name, 'EIS spectrum', f.name, f.sha256, origin(f), s.sheet ?? null, s.headerLine, cols.join('; '), consent(asked), ok, x.rows.length - ok, 0, [x.group && `series ${x.group}`, x.temp?.value && `temperature ${x.temp.value} ${x.temp.unit}`].filter(Boolean).join('; ') || null];
 }
-function datasetSource(p, d, sheet) {
+export function datasetSource(p, d, sheet) {
   const f = fileOf(p, d), r = dataOf(p, d), m = d.mapping, out = r.line.filter((l, i) => !r.reason[i] && d.exclude.includes(l)).length;
   const cols = Object.keys(r.cols).map(q => `${KINDS[d.kind].roles[q].label} = ${place(r.table.header, m.cols[q].col, m.sheet)}${m.cols[q].unit ? `, ${m.cols[q].unit}` : ''}${m.cols[q].flip ? ' (sign reversed by the user)' : ''}`);
   return [sheet, d.name, KINDS[d.kind].name, f.name, f.sha256, origin(f), m.sheet ?? null, m.headerLine, [...cols, ...(m.group ? [`only rows with ${place(r.table.header, m.group.col, m.sheet)} = ${m.group.value}`] : [])].join('; '), consent(r.confirms), r.n.ok - out, r.n.bad, out, Object.entries(d.meta).filter(([, v]) => String(v ?? '') !== '').map(([k, v]) => `${k} = ${v}`).join('; ') || null];
@@ -83,8 +83,8 @@ export function collect(p, { tech = null, only = false, data = true, results = t
     for (const m of made) m[0] = m.pop();
   }
   const nResults = sheets.length - nData;
-  if (sheets.length) sheets.push({ name: 'Provenance', rows: [['KPA Electrochemistry', APP_VERSION], ['KPA Library commit', LIBRARY_COMMIT, ...PINNED], ['Project', p.name], ['Written (UTC)', now.toISOString()], ['Data sheets', 'Working units and signs as used by the calculations. Numbers are not rounded. No cell holds a formula; in CSV files an apostrophe stands in front of text that a spreadsheet could run as one.'], [], HEAD, ...sources, ...(made.length ? [[], ['Sheet', 'Result', 'Tool', 'KPA Library commit of the tool', 'App', 'Calculated (UTC)'], ...made] : [])], boldRows: [6] });
-  return { sheets, data: nData, results: nResults };
+  if (sheets.length) sheets.push({ name: 'Provenance', rows: [['KPA Electrochemistry', APP_VERSION], ['KPA Library commit', LIBRARY_COMMIT, ...PINNED], ['Project', p.name], ['Written (UTC)', now.toISOString()], ['Data sheets', 'Working units and signs as used by the calculations. Numbers are not rounded. No cell holds a formula; in CSV files an apostrophe stands in front of text that a spreadsheet could run as one.'], [], SOURCE_HEAD, ...sources, ...(made.length ? [[], ['Sheet', 'Result', 'Tool', 'KPA Library commit of the tool', 'App', 'Calculated (UTC)'], ...made] : [])], boldRows: [6] });
+  return { sheets, data: nData, results: nResults, names: data ? [...spectra, ...sets].map(x => x.name) : [] };
 }
 /* a result as one workbook sheet, for the button next to CSV */
 export const bookOf = (sheets, stem) => exportSheets(sheets.map(s => ({ ...s, name: sheetName(s.name, new Set()) })), { fmt: 'book', stem });

@@ -15,7 +15,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 #toolbar strong { margin-right: 8px; }
 .gap { flex: 1; }
 #workspace { flex: 1; min-height: 0; overflow: auto; }
-#status { padding: 4px 12px; border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-2); min-height: 28px; }
+#status { padding: 4px 12px; background: var(--surface); color: var(--ink-2); min-height: 28px; }
 #status.error { color: var(--bad); background: var(--bad-bg); }
 #status.warn { color: var(--warn); background: var(--warn-bg); }
 .empty, .stopped { text-align: center; color: var(--ink-2); margin: 12vh auto; }
@@ -49,10 +49,9 @@ tr.nondata td { color: var(--ink-2); }
 .grow { flex: 1; align-self: center; color: var(--ink-2); }
 textarea { width: 100%; font: 13px/1.4 ui-monospace, Consolas, monospace; }
 /* workspace: samples | plots and tables | active sample */
-#workspace:has(#side) { display: grid; grid-template-columns: 240px minmax(0, 1fr) 330px; overflow: hidden; }
+#workspace:has(#side) { display: grid; grid-template-columns: var(--side, 240px) 14px minmax(0, 1fr) 14px var(--panel, 330px); overflow: hidden; }
 #side, #panel { overflow: auto; background: var(--surface); padding: 8px; }
-#side { border-right: 1px solid var(--line); }
-#panel { border-left: 1px solid var(--line); padding: 8px 12px; }
+#panel { padding: 8px 12px; }
 #center { overflow: auto; padding: 8px; min-width: 0; }
 h2 { font-size: 15px; margin: 4px 0; overflow-wrap: anywhere; }
 h3 { font-size: 14px; margin: 14px 0 4px; }
@@ -79,7 +78,7 @@ svg.plot .dim { opacity: .25; }
 #legend { display: flex; flex-wrap: wrap; gap: 2px 16px; min-height: 22px; padding: 0 6px 6px; }
 #legend span { display: inline-flex; align-items: center; gap: 5px; }
 #legend .active { font-weight: 600; }
-@media (max-width: 1150px) { #plots { grid-template-columns: 1fr; } }
+
 /* picking and data table */
 svg.plot { cursor: crosshair; touch-action: none; }
 svg.plot.over { cursor: pointer; }
@@ -172,3 +171,50 @@ body.page { display: block; overflow: auto; } .page main { max-width: 760px; mar
 .meta-fields { max-width: 460px; } #datasets small.off { opacity: .6; } #data-table tr.dim td { opacity: .5; }
 #result-values th { text-align: left; } #result-values th:nth-last-child(4), #result-values th:nth-last-child(3) { text-align: right; } .field input::placeholder { font-size: 12px; }
 .map-card svg { display: block; width: 100%; height: auto; cursor: crosshair; } .map-card .readout { min-height: 2.6em; margin: 2px 0 0; }
+
+/* the four steps, and what the page works on */
+#flow { display: flex; flex-wrap: wrap; gap: 4px 0; padding: 4px 12px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.step { display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; border-left: 1px solid var(--line); } .step:first-child { padding-left: 0; border: 0; }
+.step-name { color: var(--ink-2); font-size: 12px; } .step-name b:not(:empty) { display: inline-block; min-width: 17px; margin-right: 4px; text-align: center; border-radius: 9px; background: var(--sel); color: var(--ink); }
+.step button { padding: 3px 9px; } .step-name { white-space: nowrap; }
+#foot { display: flex; align-items: stretch; border-top: 1px solid var(--line); background: var(--surface); } #status { flex: 1; min-width: 0; max-height: 30vh; overflow: auto; }
+#summary { display: flex; flex-wrap: wrap; gap: 0 10px; align-items: center; justify-content: flex-end; max-width: 60%; padding: 3px 12px; color: var(--ink-2); font-size: 12px; border-left: 1px solid var(--line); }
+.chip.bad { color: var(--bad); background: var(--bad-bg); }
+/* sides that close and change their width */
+.grip { position: relative; display: flex; flex-direction: column; background: var(--page); border: solid var(--line); border-width: 0 1px; }
+.grip-button { padding: 6px 0; border: 0; border-radius: 0; background: none; line-height: 1; font-weight: 700; } .grip-button:hover { background: var(--sel); }
+.grip-bar { flex: 1; cursor: col-resize; touch-action: none; } .grip-bar:hover, .grip-bar:focus-visible { background: var(--sel); }
+.no-side #side, .no-panel #panel { display: none; } .no-side .grip-side .grip-bar, .no-panel .grip-panel .grip-bar { cursor: default; visibility: hidden; }
+.no-side #center { grid-column: 3; } .no-side .grip-side { grid-column: 2; } .no-side .grip-panel { grid-column: 4; } .no-side #panel { grid-column: 5; }
+#focus-plots[aria-pressed=true], .wide-button[aria-pressed=true] { background: var(--sel); border-color: var(--accent); }
+/* the plots take what is there: the width of the middle column counts, not that of the screen */
+#center { container-type: inline-size; }
+#plots > div { display: contents; } #plot-nyquist { grid-row: span 2; } #plots { align-items: start; }
+#plots figure.wide, .figs figure.wide { grid-column: 1 / -1; grid-row: auto; } #plots { grid-auto-flow: dense; }
+@container (max-width: 620px) { #plots { grid-template-columns: minmax(0, 1fr); } }
+/* the choice of a sheet or a calculation stays in view */
+#tabs { position: sticky; top: -8px; bottom: -8px; z-index: 4; background: var(--page); padding-top: 6px; }
+#tabs .cut { display: inline-block; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.tab-group { display: contents; } .tab-group > small { align-self: center; color: var(--ink-2); padding: 0 2px 0 8px; } .tab-group:first-child > small { padding-left: 0; } #tabs:has(.tab-group) button { padding: 3px 7px; font-size: 13px; }
+#tab-pick-box { display: none; position: sticky; top: -8px; z-index: 4; background: var(--page); padding: 6px 4px; margin-top: -6px; } #tab-pick { max-width: calc(100% - 50px); }
+@container (max-width: 620px) { #tabs:has(~ #tab-pick-box) { display: none; } #tab-pick-box { display: block; } #tabs .cut { display: none; } #tabs button { padding: 4px 7px; } }
+/* datasets: the eye is for the plots, the tick for calculations */
+.eye { border: 0; background: none; padding: 2px 3px; font-size: 15px; line-height: 1; color: var(--accent); } .eye[aria-pressed=false] { color: var(--ink-2); }
+#datasets small.open-now { color: var(--accent); font-weight: 600; }
+/* targets of an action, import context, how data were read */
+dialog.targets { width: min(620px, 95vw); } .target-list { list-style: none; margin: 6px 0; padding: 0; max-height: 46vh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+.target-list label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; padding: 5px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; } .target-list small { grid-column: 2; color: var(--ink-2); }
+#targets-count { max-height: 14vh; overflow: auto; }
+dl.context { grid-template-columns: 78px 1fr; padding: 6px 10px; background: var(--sel); border-radius: 6px; } .context .use { display: inline-block; margin-right: 14px; }
+.sources { max-height: 70vh; overflow: auto; } .source { margin: 6px 0; } .source summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; } .source summary small { font-weight: 400; color: var(--ink-2); } .source dl { grid-template-columns: 190px 1fr; }
+.wrap { white-space: normal; overflow-wrap: anywhere; }
+/* compare; parts of a simulation */
+#compare-view { min-width: 0; } #compare-view > * { margin-bottom: 8px; } #compare-table .chip { margin-right: 4px; display: inline-block; } .link { border: 0; background: none; padding: 0; color: var(--accent); text-align: left; white-space: normal; text-decoration: underline; } .side-by-side summary { cursor: pointer; font-weight: 600; } .side-by-side small { display: block; font-weight: 400; color: var(--ink-2); } .side-by-side td, .side-by-side th { white-space: normal; vertical-align: top; }
+h3.part { display: flex; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--sel); padding-bottom: 2px; }
+.group { border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; margin: 4px 0; } .group summary { cursor: pointer; font-weight: 600; } .group summary small { font-weight: 400; color: var(--ink-2); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .group summary .example { color: var(--warn); }
+.run .actions { align-items: center; margin: 4px 0; } #scope { margin: 0; max-height: 4.2em; overflow: auto; overflow-wrap: anywhere; }
+.result > .line { row-gap: 6px; } .result td.wrap, #compare-table td.wrap { min-width: 120px; }
+/* low screens: a lab laptop at 125 or 150 % */
+@media (max-height: 660px) { #toolbar { padding: 3px 10px; } #toolbar button { padding: 2px 9px; } #techs { padding-top: 0; } #techs button { padding: 2px 9px; } #flow { padding: 3px 10px; } .step button { padding: 1px 7px; } .run { bottom: -8px; } }
+@media (max-width: 1000px) { .step { padding: 0 6px; gap: 4px; } .step-name b { display: none !important; } .step:nth-child(2) .step-name, .step:nth-child(4) .step-name, .sum-open { display: none; } figcaption { gap: 3px 4px; } figcaption .mini { padding: 0 5px; } #flow { font-size: 13px; } #techs button { padding: 2px 7px; } #project-name { width: 130px; } }
+@container (max-width: 620px) { #result-values td, #result-values th { white-space: normal; } #result-values td.wrap { min-width: 90px; } }

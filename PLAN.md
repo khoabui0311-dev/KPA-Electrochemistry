@@ -126,6 +126,7 @@ Q1 to Q3, Q6 and Q8 were accepted on #35 (265ac68). The mesh warning in the volt
 | U1 | Excel, batch and data export (#34) | L | S7 | Findings 1 to 5 of the review closed | **done**, accepted at 6d6485d |
 | U2 | One candidate from #32, #34 and #35 | M | U1, Q8 | Inputs accepted; CI green on Linux and Windows | **built** as 1.2.0-beta.1; the combination needs an independent review, see docs/BETA-1.2.md |
 | U3 | Owner test with real data | L | U2 | Checklist in docs/BETA-1.2.md | open |
+| U4 | Safer daily use: named targets for batch actions, plot apart from calculation, import context, demo guard, side columns, Import → Analyze → Compare → Save. Screens only | L | U2 | Same numbers, units and records as U2; `app/e2e/ux.mjs` passes | **built**; needs an independent UX and regression review |
 
 ### R — Findings of the independent EIS review (comments on #24)
 | ID | Task | Size | Needs | Done when | Status |

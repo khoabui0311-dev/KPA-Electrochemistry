@@ -26,15 +26,18 @@ Your browser opens the app. Stop it with **Quit** in the app, or close its conso
 
 ## Use
 
-1. **Import files…** (or drop them, or **Paste data…**). Check the columns, units, sign and decimal separator in the preview. The app asks when a file is unclear; rows it cannot use stay in the table with the reason. **Load demo** opens calculated example spectra (R = 25, 20 and 105 Ω).
-2. Tick samples to overlay them. Drag = zoom, Shift+drag = move, wheel = zoom, double-click = reset. Click a point to see its row in the table.
-3. On the right choose the resistance method and the geometry, then **Calculate**. Results you see are estimates from the named method; changed inputs mark them *out of date* until you calculate again.
+The second bar follows the work: **Import → Analyze → Compare → Save**, then **For publication**. Buttons there belong to the technique that is open. At the bottom you see what is open, plotted and used, and the state of the results.
+
+1. **Import: EIS…** (or drop files, or **Paste…**). Check the columns, units, sign and decimal separator in the preview. The app asks when a file is unclear; rows it cannot use stay in the table with the reason. **Details…** shows later how every file was read, and which ones were refused. **Demo** opens calculated example spectra (R = 25, 20 and 105 Ω); beside your own data it asks first.
+2. ◉ shows or hides a sample in the plots, nothing else. A click opens it. Drag = zoom, Shift+drag = move, wheel = zoom, double-click = reset. Click a point to see its row in the table.
+3. On the right choose the resistance method and the geometry, then **Calculate**. **Calculate several…** and **Copy geometry to…** ask for the samples and name them first; nothing is selected beforehand. Results you see are estimates from the named method; changed inputs mark them *out of date* until you calculate again.
 4. **Circuit fit**: choose or type a circuit (`R1-p(R2,CPE1)`; `-` in series, `p(…)` in parallel), press **Fit**, then tick which resistor is the membrane. The app never chooses it for you. Where two arcs can change places in the circuit, it lists each arc with its frequency and asks you to state which one is the membrane. It gives three verdicts: did the search converge, does the curve match, are the parameters determined. A good match does not prove that the circuit is right.
 5. **Temperature**: give spectra of one sample the same series name, enter each temperature, choose which conductivity to use, **Calculate series**. You get Ea (kJ/mol and eV) and VTF parameters, or the reason why the points do not support them, and how well each model is supported (AICc). The app does not choose the model. Where the chosen arc of one temperature continues as another arc at the next, no series is calculated until you change the choice or confirm it. The same holds where the chosen resistors cannot be compared, for example a plain arc at one temperature and a Randles block at the next. With one arc in the fit there is nothing to compare: the series is calculated, and says that membrane or electrode is your assignment.
-6. **Export figure…**: SVG or PNG with your size, resolution, font and axis limits. Warnings about the fits stand in the picture; all notes are also stored in the file. No curve is drawn from a saved result that is *not verified*.
-7. **Results** → **Export CSV**. **Save** writes one `.kpa.json` file (original data, settings and results) to your browser's download folder; **Open…** brings it back unchanged. Saved EIS results whose numbers do not fit together keep their values and are marked *not verified*.
+6. **For publication: Figure…**: SVG or PNG with your size, resolution, font and axis limits. Warnings about the fits stand in the picture; all notes are also stored in the file. No curve is drawn from a saved result that is *not verified*.
+7. **Compare: Results** lists all results with their state, also refused ones; **Export CSV** there. **For publication: Data…** writes a workbook or CSV. Neither is a project: **Save project** writes one `.kpa.json` file (original data, settings and results) to your browser's download folder; **Open…** brings it back unchanged. Saved EIS results whose numbers do not fit together keep their values and are marked *not verified*.
 
-8. **Other techniques** (second row of the window): import the files there, say what each column is and its unit, tick datasets, open a calculation, fill in the settings (`*` = needed; nothing is guessed) and press **Calculate**. The result shows values, plots, tables, warnings and the method. **Keep** stores it next to the next one; **CSV** and **Record** save it with everything it was made from. What is available: [FEATURES.md](FEATURES.md).
+8. **Other techniques** (second row of the window; the small screen shows their calculations as one list, **Show**): import the files there, say what each column is and its unit, tick the datasets to use (◉ only plots them), open a calculation, fill in the settings (`*` = needed; nothing is guessed) and press **Calculate**. The result shows values, plots, tables, warnings and the method. **Keep** stores it next to the next one; **CSV** and **Record** save it with everything it was made from. What is available: [FEATURES.md](FEATURES.md).
+9. **More room**: `‹` `›` close the side columns, their edges can be dragged (or arrow keys), **Focus plots** closes both, ⤢ gives one plot the full width. Zoom, axes and data stay as they are.
 
 Limits:
 - All results of the techniques next to EIS are exploratory: tested with calculated data only.
@@ -62,7 +65,7 @@ Not done yet; it decides whether the beta can be used for real work. Keep the fi
 
 ## Tests
 
-`node --test "app/tests/*.test.mjs"` and, with Playwright available, `node app/e2e/acceptance.mjs`, `node app/e2e/v1.mjs`, `node app/e2e/suite.mjs`, `node app/e2e/io.mjs`, `node app/e2e/simulation.mjs` and `node app/e2e/integration.mjs` (drive the real app). `node app/e2e/package.mjs <folder>` checks the extracted Windows version.
+`node --test "app/tests/*.test.mjs"` and, with Playwright available, `node app/e2e/acceptance.mjs`, `node app/e2e/v1.mjs`, `node app/e2e/suite.mjs`, `node app/e2e/io.mjs`, `node app/e2e/ux.mjs`, `node app/e2e/simulation.mjs` and `node app/e2e/integration.mjs` (drive the real app). `node app/e2e/package.mjs <folder>` checks the extracted Windows version.
 
 | Path | What |
 |---|---|

@@ -45,11 +45,11 @@ await check('v1.0', async t => {
     await p.click('#fit-exclude'); assert.match(await text('#fit-include'), /1 left out/); await p.waitForSelector('#fit-stale'); await p.click('#fit-include'); await tick(); assert.equal(await p.locator('#fit-stale').count(), 0);
   });
   await step('copy the circuit and fit all samples', async () => {
-    await p.click('#fit-copy'); await p.click('#copy-geo'); await p.click('#fit-all'); await p.locator('#status', { hasText: '5 fits finished' }).waitFor();
+    await t.targets('#fit-copy'); assert.match(await text('#status'), /copied to 4 samples/); await t.targets('#copy-geo'); await t.targets('#fit-all'); await p.locator('#status', { hasText: '5 fits finished' }).waitFor();
     for (const c of TEMPS) { await t.pick(`membrane_${c}C`); await p.click('#fit-sigma'); near(read(await text('#fit-result-out-scm')), sigma(c), 1e-3, `${c} C`); }
   });
   await step('temperature series: declared temperatures, Ea in kJ/mol and eV, unsupported VTF withheld', async () => {
-    await p.click('#tab-temp'); await p.fill('#temp-group-name', 'Membrane A'); await p.click('#temp-group'); await p.waitForSelector('#temp-run');
+    await p.click('#tab-temp'); await p.fill('#temp-group-name', 'Membrane A'); await t.targets('#temp-group'); await p.waitForSelector('#temp-run');
     await p.click('#temp-names'); await tick(); await p.click('#temp-run'); assert.match(await text('#temp-errors'), /Choose which conductivity/);
     await p.selectOption('#temp-source', 'fit'); await tick(); await p.click('#temp-run'); await p.waitForSelector('#temp-result');
     const ea = await text('#arr-ea'); near(+ea.match(/Ea = ([\d.]+)/)[1], 25, 1e-3, 'Ea'); assert.match(await text('#temp-result'), /= 0\.2591.* eV/); assert.match(await text('#vtf-withheld'), /not given/);
