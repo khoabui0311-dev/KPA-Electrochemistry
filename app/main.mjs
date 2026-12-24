@@ -214,7 +214,7 @@ const cols = columns(el.side, el.center, el.panel);
 const plots = { nyquist: new Plot('nyquist', { height: 442 }), mod: new Plot('mod', { height: 200 }), phase: new Plot('phase', { height: 200 }) };
 // the residuals of the open sample, drawn beside the plots in the large view of the circuit fit
 const resid = new Plot({ id: 'residuals', title: 'Residuals of the fit', x: { scale: 'log' }, y: { scale: 'linear' }, xLabel: () => 'Frequency (Hz)', yLabel: () => 'Residual (%)', minTicks: 4, zero: true, empty: 'The residuals appear here after a fit' }, { height: 170 });
-resid.el.querySelector('figcaption span').after(h('span', { class: 'reskey' }, swatch(0), 'Re(Z) ', swatch(1), 'Im(Z)'));
+resid.el.querySelector('figcaption span').after(h('span', { class: 'reskey', title: '(fit − measured) / |Z|, in %' }, h('span', { class: 'resdef' }, '(fit − meas.) / |Z| '), swatch(0), 'Re(Z) ', swatch(1), 'Im(Z)'));
 const legend = h('div', { id: 'legend' });
 const equalBox = h('input', { type: 'checkbox', id: 'equal', checked: true, onchange: e => { plots.nyquist.equal = e.target.checked; plots.nyquist.draw(); } });
 plots.nyquist.el.querySelector('figcaption').append(h('label', { class: 'tick' }, equalBox, 'equal axes'));
@@ -241,8 +241,8 @@ const isLarge = () => technique === 'eis' && tab === 'fit' && project.spectra.le
 function sizeLarge() {
   const box = plots.nyquist.el.parentElement, W = box.clientWidth, H = box.clientHeight; if (!isLarge() || !W || !H) return;
   const one = W < 560, head = p => p.el.offsetHeight - p.height; box.classList.toggle('one', one);
-  const low = Math.min(230, Math.max(120, Math.round(0.3 * H) - head(resid))), high = H - low - head(resid) - 6;
-  resid.setHeight(low); plots.nyquist.setHeight(Math.max(190, high - head(plots.nyquist)));
+  const low = Math.min(230, Math.max(one ? 105 : 120, Math.round(0.3 * H) - head(resid))), high = H - low - head(resid) - 6;
+  resid.setHeight(low); plots.nyquist.setHeight(Math.max(one ? 170 : 190, high - head(plots.nyquist)));
   for (const p of [plots.mod, plots.phase]) p.setHeight(one ? 170 : Math.max(100, Math.floor((high - 6) / 2) - head(p)));
   largeFit.size();
 }
@@ -255,7 +255,7 @@ function applyLarge() {
 function renderResiduals(x) {
   if (!isLarge()) return;
   const r = x.fitResult, edited = r && isEdited(project, `${x.id}.fitResult`, r), stale = r && isFitStale(project, x), list = r && !edited ? residuals(r, x) : [];
-  resid.el.querySelector('figcaption span').textContent = `Residuals (fit − meas.) / |Z|: ${x.name}${stale ? ' (out of date)' : ''}`; resid.el.classList.toggle('oldfig', !!stale);
+  resid.el.querySelector('figcaption span').textContent = `Residuals: ${x.name}${stale ? ' (out of date)' : ''}`; resid.el.classList.toggle('oldfig', !!stale);
   resid.k.empty = edited ? 'Not drawn: the saved fit is not verified' : 'The residuals appear here after a fit';
   resid.update([['re', 'Re(Z)'], ['im', 'Im(Z)']].map(([k, name], slot) => ({ id: k, name, slot, line: false, points: list.map(p => ({ x: p.f, y: p[k], rowId: p.rowId })) })), { selected: view.selected?.id === x.id ? { id: 're', rowId: view.selected.rowId } : null });
 }

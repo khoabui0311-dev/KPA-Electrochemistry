@@ -232,3 +232,5 @@ h3.part { display: flex; gap: 8px; align-items: center; justify-content: space-b
 #targets-tally { font-weight: 600; } #targets-tally { max-height: 14vh; overflow: auto; }
 .results-sheet { flex: 1; min-width: 0; display: flex; flex-direction: column; } .markit[aria-pressed=true] { background: var(--sel); border-color: var(--accent); font-weight: 600; } .results-sheet td small.doubt { font-weight: 400; }
 .reskey { font-weight: 400; } .reskey svg { vertical-align: middle; }
+/* one narrow column: the captions stay on one line, the height belongs to the plots */
+.fit-large .one .resdef { display: none; } .fit-large .one figcaption { gap: 2px 4px; font-size: 12px; } .fit-large .one figcaption .mini { padding: 0 4px; font-size: 11px; } .fit-large .one .reskey .swatch { width: 16px; }
