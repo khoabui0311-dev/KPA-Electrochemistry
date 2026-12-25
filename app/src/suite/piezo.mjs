@@ -9,6 +9,8 @@ const TOOL = 'KPA-PIEZO-01', fin = Number.isFinite, mV = a => Array.from(a, v =>
 const LOAD = [{ type: 'head', label: 'Load' }, { k: 'loadFrom', label: 'Load signal', type: 'select', req: true, def: 'own', options: [['own', 'column of the recording'], ['log', 'separate load log'], ['none', 'not recorded']] },
   { k: 'log', label: 'Load log', type: 'dataset', kinds: ['load'], req: true, show: f => f.loadFrom === 'log' }, { k: 'shift', label: 'Time shift of the log', unit: 's', type: 'num', req: true, show: f => f.loadFrom === 'log', help: 'Added to the time of the log. "Align a load log" gives it.' },
   { k: 'Aload', label: 'Loaded area', unit: 'cm²', type: 'num', pos: true, show: f => f.loadFrom !== 'none', help: 'Turns a force into stress.' }, { k: 'L', label: 'Thickness', unit: 'mm', type: 'num', pos: true, show: f => f.loadFrom !== 'none', help: 'Turns a displacement into strain.' }, { k: 'cal', label: 'Calibration of an analog channel', unit: 'N/V', type: 'num', pos: true, show: f => f.loadFrom !== 'none' }];
+/* no ticked recording has a load column: the events come from the voltage */
+const start = (data, own) => { const loadFrom = own.loadFrom ?? (data.length && data.every(d => (d.mapping.cols.M?.col ?? null) === null) ? 'none' : 'own'); return { loadFrom, from: loadFrom === 'none' ? 'volt' : 'load' }; };
 const chan = (M, role, p, R) => { const c = loadChannel(M, role, { Aload: p.Aload, L: p.L, cal: p.cal }); if (c.note) R.warn(`Load in ${c.xu}. ${c.note}`); return c; };
 function recording(d, extra, p, R, need = false) {
   const own = p.loadFrom === 'own'; if (own && !d.cols.M) refuse(`${d.name} has no load column. Choose a separate load log, or "not recorded".`);
@@ -54,7 +56,7 @@ function curvePeak(F, tt) {
 }
 const PEAKS = { data: ['the measured points', 'measured, moving average'], curve: ['the fitted curve as drawn', 'of the fitted curve, with the duration and delay of the load change'], fit: ['the model, for a sudden load change', 'calculated for a sudden load change, without its duration and delay'] };
 const events = {
-  id: 'pz-events', version: 3, form: 'pz', title: 'Events: τ, sensitivity', tool: TOOL, kinds: ['piezo'], about: 'Finds each press and release, takes off the baseline and the earlier responses, fits the response with the model you choose, and gives the sensitivity.',
+  id: 'pz-events', version: 3, form: 'pz', start, title: 'Events: τ, sensitivity', tool: TOOL, kinds: ['piezo'], about: 'Finds each press and release, takes off the baseline and the earlier responses, fits the response with the model you choose, and gives the sensitivity.',
   fields: [...LOAD, ...EVENTS, { type: 'head', label: 'Response of each event' }, { k: 'model', label: 'Model', type: 'select', req: true, def: '', options: [['rd', 'rise and decay (A, τ_r, τ_d)'], ['rdp', 'rise and decay to a plateau'], ['step', 'rise to a plateau (τ)'], ['relax', 'jump and relaxation (τ)'], ['auto', 'compare all, lowest AICc per event']] },
     { k: 'base', label: 'Baseline', type: 'select', req: true, def: 'super', options: [['super', 'earlier responses taken off'], ['line', 'line before the event'], ['mean', 'mean before the event']] }, { k: 'pre', label: 'Baseline from', unit: 's before', type: 'num', pos: true, req: true, def: '10' }, { k: 'maxWin', label: 'Fit at most', unit: 's after', type: 'num', pos: true, ph: 'to next' }, { k: 'weight', label: 'Points weighted', type: 'select', req: true, def: 'log', options: [['log', 'evenly in log time'], ['lin', 'evenly in time']] }, { k: 'delay', label: 'Also fit a delay', type: 'bool' }, { k: 'peak', label: 'Peak taken from', type: 'select', req: true, def: 'data', options: Object.entries(PEAKS).map(([k, x]) => [k, x[0]]) }],
   run({ data, extra }, p, R) {
@@ -91,7 +93,7 @@ const events = {
 const grid = tt => { const T = tt.at(-1), lo = Math.max(T * 1e-4, 1e-6); return [0, ...Array.from({ length: 150 }, (_, i) => lo * (T / lo) ** (i / 149))]; };
 
 const whole = {
-  id: 'pz-whole', form: 'pz', title: 'Fit of the whole recording', tool: TOOL, kinds: ['piezo'], max: 1, about: 'One linear response model, driven by the measured load (or by the load changes of the events), fitted to all points at once.',
+  id: 'pz-whole', form: 'pz', start, title: 'Fit of the whole recording', tool: TOOL, kinds: ['piezo'], max: 1, about: 'One linear response model, driven by the measured load (or by the load changes of the events), fitted to all points at once.',
   fields: [...LOAD, ...EVENTS, { type: 'head', label: 'Whole recording' }, { k: 'wmodel', label: 'Model', type: 'select', req: true, def: '', options: [['rd', 'rise and decay'], ['rdp', 'rise and decay to a plateau'], ['rd2', 'rise and two decays'], ['auto', 'compare all, lowest AICc']] }, { k: 'amp', label: 'Amplitude', type: 'select', req: true, def: 'one', options: [['one', 'one for all events'], ['each', 'one per event']] }, { k: 'drift', label: 'Drift of the baseline', type: 'select', req: true, def: '1', options: [['0', 'constant'], ['1', 'line'], ['2', 'parabola']] }],
   run({ data, extra }, p, R) {
     const q = recording(data[0], extra, p, R), ev = eventsOf(q, p, R); if ((p.drop || []).length) R.warn('Left-out events: the measured load still drives the model there; only their own amplitudes are not reported.');

@@ -11,6 +11,7 @@ import { headOf } from '../src/ui/headline.mjs';
 import { workflow } from '../src/suite/registry.mjs';
 import { formOf, shownFields } from '../src/suite/workflow.mjs';
 import { MATERIALS } from '../src/suite/materials.mjs';
+import { suggestMapping, readColumns } from '../src/suite/columns.mjs';
 import { add, run, csv, val, col } from './suite_util.mjs';
 
 const R = 8.31446261815324, rel = (a, b, tol, m = '') => assert.ok(Math.abs(a / b - 1) <= tol, `${m} ${a} vs ${b}`), sigmaOf = C => 40 * Math.exp(-25000 / (R * (C + 273.15)));
@@ -83,4 +84,17 @@ test('simple view: no setting is lost, everything needed is in front, changed fo
     assert.deepEqual([...k(main), ...k(more)].sort(), k(all), id); for (const f of more) if (f.req) assert.notEqual(f.def ?? '', '', `${id} ${f.k}`);
     const f = more.find(q => q.type === 'num'); if (f) assert.match(saysOf(more, { ...form, [f.k]: '7' }).text, /Changed: .*7/);
   }
+});
+test('EC-Lab voltage recording: the status column "error" is not taken as a voltage uncertainty, so the file imports as it is', () => {
+  const text = ['EC-Lab ASCII FILE', 'Nb header lines : 5', 'Open Circuit Voltage', '', 'mode\terror\ttime/s\t<Ewe>/V', ...Array.from({ length: 30 }, (_, i) => `3\t0\t${i / 10}\t${1e-3 * (i > 9)}`)].join('\n');
+  const m = suggestMapping(text, 'piezo'), r = readColumns(text, m);
+  assert.equal(m.cols.sig.col, null); assert.deepEqual(r.problems, []); assert.equal(r.ready, true); assert.equal(r.n.ok, 30);
+  assert.equal(suggestMapping('time (s),voltage (V),error (V)\n0,1,0.1\n1,2,0.1\n2,3,0.1', 'piezo').cols.sig.col, 2);
+});
+test('a recording without a load column starts with "not recorded" and events from the voltage; own settings stay', async () => {
+  const p = newProject(), t = Array.from({ length: 40 }, (_, i) => i), wf = workflow('pz-events'), now = () => { const f = formOf(p, wf); return [f.loadFrom, f.from]; };
+  assert.deepEqual(now(), ['own', 'load']);
+  await add(p, 'piezo', 'piezo', 'v.csv', csv(['time (s)', 'voltage (mV)'], t, t)); assert.deepEqual(now(), ['none', 'volt']);
+  p.forms.pz = { loadFrom: 'log' }; assert.deepEqual(now(), ['log', 'load']); p.forms.pz = {};
+  await add(p, 'piezo', 'piezo', 'l.csv', csv(['time (s)', 'voltage (mV)', 'force (N)'], t, t, t)); assert.deepEqual(now(), ['own', 'load']);
 });

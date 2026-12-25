@@ -55,7 +55,8 @@ function bounds(f, v) {
 }
 export const defaults = wf => Object.fromEntries(wf.fields.filter(f => f.k).map(f => [f.k, f.def ?? (f.type === 'bool' ? false : f.type === 'grid' ? [] : '')]));
 export const formKey = wf => wf.form || wf.id;
-export const formOf = (p, wf) => ({ ...defaults(wf), ...p.forms[formKey(wf)] });
+/* start(ticked datasets, own settings): first settings that depend on the data, such as a recording without a load */
+export const formOf = (p, wf) => { const own = p.forms[formKey(wf)]; return { ...defaults(wf), ...wf.start?.(selection(p, wf), own || {}), ...own }; };
 export const shownFields = (wf, form, p) => wf.fields.filter(f => !f.show || f.show(form)).map(f => (typeof f.options === 'function' ? { ...f, options: f.options(form, p) } : f));
 
 /* ---------- a run: inputs checked, data collected ---------- */
