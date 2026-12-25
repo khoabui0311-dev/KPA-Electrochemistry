@@ -11,8 +11,8 @@ const kept = p => p.waitForFunction(() => /^copy kept/.test(document.querySelect
 
 await check('start: files of another technique', async t => {
   const { p, step, text } = t, pressed = () => p.locator('#techs [aria-pressed=true]').innerText();
-  await step('the first screen offers what can be done; the .mpr note is there', async () => {
-    assert.match(await text('#start'), /Open your measurements[\s\S]*Export as text/); assert.equal(await p.locator('#left-behind').count(), 0); await t.shot('start-1');
+  await step('the first screen offers what can be done; the kinds of files are named', async () => {
+    assert.match(await text('#start'), /Open your measurements[\s\S]*\.mpr and \.mpt/); assert.equal(await p.locator('#left-behind').count(), 0); await t.shot('start-1');
     const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('#start-import')]); assert.equal(c.isMultiple(), true); assert.match(await p.getAttribute('#file-input', 'accept'), /\.mpr/);
     await p.click('#start-paste'); await p.waitForSelector('dialog'); await p.keyboard.press('Escape'); await p.waitForSelector('dialog', { state: 'detached' });
   });

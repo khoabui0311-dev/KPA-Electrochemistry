@@ -45,7 +45,7 @@ Limits:
 - Charge–discharge: a switch of the current is known only when the file has a line on both sides of it at the same time. Otherwise charge, energy, efficiencies, power and ESR are given as lowest and highest value, not as one number. The limits cover the switch time, not the noise, and hold only under the conditions listed with the result. Every switch and rest of a cycle is checked; if one cannot be established, the cycle gets no charge, efficiency, capacitance or ESR at all. Without a current column a rest cannot be told from slow charge or discharge: import the current, or untick the rests if there are none.
 - Electrolyzer voltages hold from 0 to 100 °C (liquid water, gases at 1 bar); E_tn is the 25 °C value. For steam or below 0 °C, choose the custom product and type the reversible voltage.
 - Not yet compared with real instrument files or with EC-Lab Z Fit.
-- Excel: `.xlsx` and `.xlsm` only; formulas are not calculated. All formats and limits: [docs/IO-1.2.md](docs/IO-1.2.md). Binary `.mpr` import is switched off until real `.mpr`/`.mpt` pairs agree; compare yours at `/mpr_check.html` in the running app.
+- Excel: `.xlsx` and `.xlsm` only; formulas are not calculated. All formats and limits: [docs/IO-1.2.md](docs/IO-1.2.md). Binary `.mpr` files are read with a warning until real `.mpr`/`.mpt` pairs agree; compare yours at `/mpr_check.html` in the running app.
 - The stated uncertainty of σ covers the geometry only. The standard error of a fitted R is listed separately and not included; the choice of method or circuit is covered by neither.
 - Automatic resistance needs the low-frequency end of the arc. When it is cut off, also by a leaking blocking cell, the app asks for your choice instead of a value.
 - The checksums in a project file show changes; they do not protect against someone who recomputes them. Results saved before 1.1.0-rc.2 have none and say so.
@@ -60,7 +60,7 @@ Limits:
 Not done yet; it decides whether the beta can be used for real work. Keep the files private and out of this repository.
 
 1. **`.mpt` against EC-Lab Z Fit:** take 5 to 10 EIS files, also a leaking or cut-off one. Import each `.mpt`; compare the number of points, first and last frequency, and the sign of −Im(Z) with EC-Lab. Fit the same circuit over the same frequency range with the same weighting in both; the app weighs by |Z|. Compare each R, Q, n and its error, then σ with your old Excel value. Note every difference; no limit for "equal" is set in the app, you decide it.
-2. **`.mpr`:** import stays off. In the running app open `/mpr_check.html` and choose an `.mpr` and the `.mpt` exported from it. The report holds no measured values and no file names; send it. Import is switched on for a file version only after real pairs of that version agree.
+2. **`.mpr`:** import warns. In the running app open `/mpr_check.html` and choose an `.mpr` and the `.mpt` exported from it. The report holds no measured values and no file names; send it. The warning is taken away for a file version only after real pairs of that version agree.
 3. **Other techniques:** open one real file of each kind you use and compare with your usual evaluation. For charge–discharge, record the current and a line on both sides of each switch if the instrument can.
 
 ## Tests

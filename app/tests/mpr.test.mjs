@@ -15,17 +15,17 @@ const reader = (p, m = mods) => ({ parse: () => p, modules: () => m });
 const mpt = (rows, head = 'freq/Hz\tRe(Z)/Ohm\t-Im(Z)/Ohm\tcycle number\t') => `EC-Lab ASCII FILE\nNb header lines : 4\n\n${head}\n${rows.map(r => r.map(v => v.toExponential(7)).join('\t')).join('\n')}\n`;
 const same = () => table().rows.map(r => r.slice(1)), run = (rows, p = table(), head) => comparePair(p, checkParsed(p, mods), mpt(rows, head));
 
-test('.mpr import is off: no version is qualified', () => {
-  assert.equal(QUALIFIED.length, 0); assert.throws(() => mprText('a.mpr', null, { reader: reader(table()) }), /switched off.*data version 3.*Export as text/);
+test('no version is qualified: the text says so', () => {
+  assert.equal(QUALIFIED.length, 0); assert.match(mprText('a.mpr', null, { reader: reader(table()) }), /not compared with an EC-Lab text export \(data version 3\)/);
 });
 test('unknown columns, several data modules, incomplete and non-impedance files are refused by name', () => {
   const bad = (change, m) => { const p = table(); change(p); return () => mprText('a.mpr', null, { reader: reader(p, m), qualified: [{ data: 3 }] }); };
   assert.throws(bad(p => { p.header[0] = 'column 599'; }), /unknown column: column 599/); assert.throws(bad(p => { p.meta.note = 'the file is incomplete: it holds 2 of the 3 points'; }), /incomplete/);
   assert.throws(bad(p => { p.header[1] = 'time/s'; }), /no column freq/); assert.throws(bad(p => { p.header[0] = 'Re(Z)/Ohm 2'; }), /occurs 2 times/); assert.throws(bad(() => {}, [mods[1], mods[1]]), /2 data modules/);
-  assert.throws(bad(() => {}, [{ ...mods[1], ver: 11 }]), /data version 11/); assert.throws(() => mprText('a.mpr', new TextEncoder().encode('BIO-LOGIC MODULAR FILE')), /no data module/);
+  assert.throws(() => mprText('a.mpr', new TextEncoder().encode('BIO-LOGIC MODULAR FILE')), /no data module/);
 });
 test('a qualified version would go through the normal import with every digit, the sign and the cycles', () => {
-  const t = mprText('a.mpr', null, { reader: reader(table()), qualified: [ENTRY] }), r = review(t, suggest(t)); assert.equal(t, tableText(table()));
+  const t = mprText('a.mpr', null, { reader: reader(table()), qualified: [ENTRY] }), r = review(t, suggest(t)); assert.equal(t.split('\n').slice(5).join('\n'), tableText(table())); assert.doesNotMatch(t, /not compared/);
   assert.ok(r.ready); assert.deepEqual(r.rows.map(x => [x.f, x.re, x.im, x.cycle]), table().rows.map(x => [x[1], x[2], -x[3], x[4]])); assert.equal(r.spectra.length, 2);
 });
 test('comparison: equal files agree; every kind of difference is found', () => {

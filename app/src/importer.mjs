@@ -8,7 +8,7 @@
 // Stored convention: f in Hz, re and im in ohm, im = Im(Z) with its own sign (negative for a capacitor).
 import { decodeText, Instr, Mpr } from '../lib/kpa_instrument_io.mjs';
 import { Memb } from '../lib/kpa_membrane.mjs';
-import { mprText } from './mpr.mjs';
+import { mprText, NOT_COMPARED, MPR_WARNING } from './mpr.mjs';
 import { sheetNumber, sheetChecks, bare, bareText, textNumbers, SHEET_REASONS } from './io/cells.mjs';
 import { isWorkbook, sheetText } from './io/sources.mjs';
 
@@ -30,7 +30,7 @@ export const REASONS = {
 /* sheet: the name of the worksheet, for a workbook that openSource() (io/sources.mjs) has unpacked */
 export function decodeBytes(name, bytes, sheet) {
   if (bytes.length > MAX_BYTES) throw new Error(`${name} is larger than ${MAX_BYTES / 1e6} MB`);
-  if (/\.mpr$/i.test(name) || Mpr.isMpr(bytes)) return mprText(name, bytes);                      // refuses until a version is qualified
+  if (/\.mpr$/i.test(name) || Mpr.isMpr(bytes)) return mprText(name, bytes);                      // as text; warns until a version is qualified
   if (isWorkbook(bytes)) return sheetText(name, bytes, sheet);
   const bom16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : null;
   const text = (bom16 ? new TextDecoder(bom16, { fatal: true }).decode(bytes) : decodeText(bytes)).replace(/^\uFEFF/, '');
@@ -225,10 +225,12 @@ export function readTable(text, { delimiter, headerLine, sheet }) {
   if (r0 && r0.cells.some(Boolean) && !r0.cells.some(look) && r0.cells.some(c => unitOf('f', c) || unitOf('re', c))) { units = sheet === undefined ? r0.cells : r0.cells.map(bare); r0.units = true; }
   for (const r of records) while (r.cells.length > header.length && r.cells[r.cells.length - 1] === '') r.cells.pop();
   const preamble = lines.slice(0, Math.max(0, headerLine - 1)), mpt = isMpt(lines);
+  const binary = mpt && /^Read by this app from the binary \.mpr file/.test(lines[2] || '');
+  if (binary && lines[2].startsWith(NOT_COMPARED)) notes.push(MPR_WARNING);
   const started = (preamble.join('\n').match(/Acquisition started on\s*:\s*(.+)/i) || [])[1];
   const technique = mpt ? (Instr.parse(text) || { meta: {} }).meta.technique : '';
   return { header, units, records, preamble, notes, lines: lines.length, roles: headerLine > 0 ? header.map(roleOf) : header.map(() => null),
-    meta: { format: sheet !== undefined ? `Excel sheet "${sheet}"` : mpt ? 'BioLogic EC-Lab text (.mpt)' : 'delimited text', technique: technique || null, started: started ? started.trim() : null } };
+    meta: { format: sheet !== undefined ? `Excel sheet "${sheet}"` : binary ? 'BioLogic EC-Lab binary (.mpr)' : mpt ? 'BioLogic EC-Lab text (.mpt)' : 'delimited text', technique: technique || null, started: started ? started.trim() : null } };
 }
 
 /* ---------- apply the settings: a status for every record, and what still needs an answer ---------- */
@@ -371,6 +373,7 @@ function checkData(out, s) {
     if (ok.some(r => r.re < 0)) sp.warnings.push('Some Re(Z) values are negative.');
     if (s.nyquistOnly) sp.warnings.push('No frequency column: no Bode plot and no frequency window.');
     out.warnings.push(...sp.warnings.filter(w => !/cannot be used|No frequency/.test(w)).map(w => who + w));
+    if (out.table.notes.includes(MPR_WARNING)) sp.warnings.push(MPR_WARNING);                // stays with every spectrum
   }
   if (s.re.unit !== s.im.unit) out.warnings.push(`Re(Z) is read in ${s.re.unit} and Im(Z) in ${s.im.unit}.`);
 }

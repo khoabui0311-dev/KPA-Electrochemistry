@@ -17,7 +17,7 @@ const readImport = (file, settings) => {
   if (!r.ready) throw new Error([...r.problems, ...r.confirms.filter(c => !c.done)].map(x => x.text).join(' '));
   return r;
 };
-export const stem = name => name.replace(/\.(mpt|csv|txt|tsv|dat|xlsx|xlsm)$/i, '');
+export const stem = name => name.replace(/\.(mpt|mpr|csv|txt|tsv|dat|xlsx|xlsm)$/i, '');
 const autoName = (file, sp, many, sheet) => { const base = sheet === undefined ? stem(file.name) : `${stem(file.name)} › ${sheet}`; return many ? `${base} (${spectrumLabel(sp)})` : base; };
 
 /* the original cells of an import, read again from the original bytes: {header, cells: Map line -> cells} */

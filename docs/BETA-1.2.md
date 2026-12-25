@@ -1,6 +1,6 @@
 # KPA Electrochemistry 1.2 restricted beta: what is in it, what is qualified, how to test it
 
-**State: draft candidate 1.2.0-beta.3 for the owner's test. Not a release, not merged into `main`.** It is 1.2.0-beta.2 (`594edfb`) with the changes under "New in beta.3"; these were tested by the session that made them, not reviewed by another. beta.2 starts from the accepted #39 (`0a6c3f51f8d9f4ef39289dbc6b90c14ace24f7d2`), which stays the fallback. The changes of beta.2 were accepted by an independent delta review for the restricted owner test (#40). `.mpr` import is off. The commit and the SHA-256 of the Windows zip stand in the pull request.
+**State: draft candidate 1.2.0-beta.3 for the owner's test. Not a release, not merged into `main`.** It is 1.2.0-beta.2 (`594edfb`) with the changes under "New in beta.3"; these were tested by the session that made them, not reviewed by another. beta.2 starts from the accepted #39 (`0a6c3f51f8d9f4ef39289dbc6b90c14ace24f7d2`), which stays the fallback. The changes of beta.2 were accepted by an independent delta review for the restricted owner test (#40). `.mpr` import is on, with a warning. The commit and the SHA-256 of the Windows zip stand in the pull request.
 
 ## Inputs
 
@@ -33,8 +33,8 @@ Every result names the commit of its own tool. Simulation results name `6b7188a`
 - **Unsaved work** is copied in the browser of this computer shortly after each change. After a crash or a closed window the first screen offers it, for 30 days. Saving, or a confirmed "without saving", removes the copy. It is no backup: another browser, or another address of the app (a second copy started while the first runs), does not see it.
 - **Files of another technique**: a CV or charge–discharge file of EC-Lab, or any impedance file, dropped on the wrong technique is offered to the right one. The app asks; it never moves a file by itself.
 - **Scan rate**: when neither the header nor the file name gives it, it is measured from the time column over full sweeps, shown as "measured from the time column", and can be changed. Files with sweeps of different rates get none.
-- **First screen** with the possible actions. `.mpr` files can be chosen, and the answer says what to do.
-- **`.mpr` reader** (Library #70): files of current EC-Lab versions were taken for an old version and refused. Import stays off.
+- **First screen** with the possible actions.
+- **`.mpr` files open directly** (owner's decision), each with a warning, because no file was compared with its EC-Lab text export. The reader (Library #70) used to take files of current EC-Lab versions for an old version.
 - No calculation was changed.
 
 ## What changed since #39
@@ -63,13 +63,14 @@ Every result names the commit of its own tool. Simulation results name `6b7188a`
 | Simulation, open electrode with `k_C` or `s_p` | the voltage is wrong | **no** | **voltage not resolved**: marked in every file; no score, no mesh verdict, no fit |
 | Simulation, absolute 2D and 3D voltages | not settled | **no** | exploratory; resolved double layers in 3D are closed |
 | Excel and CSV in and out | yes, reviewed | values as stored in the file; formulas only after you confirm them | no workbook saved by Microsoft Excel was tested |
-| `.mpr` | reader only | **no, import is off** | needs real `.mpr`/`.mpt` pairs |
+| `.mpr` | made-up files; four real files only against a second decoding | check against EC-Lab first; every file warns | needs real `.mpr`/`.mpt` pairs |
 
 Other known limits:
 - The simulation couples one way: the electric field does not push the liquid. Nothing in it has been compared with a recording, so it cannot validate a gel.
 - A fit inside the limit of EIS can still be the wrong circuit.
 - Simulation results saved by rc.8 open unchanged and out of date.
 - Projects that hold a workbook are file version 4; rc.8 refuses them as newer.
+- Projects that hold a `.mpr` file need 1.2.0-beta.3 or later; older versions refuse them.
 - The Windows package is not signed.
 
 ## Owner test with real data
@@ -87,5 +88,5 @@ Keep the files private and out of this repository. Write down the app version an
 | 7 | **For publication: Data…** as workbook and as French CSV, open both in Excel | Numbers are right, no cell calculates anything, *Provenance* names file, sheet, columns, commit |
 | 8 | Fit the impedance of a real gel cell, confirm it under Piezoionic, compare σ with step 3 | Same σ; every other value reads "exploratory" or "derived" |
 | 9 | Compare a real voltage recording with the model, with measured geometry, stiffness and permeability | You read it as a comparison only; "not resolved" cases give no score |
-| 10 | `/mpr_check.html` with real pairs, see [IO-1.2.md](IO-1.2.md) | Send the report; import stays off until a reviewed change |
+| 10 | `/mpr_check.html` with real pairs, see [IO-1.2.md](IO-1.2.md) | Send the report; the warning stays until a reviewed change |
 | 11 | Save, quit, start again, open | Everything as before, nothing calculated again |

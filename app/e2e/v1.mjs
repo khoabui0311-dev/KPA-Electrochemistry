@@ -75,7 +75,7 @@ await check('v1.0', async t => {
     await t.shot('v1-3-export'); await p.fill('#exp-widthMm', ''); assert.equal(await p.isEnabled('#exp-svg'), false); await p.click('#exp-close'); await t.save('#temp-csv', 'v1-series.csv');
     assert.match(readFileSync(path.join(out, 'v1-series.csv'), 'utf8'), /Interpretation,.*cannot establish/); assert.match(readFileSync(path.join(out, 'v1-series.csv'), 'utf8'), /Ea,2[45]\.\d+,[\d.e-]+,kJ\/mol/);
   });
-  await step('a .mpr file is refused with the reason; the comparison page answers', async () => {
+  await step('a damaged .mpr file is refused with the reason; the comparison page answers', async () => {
     await p.setInputFiles('#file-input', { name: 'x.mpr', mimeType: 'application/octet-stream', buffer: Buffer.from('BIO-LOGIC MODULAR FILE') });
     await p.waitForFunction(() => /x\.mpr: this \.mpr file cannot be read/.test(document.body.innerText)); assert.equal(await p.locator('#datasets li').count(), 5);
     const q = await p.context().newPage(); await q.goto(new URL('mpr_check.html', p.url()).href);

@@ -131,12 +131,15 @@ await check('io: a curve labelled "-"', async t => {
 await check('io: .mpr comparison', async t => {
   const { p } = t, pair = (k, cycles, change = r => r) => { const rows = eisRows(k, cycles); return [file(`run${k}.mpr`, mprFile({ ids: EIS_IDS, rows })), file(`run${k}.mpt`, mptFile(EIS_HEAD, change(rows.map(r => r.slice(1)))))]; };
   const all = [pair(1, 2), pair(2, 1), pair(3, 1)], state = () => p.innerText('#versions');
-  await t.step('a readable .mpr is still not imported', async () => { await p.setInputFiles('#file-input', all[0][0]); await status(p, /import of binary \.mpr files is switched off.*data version 2/); assert.equal(await p.locator('#datasets li').count(), 0); });
+  await t.step('a .mpr opens like its .mpt, with the warning in the dialog and on the sample', async () => {
+    await p.setInputFiles('#file-input', all[0][0]); await p.waitForSelector('#im-ok:enabled'); assert.match(await t.text('dialog'), /binary \(\.mpr\)[\s\S]*has not been compared with an EC-Lab text export/); await t.shot('io-4-mpr'); await p.click('#im-ok'); await status(p, /Imported/); const n = await p.locator('#datasets li').count(); assert.ok(n > 0); assert.match(await t.text('#panel'), /has not been compared/);
+    const dots = () => p.locator('#plot-nyquist [data-series]').first().innerHTML(), a = await dots(); await p.click('#new'); await p.locator('dialog button', { hasText: 'without saving' }).click(); await p.setInputFiles('#file-input', all[0][1]); await p.click('#im-ok:enabled'); await status(p, /Imported/); assert.equal(await p.locator('#datasets li').count(), n); assert.equal((await dots()).replace(/L\d+/g, ''), a.replace(/L\d+/g, '')); assert.doesNotMatch(await t.text('#panel'), /has not been compared/);
+  });
   await t.step('pairs by name, what is missing, records without names', async () => {
     await p.goto(new URL('mpr_check.html', p.url()).href); await p.setInputFiles('#mpr', all.map(x => x[0])); await p.setInputFiles('#mpt', all.map(x => x[1])); await p.click('#compare'); await p.waitForSelector('#versions'); assert.match(await state(), /3 pairs are not stated to be real/);
     await p.check('#real'); await p.click('#compare'); await p.waitForFunction(() => /nothing: send/.test(document.querySelector('#versions').textContent)); await t.shot('io-5-mpr');
     const f = await t.save('#save', 'records.json'), s = readFileSync(f, 'utf8'); assert.equal(JSON.parse(s).length, 3); assert.ok(!/run1/.test(s));
     const [a, b] = pair(4, 1, r => { r[2][1] += 0.01; return r; }); await p.setInputFiles('#mpr', a); await p.setInputFiles('#mpt', b); await p.click('#compare'); await p.waitForFunction(() => /does not agree/.test(document.querySelector('#versions').textContent)); assert.match(await t.text('#report'), /DO NOT AGREE[\s\S]*record 3/);
   });
-  await t.step('and the app still does not import it', async () => { await p.goto(t.url); await p.setInputFiles('#file-input', all[0][0]); await status(p, /switched off/); });
+  await t.step('a comparison alone does not take the warning away', async () => { await p.goto(t.url); await p.setInputFiles('#file-input', all[0][0]); await p.waitForSelector('#im-ok:enabled'); assert.match(await t.text('dialog'), /has not been compared/); });
 });

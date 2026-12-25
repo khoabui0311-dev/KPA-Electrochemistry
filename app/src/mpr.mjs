@@ -1,7 +1,7 @@
-// Binary EC-Lab .mpr files, read by INSTRUMENT-IO-01 (Mpr). EXPERIMENTAL: a file is imported only if the version of its
-// data module and its kind are listed in QUALIFIED, and then only the columns that agreed. An entry is written after real
+// Binary EC-Lab .mpr files, read by INSTRUMENT-IO-01 (Mpr). EXPERIMENTAL: every import carries a warning, unless the version
+// of its data module and its kind are listed in QUALIFIED with all the columns it needs. An entry is written after real
 // .mpr/.mpt pairs of the owner agreed (app/mpr_check.html, tools/mpr_qualify.mjs) and someone else repeated it; an entry
-// without that evidence does not count (entryProblem). No pair has been checked yet: the list is empty and stays off.
+// without that evidence does not count (entryProblem). No pair has been checked yet: the list is empty.
 import { Mpr } from '../lib/kpa_instrument_io.mjs';
 import { suggest, review } from './importer.mjs';
 import { kindOf, essential, entryProblem, compareColumns, columnProblems, makeRecord } from './io/mpr_pairs.mjs';
@@ -23,17 +23,18 @@ export function checkParsed(p, mods) {
 }
 export function readMpr(bytes, reader = Mpr) { const p = reader.parse(bytes); return { p, info: checkParsed(p, reader.modules(bytes)) }; }
 
-/* the table as text for the normal import (numbers keep every digit); throws unless the version is qualified. Columns that
-   were not checked are left out. */
+/* the file as an EC-Lab text export would look, for the normal import: every column with every digit, record k on line
+   k + HEAD. All columns are always there, so that a saved mapping still fits when a version is qualified later. A version that
+   was not compared with real exports is read too (owner's decision, 25 December 2026), but the third line says it, and
+   readTable turns that into a warning on every dataset. Unknown columns, cut files and doubled columns are refused. */
+export const HEAD = 6, NOT_COMPARED = 'Read by this app from the binary .mpr file, not compared with an EC-Lab text export';
+export const MPR_WARNING = `This .mpr file was read directly. This kind of file has not been compared with an EC-Lab text export yet, so check a few values against EC-Lab before you publish. Record 1 is shown as line ${HEAD + 1}.`;
 export function mprText(name, bytes, { reader = Mpr, qualified = QUALIFIED } = {}) {
   let r;
-  const instead = 'In EC-Lab use "Export as text" and import the .mpt file.';
-  try { r = readMpr(bytes, reader); } catch (e) { throw new Error(`${name}: this .mpr file cannot be read (${e.message.replace(/\. In EC-Lab, use .*$/, '')}). ${instead}`); }
-  const entry = qualified.find(q => q.data === r.info.version && q.kind === r.info.kind && !entryProblem(q)), unchecked = entry ? essential(r.p.header, r.info.kind).filter(c => !entry.columns.includes(c)) : [];
-  if (!entry) throw new Error(`${name}: import of binary .mpr files is switched off, because the reader has not yet been checked against real files of this kind (data version ${r.info.version}). ${instead} You can help: compare one measurement in both formats at /mpr_check.html.`);
-  if (unchecked.length) throw new Error(`${name}: the column ${unchecked.join(', ')} has not been checked against real files. ${instead}`);
-  const at = r.p.header.flatMap((c, i) => (entry.columns.includes(c) ? [i] : []));
-  return tableText({ header: at.map(i => r.p.header[i]), rows: r.p.rows.map(l => at.map(i => l[i])) });
+  try { r = readMpr(bytes, reader); } catch (e) { throw new Error(`${name}: this .mpr file cannot be read (${e.message.replace(/\. In EC-Lab, use .*$/, '')}). In EC-Lab use "Export as text" and import the .mpt file.`); }
+  const { p, info } = r, compared = qualified.some(q => q.data === info.version && q.kind === info.kind && !entryProblem(q) && essential(p.header, info.kind).every(c => q.columns.includes(c)));
+  const start = Number.isFinite(p.meta.start) && p.meta.start !== null ? `Acquisition started on : ${new Date(p.meta.start).toISOString().slice(0, 19).replace('T', ' ')}` : '';
+  return ['EC-Lab ASCII FILE', `Nb header lines : ${HEAD}`, `${compared ? 'Read by this app from the binary .mpr file' : NOT_COMPARED} (data version ${info.version})`, p.meta.technique || '', start, tableText(p)].join('\n');
 }
 export const tableText = p => [p.header, ...p.rows].map(l => l.join('\t')).join('\n');
 

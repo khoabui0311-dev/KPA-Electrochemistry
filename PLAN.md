@@ -89,7 +89,7 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
 | H1 | Figure export SVG/PNG at chosen size and DPI | M | C3 | SVG opens in Inkscape | **done** |
-| H2 | Turn on `.mpr` import after owner's real `.mpr` matches `.mpt` | S | B1 | Same points as `.mpt` | **blocked**: reader, comparison page and switch are ready; needs real `.mpr`+`.mpt` pairs from the owner |
+| H2 | Turn on `.mpr` import after owner's real `.mpr` matches `.mpt` | S | B1 | Same points as `.mpt` | **on with a warning** (owner, 25 December 2026); real `.mpr`+`.mpt` pairs are still needed to take the warning away |
 | H3 | Windows portable zip with launcher | S | A2 | Runs on a clean Windows PC | **built**, tested in CI; double-click on a real PC still open |
 
 ### S — Suite: the other techniques (built on the EIS candidate #24, which stays as it is)

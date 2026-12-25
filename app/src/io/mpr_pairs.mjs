@@ -78,7 +78,7 @@ export function qualify(records) {
     const columns = pairs.length ? Object.keys(pairs[0].columns).filter(h => pairs.every(r => r.columns[h]?.agree)) : [];
     const wrong = now.filter(r => r.result !== 'agree').length, old = all.length - now.length, unstated = now.filter(r => r.result === 'agree' && !r.realFiles).length;
     if (data === null || !kind) missing.push('the .mpr files cannot be read');
-    if (wrong) missing.push(`${wrong} comparison${wrong > 1 ? 's do' : ' does'} not agree: find out why; the version stays off`);
+    if (wrong) missing.push(`${wrong} comparison${wrong > 1 ? 's do' : ' does'} not agree: find out why; the warning stays`);
     if (pairs.length < PAIRS_NEEDED) missing.push(`${PAIRS_NEEDED - pairs.length} more agreeing pair${PAIRS_NEEDED - pairs.length > 1 ? 's' : ''} of different measurements`);
     if (kind === 'eis' && !pairs.some(r => r.cycles > 1)) missing.push('a pair with more than one cycle');
     if (kind === 'eis' && pairs.length && !['cycle number', 'z cycle'].some(c => columns.includes(c))) missing.push('a cycle column that all pairs have');
