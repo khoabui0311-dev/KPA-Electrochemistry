@@ -10,12 +10,12 @@ const EIS = Array.from({ length: 21 }, (_, i) => file(`oven-${String(i).padStart
 await check('version 2: home and views', async t => {
   const { p, step, text } = t;
   await step('home: every technique with a question; an example opens its technique', async () => {
-    assert.equal(await p.locator('.tech-card').count(), 8); assert.equal(await p.locator('#flow').isVisible(), false); await t.shot('v2-home');
+    assert.equal(await p.locator('.tech-card').count(), 9); assert.equal(await p.locator('#flow').isVisible(), false); await t.shot('v2-home');
     await p.click('#example-cv'); await p.waitForFunction(() => /Demo loaded/.test(document.querySelector('#status').textContent)); assert.match(await text('#tech-title'), /Cyclic voltammetry/);
     await p.click('#home'); assert.match(await text('.tech-card[data-tech=cv]'), /6 in this project/); await p.click('#tech-cv'); await p.waitForSelector('#datasets li'); assert.equal(await p.locator('#datasets li').count(), 6);
   });
   await step('every example lands in its own technique', async () => {
-    for (const id of ['sim', 'gcd', 'cat', 'ely', 'rfb', 'piezo']) { await p.click('#home'); await t.answer(`#example-${id}`, 'beside my data'); await p.waitForSelector(`#tech-${id}[aria-pressed=true]`); await p.waitForSelector('#datasets li'); await p.waitForSelector(`#tech-${id} .dot`); }
+    for (const id of ['sim', 'gcd', 'cat', 'ely', 'rfb', 'film', 'piezo']) { await p.click('#home'); await t.answer(`#example-${id}`, 'beside my data'); await p.waitForSelector(`#tech-${id}[aria-pressed=true]`); await p.waitForSelector('#datasets li'); await p.waitForSelector(`#tech-${id} .dot`); }
     await p.click('#new'); const b = p.locator('dialog button', { hasText: /Discard|without/ }); if (await b.count()) await b.first().click(); await p.waitForSelector('#start'); await p.click('#example-cv'); await p.waitForSelector('#datasets li');
   });
   await step('simple view: what is needed in front, the rest in one line that names changes; the result is the same', async () => {
@@ -82,7 +82,7 @@ await check('version 2: every technique at the size of a lab laptop', async t =>
   const { p, step } = t;
   for (const [w, hh] of [[1366, 768], [1093, 614], [911, 512]]) await step(`${w} × ${hh}`, async () => {
     await p.setViewportSize({ width: w, height: hh });
-    for (const id of ['home', 'tech-eis', 'tech-cv', 'tech-gcd', 'tech-cat', 'tech-ely', 'tech-rfb', 'tech-piezo', 'tech-sim']) {
+    for (const id of ['home', 'tech-eis', 'tech-cv', 'tech-gcd', 'tech-cat', 'tech-ely', 'tech-rfb', 'tech-film', 'tech-piezo', 'tech-sim']) {
       await p.click(`#${id}`); await t.tick(); const bad = await p.evaluate(() => [document.documentElement.scrollWidth > innerWidth && 'page is wider than the window', document.documentElement.scrollHeight > innerHeight && 'page is higher', ...['#save', '#quit', '#theme', '#home', '#tech-sim', ...(document.body.classList.contains('at-home') ? [] : ['#import', '#export-data', '#figure', '#compare'])].filter(s => { const r = document.querySelector(s)?.getBoundingClientRect(); return !r || !r.width || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; })].filter(Boolean));
       assert.deepEqual(bad, [], `${id} at ${w}`);
     }

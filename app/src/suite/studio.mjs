@@ -32,7 +32,7 @@ import { ranges, parseRanges } from '../ranges.mjs';
 
 const PAGE = 200, TABLE_MAX = 200;
 /* what a raw plot shows, per kind: [title, x role, y role, x label, y label] */
-const RAW = { cv: [['CV', 'E', 'I']], gcd: [['Voltage', 't', 'V'], ['Current', 't', 'I']], iv: [['Current and voltage', 'I', 'E']], timeE: [['Voltage', 't', 'y']], timeI: [['Current', 't', 'y']], ocv: [['Open-circuit voltage', 'soc', 'V']], piezo: [['Voltage', 't', 'V'], ['Load', 't', 'M']], load: [['Load', 't', 'M']], disp: [['Displacement', 't', 'u'], ['Load', 't', 'M']] };
+const RAW = { cv: [['CV', 'E', 'I']], gcd: [['Voltage', 't', 'V'], ['Current', 't', 'I']], film: [['Voltage', 't', 'V'], ['Current', 't', 'I'], ['Voltage against current', 'I', 'V']], iv: [['Current and voltage', 'I', 'E']], timeE: [['Voltage', 't', 'y']], timeI: [['Current', 't', 'y']], ocv: [['Open-circuit voltage', 'soc', 'V']], piezo: [['Voltage', 't', 'V'], ['Load', 't', 'M']], load: [['Load', 't', 'M']], disp: [['Displacement', 't', 'u'], ['Load', 't', 'M']] };
 const BIG = { V: [[1e-3, 'mV'], [1e-6, 'µV']], A: [[1e-3, 'mA'], [1e-6, 'µA'], [1e-9, 'nA']], 'A/cm²': [[1e-3, 'mA/cm²'], [1e-6, 'µA/cm²']], 'A/g': [], m: [[1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']], fraction: [] };
 /* a unit prefix that keeps the axis numbers readable */
 function prefix(u, max) { let best = [1, u]; for (const o of BIG[u] || []) if (max < 0.5 * best[0]) best = o; return best; }

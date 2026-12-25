@@ -37,6 +37,11 @@
 | `REACTIONS`, `ecUI` | lists of reactions and cell types in the forms | integrated |
 | `atCurrent`, `atOverpotential`, `branch`, `toRHE`, `refPotential`, `REFERENCE_ELECTRODES`, `ErevT`, `ErevWater`, `kWhPerKg`, `feedMol`, `linfit`, `interp`, `F`, `Rg` | helpers and constants; the calculations above already contain them | no calculator of their own |
 
+## The app's own: technique Film conductivity (`app/src/suite/film.mjs`)
+| Function | In the app | State |
+|---|---|---|
+| `stepsOf`, `bandResistance`, `filmOf` | 4 bands: R from the slope of V against I over current steps or a sweep, sheet resistance R·w/L, σ = L/(R·w·d); offset, drift, a bent line and reversed leads are named | integrated; exploratory. Bands across the whole film only, not four point pins |
+
 ## KPA-PIEZO-01 (`app/lib/kpa_piezo.mjs`): technique Piezoionic
 | Library function | In the app | State |
 |---|---|---|
