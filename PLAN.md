@@ -138,6 +138,7 @@ Q1 to Q3, Q6 and Q8 were accepted on #35 (265ac68). The mesh warning in the volt
 | V3 | Temperatures from an oven program or a log, stable points found automatically | L | G2 | Ea of synthetic spectra; series without it unchanged | **built** |
 | V4 | C-rate and theoretical capacity, results per volume, values of insertion materials | M | S2, S3 | Agree with n·F/(3.6·M) and known synthetic cells | **built** |
 | V6 | Piezoionic gel: every press with what to test next, raw OCV fit that predicts unseen presses, "Press a gel" with a picture of the gel | L | V1 | Closed forms and raw engine runs recovered; e2e in the simple view | **built**; the wording waits for the owner |
+| V8 | Play: a gel to press by hand, mystery gel | M | V6 | `gel_model.test.mjs`; e2e with mouse and space bar | **built** |
 | V7 | Plainer words on the older simulation screens | M | V6 | Owner agrees with V6 | open |
 | V5 | Owner test with real data | L | V1–V4 | Checklist in docs/BETA-1.2.md | open |
 

@@ -68,6 +68,7 @@ Every curve and record of a simulation is marked "simulated, not measured".
 |---|---|---|
 | `caseParams`, `CASES`, `caseNote`, `DEF` | The five examples as buttons that fill the form, with their description; values left as in the example gel are listed as such | integrated |
 | `problems`, `inputProblems`, `engineProblems`, `engineParams` | Units, ranges and refusals by name | integrated |
+| none: `app/src/suite/gel_model.mjs` | Play: a gel to press by hand with memory, drift and a weaker release to switch on, and a mystery gel to solve | a toy with round numbers, marked as such; nothing of it is saved or used by a calculation |
 | `PzSim` through `simulation_lab.mjs` | Press a gel and see what happens: a question, few inputs, a picture of the pressure and flow of the liquid step by step; one input changed from run to run | integrated, exploratory; the picture is for discs only |
 | `simulate`, `PzSim`, `PzFit` | Simulate the voltage: layer (1D), disc (2D), strip (3D); thin or resolved double layers; press and release, measured load, given pressure difference; progress and Stop; optional second run with a finer mesh | integrated |
 | `scalesOf` | Characteristic times and lengths | integrated |

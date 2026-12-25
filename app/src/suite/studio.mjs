@@ -26,6 +26,7 @@ import { more, isSimple } from '../ui/prefs.mjs';
 import { splitForm, saysOf, tabName } from '../ui/simple.mjs';
 import { headline } from '../ui/headline.mjs';
 import { sceneView } from '../ui/scene_view.mjs';
+import { gelPlay } from '../ui/gel_play.mjs';
 import { replaced } from '../ui/examples.mjs';
 import { ranges, parseRanges } from '../ranges.mjs';
 
@@ -255,19 +256,19 @@ export function createStudio({ project, render, setStatus, download, details, ch
   }
 
   function renderAll(ws, t) {
-    now = t; const T = tech(t), p = P(); v.tab[t] ||= t === 'sim' && !datasetsFor(p, t).length ? T.workflows[0].id : T.kinds.length ? 'data' : T.workflows[0].id;       // a simulation needs no data
+    now = t; const T = tech(t), p = P(); v.tab[t] ||= t === 'sim' && !datasetsFor(p, t).length ? 'play' : T.kinds.length ? 'data' : T.workflows[0].id;       // a simulation needs no data
     if (v.selected && !p.datasets.some(d => d.id === v.selected.id)) v.selected = null;
     if (!el.side.isConnected) fill(ws, ...cols);
     const top = [el.center.scrollTop, el.panel.scrollTop], wf = wfNow(), tab = (id, label, n) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, title: T.workflows.find(w => w.id === id)?.title, 'aria-selected': String(v.tab[t] === id), onclick: () => { v.tab[t] = id; el.center.scrollTop = 0; keepFocus(render); } }, label, n > 0 && h('small', {}, ' ✓'));
     keepFocus(() => {
       sidebar();
-      const sel = datasetsFor(p, t).filter(d => plotted(d, t)), all = [...(T.kinds.length ? [['data', 'Data', 0]] : []), ...T.workflows.map(w => [w.id, tabName(w), resultsOf(w).length]), ['compare', `Results (${T.workflows.reduce((n, w) => n + resultsOf(w).length, 0)})`, 0]];
+      const toy = T.play && v.tab[t] === 'play' && gelPlay(() => { v.tab[t] = T.workflows[0].id; render(); }), sel = datasetsFor(p, t).filter(d => plotted(d, t)), all = [...(T.play ? [['play', 'Play', 0]] : []), ...(T.kinds.length ? [['data', 'Data', 0]] : []), ...T.workflows.map(w => [w.id, tabName(w), resultsOf(w).length]), ['compare', `Results (${T.workflows.reduce((n, w) => n + resultsOf(w).length, 0)})`, 0]];
       const bar = grouped(t) ? PARTS.map((name, k) => h('span', { class: 'tab-group' }, h('small', {}, name), all.filter(([id]) => id !== 'compare' && partOfTab(t, id) === k).map(q => tab(...q)), k === 1 && tab(...all.at(-1)))) : all.map(q => tab(...q));
       const option = ([id, label, n]) => h('option', { value: id }, `${label}${n ? ' ✓' : ''}`);
       fill(el.center, h('div', { id: 'tabs', role: 'tablist', 'aria-label': `Calculations of ${T.name}` }, bar),
         h('label', { id: 'tab-pick-box' }, 'Show ', h('select', { id: 'tab-pick', value: v.tab[t], onchange: e => { v.tab[t] = e.target.value; el.center.scrollTop = 0; keepFocus(render); } }, grouped(t) ? PARTS.map((name, k) => h('optgroup', { label: name }, all.filter(([id]) => partOfTab(t, id) === k).map(option))) : all.map(option))),
-        v.tab[t] === 'compare' ? compareView(resultGroups(t), (id, r) => { if (!id) return; v.tab[t] = id; if (r) v.shown[id] = r; render(); }) : wf && (resultView(wf) || !wf.kinds || list().length > 0) ? resultView(wf) || before(selection(p, wf)) : T.kinds.length && !list().length ? emptyState(t, T.kinds.map(k => KINDS[k].name.toLowerCase()), { choose, demo: tryExample }) : [drawRaw(sel), active() && dataTable(active())]);
-      fill(el.panel, wf ? formPanel(wf) : dataPanel(active()));
+        toy ? toy.main : v.tab[t] === 'compare' ? compareView(resultGroups(t), (id, r) => { if (!id) return; v.tab[t] = id; if (r) v.shown[id] = r; render(); }) : wf && (resultView(wf) || !wf.kinds || list().length > 0) ? resultView(wf) || before(selection(p, wf)) : T.kinds.length && !list().length ? emptyState(t, T.kinds.map(k => KINDS[k].name.toLowerCase()), { choose, demo: tryExample }) : [drawRaw(sel), active() && dataTable(active())]);
+      fill(el.panel, toy ? toy.side : wf ? formPanel(wf) : dataPanel(active()));
     });
     [el.center.scrollTop, el.panel.scrollTop] = top;
   }
@@ -289,7 +290,7 @@ export function createStudio({ project, render, setStatus, download, details, ch
   }
   const viewState = () => { const plot = Object.fromEntries(Object.entries(v.plot).map(([t, m]) => [t, Object.fromEntries(Object.entries(m).filter(([id]) => P().datasets.some(d => d.id === id)))]).filter(([, m]) => Object.keys(m).length)); return { tab: v.tab, active: v.active, ...(Object.keys(plot).length ? { plot } : {}) }; };
   return { render: renderAll, importFiles, demo, open, summary, techs: TECHS, demoForms: Object.assign({}, ...TECHS.map(T => Object.fromEntries(Object.entries(T.demoForms || {}).map(([id, f]) => [workflow(id) ? formKey(workflow(id)) : id, f])))), view: viewState, busy: () => runner.busy > 0,
-    reset(x = {}) { runner.cancel(); errors.clear(); plots.clear(); lastTargets = []; const ok = o => (o && typeof o === 'object' ? o : {}); Object.assign(v, { tab: Object.fromEntries(Object.entries(ok(x.tab)).filter(([t, id]) => tech(t) && (id === 'data' || id === 'compare' || workflow(id)?.tech === t))), active: { ...ok(x.active) }, selected: null, page: 0, shown: {}, plot: Object.fromEntries(Object.entries(ok(x.plot)).filter(([t]) => tech(t)).map(([t, m]) => [t, Object.fromEntries(Object.entries(ok(m)).filter(([, on]) => typeof on === 'boolean'))])) }); },
+    reset(x = {}) { runner.cancel(); errors.clear(); plots.clear(); lastTargets = []; const ok = o => (o && typeof o === 'object' ? o : {}); Object.assign(v, { tab: Object.fromEntries(Object.entries(ok(x.tab)).filter(([t, id]) => tech(t) && (id === 'data' || id === 'compare' || (id === 'play' && tech(t).play) || workflow(id)?.tech === t))), active: { ...ok(x.active) }, selected: null, page: 0, shown: {}, plot: Object.fromEntries(Object.entries(ok(x.plot)).filter(([t]) => tech(t)).map(([t, m]) => [t, Object.fromEntries(Object.entries(ok(m)).filter(([, on]) => typeof on === 'boolean'))])) }); },
     figures(t) {
       const p = P(), wf = workflow(v.tab[t]), out = [];
       for (const w of wf ? [wf, ...tech(t).workflows.filter(q => q !== wf)] : tech(t).workflows) { const r = shownResult(w); if (r) { r.figures.forEach(f => out.push({ name: r.figures.length > 1 || f.title !== r.title ? `${w.title}: ${f.title}` : f.title, figure: f, result: r, stale: isStale(p, w, r) })); (r.maps || []).forEach(m => out.push({ name: `${w.title}: ${m.title}`, map: m, result: r, stale: isStale(p, w, r) })); } }
