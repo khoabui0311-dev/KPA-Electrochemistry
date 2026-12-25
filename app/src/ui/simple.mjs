@@ -7,7 +7,7 @@ const SHOW = {
   'cv-dunn': ['cycle', 'rates'], 'cv-trasatti': ['pick'], 'cv-kinetics': ['n', 'A', 'C', 'L', 'rho', 'M', 'x'], 'cv-storage': ['mass', 'area', 'volume'],
   'gcd-rate': ['mass', 'area', 'volume', 'theory', 'capth', 'nth', 'Mth', 'mact', 'oneC'], 'gcd-cycling': ['mass', 'area', 'volume', 'ref'], 'cat-lsv': ['targets', 'tafel', 'irTo'], 'cat-stab': ['from'], 'ely-cell': ['target'], 'ely-dur': ['from'],
   'rfb-cycling': ['n', 'conc', 'volCls'], 'rfb-pol': ['lo', 'hi'], 'rfb-ocv': ['lo', 'hi'], 'rfb-pseudo': ['n', 'conc', 'volCls'], 'rfb-self': ['soc0', 'n', 'conc', 'volCls'],
-  'pz-events': ['loadFrom', 'Aload', 'L', 'cal', 'from', 'dx'], 'pz-whole': ['loadFrom', 'Aload', 'L', 'cal', 'from', 'dx'], 'pz-lockin': ['loadFrom', 'Aload', 'L', 'cal', 'f'], 'pz-align': ['known'],
+  'pz-events': ['loadFrom', 'Aload', 'L', 'cal', 'from', 'dx'], 'pz-whole': ['loadFrom', 'Aload', 'L', 'cal', 'from', 'dx'], 'sim-virtual': ['vary', 'vn', ...['rest', 'hold', 'ramp', 'level', 'kap', 'E', 'eta', 'dp', 'dm', 'c0', 'L', 'cdl', 'rp'].map(k => `v_x_${k}`), 'L', 'E', 'kap', 'levels', 'hold', 'rest'], 'pz-press': ['loadFrom', 'Aload', 'L', 'cal', 'from', 'thrL'], 'pz-raw': ['loadFrom', 'Aload', 'L', 'cal', 'from', 'thrL', 'train'], 'pz-lockin': ['loadFrom', 'Aload', 'L', 'cal', 'f'], 'pz-align': ['known'],
 };
 const ALWAYS = ['grid', 'presets', 'note'];
 const empty = v => v === undefined || v === null || v === '';
@@ -36,5 +36,5 @@ export function saysOf(fields, form) {
 }
 /* the words on the tab of a calculation, so that all of them fit on one line; the full name is the heading beside it */
 const TAB = { 'cv-cycles': 'Peaks', 'cv-dunn': 'Dunn', 'cv-trasatti': 'Trasatti', 'cv-kinetics': 'Kinetics', 'cv-storage': 'Capacitance', 'gcd-rate': 'Capacity and ESR', 'gcd-cycling': 'Cycling', 'cat-lsv': 'LSV and Tafel', 'cat-cdl': 'C_dl and ECSA', 'cat-stab': 'Stability', 'ely-cell': 'Losses and efficiency', 'rfb-cycling': 'Cycling', 'rfb-pol': 'Polarization', 'rfb-ocv': 'OCV and Nernst', 'rfb-pseudo': 'Pseudo-OCV', 'rfb-self': 'Self-discharge',
-  'pz-events': 'Events', 'pz-whole': 'Whole recording', 'pz-lockin': 'Lock-in', 'pz-align': 'Align a log', 'pz-bv': 'Butler–Volmer', 'pz-cv': 'CV: D, k⁰', 'pz-eis': 'Impedance', 'sim-run': 'Simulate', 'sim-mech': 'From displacement', 'sim-volt': 'Fit a voltage', 'sim-map': 'Field maps', 'sim-split': 'Parts', 'sim-score': 'Score', 'sim-conv': 'Mesh check' };
+  'pz-events': 'Events', 'pz-whole': 'Whole recording', 'pz-lockin': 'Lock-in', 'pz-align': 'Align a log', 'pz-bv': 'Butler–Volmer', 'pz-cv': 'CV: D, k⁰', 'pz-eis': 'Impedance', 'pz-press': 'Presses', 'pz-raw': 'Raw OCV fit', 'sim-run': 'Simulate', 'sim-mech': 'From displacement', 'sim-volt': 'Fit a voltage', 'sim-map': 'Field maps', 'sim-split': 'Parts', 'sim-score': 'Score', 'sim-conv': 'Mesh check', 'sim-virtual': 'Press a gel' };
 export const tabName = wf => TAB[wf.id] || wf.title;

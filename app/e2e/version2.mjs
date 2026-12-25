@@ -34,6 +34,30 @@ await check('version 2: home and views', async t => {
   });
 }, { home: true });
 
+await check('version 2: press a gel', async t => {
+  const { p, step, text } = t;
+  await step('play: press with the mouse and with the space bar, let the app press, look without the start values', async () => {
+    const volt = async () => parseFloat((await text('#play-volt')).replace('−', '-')); await p.click('#tech-sim'); await p.waitForSelector('#play-pad'); assert.match(await text('#gel-play'), /a toy, not a calculation/); const b = await p.locator('#play-pad').boundingBox(); await p.click('#play-speed-1');
+    await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.waitForFunction(() => parseFloat(document.querySelector('#play-volt').textContent) > 3); await p.mouse.move(b.x + b.width / 2, b.y - 40); await p.mouse.up(); assert.match(await text('#play-says'), /You let go/);
+    await p.click('#play-clear'); assert.equal(await volt(), 0); await p.focus('#play-pad'); await p.keyboard.down(' '); await p.waitForFunction(() => /holding|jump/.test(document.querySelector('#play-says').textContent)); await p.keyboard.up(' ');
+    await p.click('#play-script-rest'); await p.waitForFunction(() => /its memory/.test(document.querySelector('#play-says').textContent), null, { timeout: 15000 }); await p.click('#play-view-zero'); assert.match(await text('#gel-play'), /hides drift and memory/); await t.shot('v2-play'); await p.click('#play-clear');
+  });
+  await step('mystery gel: a guess before the tests decide is called luck; the right tests prove it', async () => {
+    await p.click('#play-mode-mystery'); await p.click('#test-thick'); await p.click('#test-stiff'); const slow = async id => { await p.click(id); return !/stays the same/.test(await text('#mystery-says')); }, thick = await slow('#test-thick'), stiff = await slow('#test-stiff');
+    await p.click(`#story-${!thick ? 'electrodes' : stiff ? 'liquid' : 'ions'}`); assert.match(await text('#mystery-says'), /^Yes/); assert.match(await text('#mystery-end'), /Proven with 2 tests/); assert.match(await text('#mystery-score'), /1 of 1/); await t.shot('v2-mystery');
+    await p.click('#mystery-new'); await p.click('#story-ions'); assert.match(await text('#mystery-says') + await text('#mystery-end'), /No, it was|luck/); await p.click('#play-mode-play'); await p.click('#play-model');
+  });
+  await step('simple view: a question, few inputs, one click; the picture follows the five steps', async () => {
+    await p.click('#detail-simple'); assert.equal(await p.inputValue('#f-vary'), 'none'); assert.ok(await p.locator('#more-sim-virtual').evaluate(e => !e.open)); await t.run(); await p.waitForSelector('#scene');
+    for (const [id, re] of [['before', /Nothing moves/], ['press', /squeezes the liquid/], ['hold', /flows out/], ['release', /load goes away/], ['rest', /pressure of the liquid/]]) { await p.click(`#scene-${id}`); assert.match(await text('#scene-says'), re); }
+    assert.match(await text('#suite-result'), /simulated, not measured/); assert.match(await text('#suite-result'), /not as a number for your gel/); await p.click('#scene-play'); await p.waitForFunction(() => !/Nothing moves/.test(document.querySelector('#scene-says').textContent)); await p.click('#scene-play'); await t.shot('v2-press-a-gel');
+  });
+  await step('another question compares two gels; the picture comes back with the project', async () => {
+    await p.selectOption('#f-vary', 'level'); await t.set('#f-v_x_level', '5 20'); await t.set('#f-vn', '1'); await t.run(); await p.waitForSelector('#scene-run-1'); await p.click('#scene-run-1'); assert.equal(await p.getAttribute('#scene-run-1', 'aria-pressed'), 'true');
+    const f = await t.save('#save', 'gel.kpa.json'); await p.setInputFiles('#project-input', f); await p.waitForFunction(() => /[Oo]pened/.test(document.querySelector('#status').textContent)); await p.click('#tech-sim'); await p.waitForSelector('#scene-run-1');
+  });
+});
+
 await check('version 2: temperature program', async t => {
   const { p, step, text } = t;
   await step('21 spectra from the home screen, one dialog', async () => { await p.click('#home'); await p.setInputFiles('#file-input', EIS); await p.waitForSelector('#im-ok:enabled'); await p.check('#im-same'); await p.click('#im-ok'); await p.waitForSelector('dialog', { state: 'detached' }); await p.waitForSelector('#datasets li'); assert.equal(await p.locator('#datasets li').count(), EIS.length); });

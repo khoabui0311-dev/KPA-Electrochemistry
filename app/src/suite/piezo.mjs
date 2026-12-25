@@ -6,13 +6,13 @@ import { impedanceWorkflow } from './piezo_eis.mjs';
 
 const TOOL = 'KPA-PIEZO-01', fin = Number.isFinite, mV = a => Array.from(a, v => v * 1e3);
 /* ---------- recording and its load ---------- */
-const LOAD = [{ type: 'head', label: 'Load' }, { k: 'loadFrom', label: 'Load signal', type: 'select', req: true, def: 'own', options: [['own', 'column of the recording'], ['log', 'separate load log'], ['none', 'not recorded']] },
+export const LOAD = [{ type: 'head', label: 'Load' }, { k: 'loadFrom', label: 'Load signal', type: 'select', req: true, def: 'own', options: [['own', 'column of the recording'], ['log', 'separate load log'], ['none', 'not recorded']] },
   { k: 'log', label: 'Load log', type: 'dataset', kinds: ['load'], req: true, show: f => f.loadFrom === 'log' }, { k: 'shift', label: 'Time shift of the log', unit: 's', type: 'num', req: true, show: f => f.loadFrom === 'log', help: 'Added to the time of the log. "Align a load log" gives it.' },
   { k: 'Aload', label: 'Loaded area', unit: 'cm²', type: 'num', pos: true, show: f => f.loadFrom !== 'none', help: 'Turns a force into stress.' }, { k: 'L', label: 'Thickness', unit: 'mm', type: 'num', pos: true, show: f => f.loadFrom !== 'none', help: 'Turns a displacement into strain.' }, { k: 'cal', label: 'Calibration of an analog channel', unit: 'N/V', type: 'num', pos: true, show: f => f.loadFrom !== 'none' }];
 /* no ticked recording has a load column: the events come from the voltage */
-const start = (data, own) => { const loadFrom = own.loadFrom ?? (data.length && data.every(d => (d.mapping.cols.M?.col ?? null) === null) ? 'none' : 'own'); return { loadFrom, from: loadFrom === 'none' ? 'volt' : 'load' }; };
+export const start = (data, own) => { const loadFrom = own.loadFrom ?? (data.length && data.every(d => (d.mapping.cols.M?.col ?? null) === null) ? 'none' : 'own'); return { loadFrom, from: loadFrom === 'none' ? 'volt' : 'load' }; };
 const chan = (M, role, p, R) => { const c = loadChannel(M, role, { Aload: p.Aload, L: p.L, cal: p.cal }); if (c.note) R.warn(`Load in ${c.xu}. ${c.note}`); return c; };
-function recording(d, extra, p, R, need = false) {
+export function recording(d, extra, p, R, need = false) {
   const own = p.loadFrom === 'own'; if (own && !d.cols.M) refuse(`${d.name} has no load column. Choose a separate load log, or "not recorded".`);
   const c = increasing(d, complete(d, ['t', 'V', ...(own ? ['M'] : []), ...(d.cols.sig ? ['sig'] : [])])); if (c.t.length < 20) refuse(`${d.name}: fewer than 20 usable points.`);
   const t = Float64Array.from(c.t), V = Float64Array.from(c.V); let X = null, xu = null;
@@ -21,10 +21,10 @@ function recording(d, extra, p, R, need = false) {
   else if (need) refuse('This calculation needs the load.');
   return { d, t, V, X, xu, sig: c.sig ? Float64Array.from(c.sig) : null, line: c.line };
 }
-const EVENTS = [{ type: 'head', label: 'Loading events' }, { k: 'from', label: 'Find events from', type: 'select', req: true, def: 'load', options: f => [...(f.loadFrom === 'none' ? [] : [['load', 'the load']]), ['volt', 'the voltage'], ['manual', 'times I type']] }, { k: 'thrL', label: 'Threshold', unit: '% of span', type: 'num', pos: true, max: 100, req: true, def: '5', show: f => f.from !== 'manual' }, { k: 'win', label: 'Longest load change', unit: 's', type: 'num', pos: true, req: true, def: '2', show: f => f.from !== 'manual' },
+export const EVENTS = [{ type: 'head', label: 'Loading events' }, { k: 'from', label: 'Find events from', type: 'select', req: true, def: 'load', options: f => [...(f.loadFrom === 'none' ? [] : [['load', 'the load']]), ['volt', 'the voltage'], ['manual', 'times I type']] }, { k: 'thrL', label: 'Threshold', unit: '% of span', type: 'num', pos: true, max: 100, req: true, def: '5', show: f => f.from !== 'manual' }, { k: 'win', label: 'Longest load change', unit: 's', type: 'num', pos: true, req: true, def: '2', show: f => f.from !== 'manual' },
   { k: 'first', label: 'A press makes the voltage', type: 'select', req: true, def: '', options: [['1', 'rise'], ['-1', 'fall']], show: f => f.from === 'volt' }, { k: 'manual', label: 'Events', type: 'grid', req: true, def: [{ ts: '', type: '' }], cols: [{ k: 'ts', label: 'Start', unit: 's', type: 'num', req: true }, { k: 'type', label: 'Type', type: 'select', req: true, options: [['press', 'press'], ['release', 'release'], ['pulse', 'pulse']] }], show: f => f.from === 'manual', help: 'Time as in the file.' },
   { k: 'dx', label: 'Load change of each event', type: 'num', pos: true, show: f => f.from !== 'load', help: 'In the unit of the load. Without it no sensitivity is given.' }, { k: 'drop', label: 'Leave out events number', type: 'nums', pos: true, help: 'Numbers of the table "Events". Their responses are not fitted.' }];
-function eventsOf(q, p, R, n0 = 0) {
+export function eventsOf(q, p, R, n0 = 0) {
   if (p.from === 'load' && !q.X) refuse('The load is not recorded: find the events from the voltage, or type them.');
   const e = detectEvents(q.t, q.V, q.X, { from: p.from, thrL: p.thrL ?? 5, thrV: p.thrL ?? 3, win: p.win ?? 2, first: +(p.first ?? 1), manual: p.manual || [], dx: p.dx ?? null });
   R.warn((e.warnings || []).map(w => `${q.d.name}: ${w}.`)); if (!e.list.length) refuse(`${q.d.name}: no loading event was found. Change the threshold, or type the times.`);
@@ -33,7 +33,7 @@ function eventsOf(q, p, R, n0 = 0) {
   return e.list;
 }
 const lineAt = (q, t) => q.line[Math.max(0, q.t.findIndex(x => x >= t))];
-const recFigure = (R, recs, title = 'Recording', extra = []) => R.figure(title, { x: { label: 'Time (s)' }, y: { label: 'Voltage (mV)' }, series: [...recs.map(q => ({ name: q.d.name, slot: q.d.slot, ds: q.d.id, markers: false, x: Array.from(q.t), y: mV(q.V), row: q.line })), ...extra] },
+export const recFigure = (R, recs, title = 'Recording', extra = []) => R.figure(title, { x: { label: 'Time (s)' }, y: { label: 'Voltage (mV)' }, series: [...recs.map(q => ({ name: q.d.name, slot: q.d.slot, ds: q.d.id, markers: false, x: Array.from(q.t), y: mV(q.V), row: q.line })), ...extra] },
   ...(recs.some(q => q.X) ? [{ x: { label: 'Time (s)' }, y: { label: `Load (${recs.find(q => q.X).xu})` }, series: recs.filter(q => q.X).map(q => ({ name: `${q.d.name}, load`, slot: q.d.slot, ds: q.d.id, markers: false, x: Array.from(q.t), y: Array.from(q.X), row: q.line })) }] : []));
 
 /* The tool reads the peak from a moving average whose width follows the length of the window, not the peak. The same average on

@@ -150,10 +150,12 @@ export class Result {
   }
   /* a field map (fieldmap.mjs): every cell is kept, nothing is thinned */
   map(m) { this.maps.push(m); return this; }
+  /* what happens in the gel, step by step (scene.mjs); a run without a picture gives null */
+  scene(l) { const a = l.filter(Boolean); if (a.length) this.scenes = a; return this; }
   warn(...t) { for (const x of t.flat()) if (x && !this.warnings.includes(x)) this.warnings.push(x); return this; }
   method(...t) { for (const x of t.flat()) if (x) this.methods.push(x); return this; }
   done() { if (this.limit) for (const v of this.values) if (v.unit === 'mV' && v.value !== null) v.note = v.note ? `${v.note}; voltage not resolved` : 'voltage not resolved';
-    const { values, tables, figures, warnings, methods, maps, thinned } = this; return { values, tables, figures, warnings, methods, thinned, ...(maps.length ? { maps } : {}), ...(this.limit ? { limit: this.limit } : {}) }; }
+    const { values, tables, figures, warnings, methods, maps, thinned } = this; return { values, tables, figures, warnings, methods, thinned, ...(maps.length ? { maps } : {}), ...(this.scenes ? { scenes: this.scenes } : {}), ...(this.limit ? { limit: this.limit } : {}) }; }
 }
 export const refuse = text => { throw new Error(text); };
 /* rows where all named columns are numbers: {role: array…, line, at (index in the dataset)} */
