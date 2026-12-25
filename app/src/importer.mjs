@@ -274,6 +274,14 @@ export function review(text, s) {
 
   if (s.sheet !== undefined) { const c = sheetChecks(t, used.filter(k => k < n), { sheet: s.sheet, ack: s.acknowledged }); out.confirms.push(...c.confirms); out.warnings.push(...c.warnings); }
 
+  // 1.1 and 1.10 are one number, but in a column of labels they are two spectra: never put together without being asked
+  if (s.cycle.col !== null && s.cycle.col < n && !s.cycle.label) {
+    const texts = new Map(); for (const r of t.records) { const c = r.units || r.cells.length !== n ? null : numberOf(r.cells[s.cycle.col], s); if (c && !c.bad && c.v !== null) (texts.get(c.v) || texts.set(c.v, new Set()).get(c.v)).add(bare(r.cells[s.cycle.col]).trim()); }
+    const twice = [...texts.values()].filter(x => x.size > 1).map(x => [...x].join(' and '));
+    out.cycleLabels = twice.length > 0;
+    if (twice.length) out.confirms.push({ id: `cycle:${s.cycle.col}:number`, text: `"${t.header[s.cycle.col]}" writes the same number in different ways (${twice.slice(0, 3).join('; ')}${twice.length > 3 ? '; …' : ''}). To keep them as separate spectra, choose "text" for the cycle column. Tick to read them as one cycle.` });
+  }
+
   // rows
   const ready = !out.problems.length, pending = area ? 'area_normalized_not_ohm' : s.decimal ? null : 'ambiguous_numeric_locale';
   for (const r of t.records) {
@@ -305,7 +313,8 @@ function readRow(cells, n, s, row) {
   if (cells.length < n) return 'missing_field';
   if (cells.length > n) return 'extra_field';
   // the cycle first: a row that cannot be used still belongs to its cycle
-  if (s.cycle.col !== null) { const c = numberOf(cells[s.cycle.col], s); if (c.bad) return 'invalid_cycle'; row.cycle = c.v; }
+  if (s.cycle.col !== null && s.cycle.label) { if (!(row.cycle = bare(cells[s.cycle.col]).trim() || null)) return 'invalid_cycle'; }
+  else if (s.cycle.col !== null) { const c = numberOf(cells[s.cycle.col], s); if (c.bad) return 'invalid_cycle'; row.cycle = c.v; }
   for (const [role, name] of [['f', 'frequency'], ['re', 'real'], ['im', 'imaginary']]) {
     if (role === 'f' && s.nyquistOnly) continue;
     const cell = cells[s[role].col];

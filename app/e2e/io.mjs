@@ -100,6 +100,14 @@ await check('io: findings of the review', async t => {
   await t.step('saved and opened again: nothing is asked again, nothing changes', async () => { const a = await t.save('#save', 'rev.kpa.json'); const q = await t.open(); await q.setInputFiles('#project-input', a); await status(q, /Opened rev/); assert.doesNotMatch(await t.text('#status'), /check the mapping/); const [x, y] = [a, await t.save('#save', 'rev-2.kpa.json')].map(n => { const d = JSON.parse(readFileSync(n)); delete d.savedAt; delete d.view; return d; }); assert.equal(x.version, 4); assert.deepEqual(y, x); });
 });
 
+await check('io: cycles 1.1 and 1.10', async t => {
+  const { p } = t, text = 'freq/Hz,Re(Z)/Ohm,-Im(Z)/Ohm,cycle number\n' + [['1.1', 10], ['1.10', 20]].flatMap(([c, R]) => [1e5, 1e4, 1e3, 100, 10, 1].map(f => `${f},${R},${1e3 / f},${c}`)).join('\n') + '\n';
+  await t.step('the import asks, and as text both spectra stay apart', async () => {
+    await t.tech('eis'); await p.setInputFiles('#file-input', file('two.csv', text)); await p.waitForSelector('#im-cycle-as'); assert.ok(await p.locator('#im-ok').isDisabled()); assert.match(await t.text('#im-messages'), /1\.1 and 1\.10/); assert.match(await t.text('#im-count'), /1 spectrum: 12 rows/);
+    await p.selectOption('#im-cycle-as', 'label'); await p.waitForFunction(() => /2 spectra: 12 rows/.test(document.querySelector('#im-count').textContent)); await t.shot('io-cycles'); await p.click('#im-ok'); await p.waitForSelector('dialog', { state: 'detached' }); assert.match(await t.text('#datasets'), /cycle 1\.1\)[\s\S]*cycle 1\.10\)/);
+  });
+});
+
 await check('io: a curve labelled "-"', async t => {
   const { p } = t, j = Array.from({ length: 12 }, (_, i) => +(0.01 + 0.18 * i).toFixed(3)), rows = [['A', 0], ['B', 0.08], ['-', 0.216]].flatMap(([s, a]) => j.map(x => [+(1.48 + 0.05 * Math.log10(x / 0.01) + (0.13 + a) * x).toFixed(4), x, s]));
   const table = [['Cell voltage (V)', 'Current density (A/cm2)', 'Sample'], ...rows], book = file('dash.xlsx', await rawBook({ Cell: rowsXml(table) })), csv = file('dash.csv', table.map(r => r.join(',')).join('\n')), names = f => p.locator('#datasets li', { hasText: f });

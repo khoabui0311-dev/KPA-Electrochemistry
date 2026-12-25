@@ -127,7 +127,13 @@ export function readColumns(text, m) {
   if (new Set(act.map(a => a[1])).size < act.length) need('columns', 'The same column is used twice.');
   if (m.decimal !== '.' && m.decimal !== ',') need('decimal', `${decimalOf(t, m).why || ''} Choose the decimal separator.`.trim());
   if (m.group && !(m.group.col < n)) need('group', 'The column that separates the curves does not exist.');
-  if (m.sheet !== undefined) { const c = sheetChecks(t, act.map(a => a[1]), { sheet: m.sheet, ack: m.ack, label: m.group && m.group.col < n ? m.group.col : null }); out.confirms.push(...c.confirms); out.warnings.push(...c.warnings); }
+  if (m.sheet !== undefined) { const c = sheetChecks(t, act.map(a => a[1]), { sheet: m.sheet, ack: m.ack, label: m.group && m.group.col < n ? m.group.col : null }); out.confirms.push(...c.confirms); out.warnings.push(...c.warnings);
+    // text cells 1.1 and 1.10 have one value but can be two names: put together only when the user says so
+    if (m.group && m.group.col < n) {
+      const by = new Map(); for (const r of t.records) { const cell = r.units ? '' : (r.cells[m.group.col] ?? '').trim(), l = curveOf(cell, m); if (l) (by.get(l) || by.set(l, new Set()).get(l)).add(/^=?'/.test(cell) ? bare(cell).trim() : l); }
+      const twice = [...by.values()].filter(x => x.size > 1).map(x => [...x].join(' and '));
+      if (twice.length) out.confirms.push({ id: `label:${m.group.col}`, text: `"${t.header[m.group.col]}" writes the same number in different ways (${twice.slice(0, 3).join('; ')}${twice.length > 3 ? '; …' : ''}). They are read as one curve. If they are different ones, cancel and give them different names in Excel, such as "run 1.10". Tick to read them as one.`, said: `labels read as one: ${twice.join('; ')}` });
+    } }
   const ready = !out.problems.length, vals = act.map(() => []), lost = [];
   // a cell can hold any text, "-" too: whether curves are separated is never told by a label
   const split = m.sheet !== undefined && !!m.group, one = split && m.group.value !== undefined, marked = split && out.confirms.some(c => isSheetTick(c.id) && c.id.split(':')[1] === String(m.group.col));

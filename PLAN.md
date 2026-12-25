@@ -127,7 +127,8 @@ Q1 to Q3, Q6 and Q8 were accepted on #35 (265ac68). The mesh warning in the volt
 | U2 | One candidate from #32, #34 and #35 | M | U1, Q8 | Inputs accepted; CI green on Linux and Windows | **built** as 1.2.0-beta.1; the combination needs an independent review, see docs/BETA-1.2.md |
 | U3 | Owner test with real data | L | U2 | Checklist in docs/BETA-1.2.md | open |
 | U4 | Safer daily use: named targets for batch actions, plot apart from calculation, import context, demo guard, side columns, Import → Analyze → Compare → Save. Screens only | L | U2 | Same numbers, units and records as U2; `app/e2e/ux.mjs` passes | **built**; both required findings of the review at d36d21d are fixed, a delta review is open |
-| U5 | Circuit fit in a large view, batch that says beforehand what it will give, batch from circuit fits, result marked for reporting, CV peak markers drawn. Screens only; the mark is an optional field of the project file | L | U4 | Same numbers and exports as U4 where nothing is marked; `app/e2e/fitting.mjs` passes | **built**; both required findings of the review at af8dc40 are fixed, a delta review is open |
+| U5 | Circuit fit in a large view, batch that says beforehand what it will give, batch from circuit fits, result marked for reporting, CV peak markers drawn. Screens only; the mark is an optional field of the project file | L | U4 | Same numbers and exports as U4 where nothing is marked; `app/e2e/fitting.mjs` passes | **built**; both required findings of the review at af8dc40 are fixed, accepted on #39 (0a6c3f5) |
+| U6 | Closure of the known defects: one chosen definition for CV peaks, whole cycles in figures, current steps, series against ★, j₀ and D that the points do not determine, Library #68 for four files, labels 1.1 and 1.10, save state | L | U5, Library #68 | Each defect has a test or is refused; docs/BETA-1.2.md lists what stays restricted | **built** as 1.2.0-beta.2; an independent delta review is open |
 
 ### R — Findings of the independent EIS review (comments on #24)
 | ID | Task | Size | Needs | Done when | Status |
@@ -150,8 +151,6 @@ R1 to R8 were accepted in the independent review of #30 (d194b72).
 | T3 | Second review of T1: limits for unknown switch times, one definition per peak, phase and range of E_rev and E_tn, every CE above 100 %, no ranked cause of a falling k⁰ | L | T1 | Each reported input gives limits that hold the true value, a stated definition or a refusal | **done**, accepted on #31 (6225941) |
 | T2 | Convergence study of the 2D and 3D voltage at the edge of the press | M | S6 | Absolute voltages stop changing with the mesh | **open**; until then the app calls them exploratory |
 
-Open from the review of #31: a recorded current step inside a discharge (20 → 5 mA) gives a straight cell a low R² against time and the advice "battery"; R² against charge would avoid it.
-
 **For the owner to decide** (the app only says what it does now):
 - a second arc at lower frequency: warned; refuse instead?
 - ± of σ covers the geometry only: add the error of R?
@@ -160,19 +159,10 @@ Open from the review of #31: a recorded current step inside a discharge (20 → 
 - a small arc on a large series resistance (5 Ω on 100 Ω) is read as a total within some percent without a remark: which limit?
 - fits weigh residuals by |Z| (modulus): offer other weights?
 - a fit passes up to three times the scatter; with few points per decade this is loose and only said: which limit?
-- CV peaks, which E_p? "found" gives the top of the measured curve where there is one near the highest point above the baseline, and that point itself where there is none. So one cycle can mix both: on a slope of 12 mA/V with true peaks at 0.450 and 0.380 V, E_pa is a top (0.466 V) and E_pc is not (0.380 V), ΔE_p is 86 mV instead of 70, and the table does not say so. Use one definition throughout, or a remark in the table?
-- CV peaks, spacing of the points: on such a slope it decides which of the two is used. The same curve at 0.5 instead of 2 mV gives E_pc 0.357 instead of 0.380 V, i_pc 0.644 instead of 0.800 and ΔE_p 110 instead of 86 mV. Where a top is found, E_p is good to about half the spacing, since the points are joined by straight lines (Library). Fit a parabola through the measured points instead?
-- CV baseline: the first 10 % of the searched range; a range that starts on the peak lowers i_p (0.651 instead of 1 for 0.35 to 0.6 V). Refuse or warn?
-- CV with many cycles: a figure keeps 2000 points of a curve, a few per cycle beyond 50 cycles, which is said. Draw some whole cycles instead?
-- a temperature series uses the conductivity chosen there, not the one marked ★: say so when the two differ?
+- CV peaks: the user now chooses the top of the measured curve or the highest point above the baseline, for both peaks of a cycle. Either is good to about half the point spacing. Fit a parabola through the measured points in the Library instead?
+- j₀ beside a fitted limiting current is never given as a result: near the plateau the Library's fit finds a j₀ about 99.8 % too low without a warning. Which transport model with a known reference should replace it?
 
 ### Later
-Small screen findings of the review of U4 (none changes a result):
-- ◉ has no effect in a calculation without a result: all ticked datasets are drawn
-- the question before a demo speaks of ticks and left-out settings, which EIS does not have
-- unticking *Use* also hides a dataset whose ◉ was never touched
-- a change of ◉ outside EIS is not marked "not saved"
-
 Kramers–Kronig check, DRT, batch processing.
 
 ## Owner to-do (outside the code)

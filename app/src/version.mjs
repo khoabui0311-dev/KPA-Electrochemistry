@@ -1,4 +1,4 @@
-export const APP_VERSION = '1.2.0-beta.1+ux.3';
+export const APP_VERSION = '1.2.0-beta.2';
 export const LIBRARY_COMMIT = '499e6c1ce234b2659279b90aa057faf85705392a';   // must equal library.lock.json (tested)
 /* files of another Library commit, with the git hash of the copy; must equal library.lock.json (tested) */
 export const LIBRARY_PINS = {

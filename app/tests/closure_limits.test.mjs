@@ -12,12 +12,16 @@ import { resultCsv, resultRecord, figureSource } from '../src/suite/output.mjs';
 import { collect } from '../src/io/export_data.mjs';
 import { saveProject, openProject } from '../src/project_file.mjs';
 import { addImport } from '../src/project.mjs';
-import { suggest } from '../src/importer.mjs';
+import { suggest, review } from '../src/importer.mjs';
 import { calculate } from '../src/analysis.mjs';
 import { setCircuit, fitNow, fitConductivity } from '../src/fit.mjs';
 import { ensureSeries, calculateSeries, isSeriesStale } from '../src/series.mjs';
+import { suggestLayout, suggestMapping, readColumns, groupsIn } from '../src/suite/columns.mjs';
+import { decodeBytes } from '../src/importer.mjs';
+import { openSource } from '../src/io/sources.mjs';
+import { rawBook, rowsXml } from './io_util.mjs';
 import { mark, unmark } from '../src/reporting.mjs';
-import { resultsOf, seriesCsv, starNote } from '../src/results.mjs';
+import { resultsOf, resultsCsv, seriesCsv, starNote } from '../src/results.mjs';
 import { buildFigure, newOptions } from '../src/export_figure.mjs';
 
 const near = (a, b, rel, m = '') => assert.ok(Number.isFinite(a) && Math.abs(a - b) <= rel * Math.abs(b), `${m} ${a} vs ${b}`), said = (r, re) => r.warnings.some(w => re.test(w)), J0 = 'Exchange current density j₀', F = { cfg: 'three', Ae: '1', n: '1', T: '25' }, LOOSE = 'Numbers of the fit that are not results';
@@ -85,4 +89,20 @@ test('a result and the EIS table name the Excel sheet, also after the dataset wa
   const p = newProject(); await add(p, 'gcd', 'timeE', 'a.csv', csv(['time (h)', 'V (V)'], [0, 1, 2, 3, 4, 5], [1, 0.9, 0.8, 0.7, 0.6, 0.5])); const wf = workflow('gcd-self'), d = p.datasets[0], q = prepareRun(p, wf), r = await storeResult(p, wf, q, await execute(wf, structuredClone(q.job)));
   assert.ok(!/Excel sheet/.test(resultCsv(r, false))); r.inputs.datasets[0].mapping.sheet = 'run 7'; assert.match(resultCsv(r, false), /Left out,Excel sheet\r?\n.*run 7/);
   d.techs.gcd = false; assert.deepEqual(collect(p, { tech: 'gcd', only: true }).contents.results.map(x => [x.apart, x.gone]), [[['a'], []]]); p.datasets = []; assert.deepEqual(collect(p, { tech: 'gcd', only: true }).contents.results.map(x => [x.apart, x.gone]), [[[], ['a']]]);
+});
+test('cycles written 1.1 and 1.10: never put together silently; as text they stay apart in names, results, sheets and after reopening', async () => {
+  const text = 'freq/Hz,Re(Z)/Ohm,-Im(Z)/Ohm,cycle number\n' + [['1.1', 10], ['1.10', 20], ['1.2', 30]].flatMap(([c, R]) => [1e5, 1e4, 1e3, 100, 10, 1].map(f => `${f},${R},${1e3 / f},${c}`)).join('\n') + '\n', bytes = new TextEncoder().encode(text), s = suggest(text);
+  const q = review(text, s); assert.equal(q.ready, false); assert.match(q.confirms[0].text, /1\.1 and 1\.10/); await assert.rejects(addImport(newProject(), { name: 'a.csv', bytes, source: 'file', settings: s }), /writes the same number in different ways/);
+  const one = review(text, { ...s, acknowledged: [q.confirms[0].id] }); assert.ok(one.ready); assert.deepEqual(one.spectra.map(x => [x.cycle, x.rows.length]), [[1.1, 12], [1.2, 6]], 'one cycle only when the user says so');
+  const p = newProject(); await addImport(p, { name: 'a.csv', bytes, source: 'file', settings: { ...s, cycle: { ...s.cycle, label: true } } }); assert.deepEqual(p.spectra.map(x => [x.name, x.cycle, x.rows.length]), [['a (cycle 1.1)', '1.1', 6], ['a (cycle 1.10)', '1.10', 6], ['a (cycle 1.2)', '1.2', 6]]);
+  for (const x of p.spectra) { x.analysis.method = 'hf'; x.result = calculate(p, x).result; } assert.deepEqual(p.spectra.map(x => x.result.R), [10, 20, 30]); assert.match(resultsCsv(p), /a \(cycle 1\.10\),a\.csv,1\.10,/); assert.ok(collect(p, {}).sheets.some(x => x.name === 'a (cycle 1.10)'));
+  const o = await openProject(saveProject(p)); assert.deepEqual(o.notes, []); assert.deepEqual(o.project.spectra, p.spectra);
+  assert.deepEqual(review(text.replaceAll('1.10\n', '1.3\n'), s).confirms, [], 'no question where every number has one spelling');
+  const g = newProject(), sets = await add(g, 'gcd', 'gcd', 'g.csv', csv(['t (s)', 'V (V)', 'I (mA)', 'run'], [0, 1, 0, 1, 0, 1], [0, 1, 0, 1, 0, 1], [1, 1, 1, 1, 1, 1], ['1.1', '1.1', '1.10', '1.10', '1.2', '1.2']), {}, m => { m.group = { col: 3 }; }); assert.deepEqual(sets.map(d => d.name), ['g (run 1.1)', 'g (run 1.10)', 'g (run 1.2)']);
+});
+test('a worksheet whose text cells 1.1 and 1.10 name the curves: one curve only after a tick; 10 and the text 10 need none', async () => {
+  const rows = [['t (s)', 'V (V)', 'run'], [0, 1, '1.1'], [1, 2, '1.1'], [0, 1, '1.10'], [1, 2, '1.10'], [0, 1, 10], [1, 2, '10']], ask = async list => { const book = await rawBook({ S: rowsXml(list) }); await openSource('t.xlsx', book); const text = decodeBytes('t.xlsx', book, 'S'), m = { ...suggestMapping(text, 'timeE', suggestLayout(text, 'S')), group: { col: 2 } }; return { text, m, r: readColumns(text, m) }; };
+  const { text, m, r } = await ask(rows), c = r.confirms.filter(x => /^label:/.test(x.id)); assert.equal(c.length, 1); assert.match(c[0].text, /1\.1 and 1\.10/); assert.doesNotMatch(c[0].text, /10 and 10/); assert.equal(r.ready, false);
+  const yes = { ...m, ack: r.confirms.map(x => x.id) }; assert.ok(readColumns(text, yes).ready); assert.deepEqual(groupsIn(text, yes), ['1.1', '10']);
+  const apart = await ask(rows.map(l => l.map(x => (x === '1.10' ? 'run 1.10' : x)))); assert.ok(!apart.r.confirms.some(x => /^label:/.test(x.id))); assert.deepEqual(groupsIn(apart.text, apart.m), ['1.1', 'run 1.10', '10']);
 });

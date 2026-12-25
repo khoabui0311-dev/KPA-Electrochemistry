@@ -1,6 +1,6 @@
 # KPA Electrochemistry 1.2 restricted beta: what is in it, what is qualified, how to test it
 
-**State: draft candidate 1.2.0-beta.1 for the owner's test. Not a release, not merged into `main`.** Every input below was reviewed at its exact head. The combined tree was tested by the session that made it; an independent review of the combination is still open. `.mpr` import is off.
+**State: draft candidate 1.2.0-beta.2 for the owner's test. Not a release, not merged into `main`.** It starts from the accepted #39 (`0a6c3f51f8d9f4ef39289dbc6b90c14ace24f7d2`), which stays the fallback. The changes since then were tested by the session that made them; an independent delta review is open. `.mpr` import is off. The commit and the SHA-256 of the Windows zip stand in the pull request.
 
 ## Inputs
 
@@ -12,16 +12,31 @@
 | #34 Excel, batch, export | `6d6485d7f81595855ecbf655e1965f437c988405` | accepted (2026-12-24) |
 | #35 simulation studies | `1eefedd649e61cc26f69f1a498981b99c779e728` | accepted at `265ac68`; the one commit after it, a mesh warning in the voltage fit, was checked for this candidate by a session that did not write it: same numbers, correct warnings |
 | Library #62 | `6b7188a4bdc7107299156e25a2b9d6ea0acf854d` | accepted; still a draft, not merged into the Library's `main`. Keep this commit |
+| #39 circuit fit, batch check, marked result | `0a6c3f51f8d9f4ef39289dbc6b90c14ace24f7d2` | accepted |
+| Library #68 (membrane, CV, GCD, piezo) | `287bad366790eac2f6f2d2be802410d0ddb086f3` | accepted within its scope; j₀ beside a limiting current is outside it. Keep this commit |
+| #36 check runner `tools/verify.mjs` | `9625fd864fa5f0ec7913d8e48025a42227ee44e3` | accepted; its settings here list every gate of the CI |
 
 ## Library files
 
 | File in `app/lib/` | Library commit | Git hash |
 |---|---|---|
-| ten files: `kpa_instrument_io`, `kpa_eis`, `kpa_membrane`, `kpa_plot_geometry`, `kpa_curve_picking`, `kpa_cv`, `kpa_gcd`, `kpa_echem_basic`, `kpa_piezo`, `kpa_pzsim` | `499e6c1ce234b2659279b90aa057faf85705392a` | in `library.lock.json` |
+| `kpa_instrument_io`, `kpa_eis`, `kpa_plot_geometry`, `kpa_curve_picking`, `kpa_echem_basic`, `kpa_pzsim` | `499e6c1ce234b2659279b90aa057faf85705392a` | in `library.lock.json` |
+| `kpa_membrane`, `kpa_cv`, `kpa_gcd`, `kpa_piezo` | `287bad366790eac2f6f2d2be802410d0ddb086f3` | in `library.lock.json` |
 | `kpa_piezo_eis` | `7fd9610b4a87e74d60072bab5bd8ae77c14e94a3` | `7a512e1cc92244698bcd1b4aacf699e3c7d090e4` |
 | `kpa_pzsim_analysis` | `6b7188a4bdc7107299156e25a2b9d6ea0acf854d` | `033c25aee13c9ffafc8574414a1815b07f4e943f` |
 
 Every result names the commit of its own tool. Simulation results name `6b7188a`: it holds both files they use, and its `kpa_pzsim` is the same as in `499e6c1`.
+
+## What changed since #39
+
+- **CV peaks**: you choose one definition for both peaks of a cycle: top of the measured curve, or highest point above the baseline. Where it cannot be found, the value is left out with the reason. Before, one cycle could mix both. Results and files name the definition, the windows and the baseline.
+- **CV figures**: whole cycles are drawn, with their numbers, and the figure says which. Tables use every point.
+- **Charge–discharge**: a recorded current step inside a discharge is named; no capacitance and no advice "battery" there. Holes in a recording are named with their share of the charge.
+- **Temperature series**: it says when it uses another conductivity than the one marked ★.
+- **Butler–Volmer**: beside a fitted limiting current, j₀, α and the resistance are never results, on the screen, in files and in results saved earlier. D and k⁰ are withheld where the peak current does not follow √v.
+- **Import**: a cycle column with `1.1` and `1.10` was read as one cycle in EIS, and as one curve in a worksheet with text cells. Now the app asks.
+- **Simulation**: no mesh verdict where nothing moves.
+- **Old results** of conductivity, CV, charge–discharge, flow battery and piezoionic recordings open unchanged and *out of date*, because their Library files are newer. Calculate again before you use them. Circuit fits stay current.
 
 ## Qualification
 
@@ -30,8 +45,9 @@ Every result names the commit of its own tool. Simulation results name `6b7188a`
 | Part | Checked with calculated data | May be used as a number | Held back or marked |
 |---|---|---|---|
 | EIS | yes, reviewed | estimates of the named method | cut-off arcs, exchangeable arcs and unverified saved results ask or refuse |
-| CV, catalysis, electrolyzer, flow battery | yes, reviewed | exploratory | see the warnings of each result |
-| Charge–discharge | yes, reviewed | exploratory, limits where a switch is not recorded | paused or unresolved cycles get no value |
+| CV, catalysis, electrolyzer, flow battery | yes, reviewed; the CV peaks of this candidate are not | exploratory | E_p is good to about half the point spacing; see the warnings of each result |
+| Charge–discharge | yes, reviewed | exploratory, limits where a switch is not recorded | paused or unresolved cycles, and discharges with a current step, get no capacitance |
+| Butler–Volmer with a limiting current | the fit can miss j₀ by 99.8 % without a warning | **no** | j₀, α and the resistance are withheld; the limiting current is exploratory |
 | Piezoionic, Piezo-EIS | yes, reviewed | exploratory; "derived" needs the circuit you confirmed | fits that miss their points are refused; no permittivity from a CPE |
 | Simulation 1D, closed electrodes | yes, against an independent solver | model prediction only | drained layers are 32–43 % low on usual meshes; warned, also in a voltage fit, whose parameters take up this error |
 | Simulation, open electrode with `k_C` or `s_p` | the voltage is wrong | **no** | **voltage not resolved**: marked in every file; no score, no mesh verdict, no fit |
@@ -42,10 +58,8 @@ Every result names the commit of its own tool. Simulation results name `6b7188a`
 Other known limits:
 - The simulation couples one way: the electric field does not push the liquid. Nothing in it has been compared with a recording, so it cannot validate a gel.
 - A fit inside the limit of EIS can still be the wrong circuit.
-- A recorded current step inside a discharge can still give a low R² and the advice "battery".
 - Simulation results saved by rc.8 open unchanged and out of date.
 - Projects that hold a workbook are file version 4; rc.8 refuses them as newer.
-- The CSV of one result names its dataset but not the Excel sheet if you renamed the dataset. *Provenance* in **For publication: Data…** always names the sheet.
 - The Windows package is not signed.
 
 ## Owner test with real data
@@ -55,9 +69,9 @@ Keep the files private and out of this repository. Write down the app version an
 | # | Do | Right when |
 |---|---|---|
 | 1 | On a lab PC without Python and Node: extract the zip, double-click `KPA Electrochemistry.cmd` | The browser opens the app; **Quit** ends it |
-| 2 | Open a project from 1.1.0-rc.8, press nothing, save it under a new name | All old values are there; only simulation results are out of date |
+| 2 | Open a project from 1.1.0-rc.8 or 1.2.0-beta.1, press nothing, save it under a new name | All old values are there; circuit fits are current, the results listed above are out of date |
 | 3 | Import 5 to 10 `.mpt` impedance files, one of them cut off or leaking; fit the same circuit and range in EC-Lab Z Fit, weighted by \|Z\| | You accept the differences in R, Q, n, their errors, and in σ against your old Excel |
-| 4 | Import one file of each other technique you use | You accept the differences to your usual evaluation |
+| 4 | Import one file of each other technique you use | You accept the differences to your usual evaluation. For a CV, calculate the peaks with both definitions and keep the one you mean |
 | 5 | Save the same measurement as `.xlsx` with your own Excel, with one formula column | The app asks about the formulas; the results equal those of step 3 or 4 |
 | 6 | Import several sheets and files in one go, one of them damaged | **Details…** names the damaged one; the others are complete |
 | 7 | **For publication: Data…** as workbook and as French CSV, open both in Excel | Numbers are right, no cell calculates anything, *Provenance* names file, sheet, columns, commit |
