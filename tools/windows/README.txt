@@ -1,7 +1,8 @@
-KPA Electrochemistry @VERSION@ - test version for Windows 10/11 (64-bit)
+KPA Electrochemistry @VERSION@ for Windows 10/11 (64-bit)
 
-This is a candidate for testing by the owner. It is not a release and has not been checked against real instrument data.
-Do not pass it on.
+The calculations are tested with calculated data. Impedance .mpr files, oven programs, C-rates and the conductivity of films
+have not yet been compared with a known result from real measurements: check a few values against EC-Lab or your own
+evaluation before you publish them.
 
 Start:  extract the whole zip file, then double-click "KPA Electrochemistry.cmd". Your browser opens the app.
         Python and Node do not need to be installed. No internet is used.

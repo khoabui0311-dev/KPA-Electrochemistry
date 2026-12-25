@@ -27,6 +27,7 @@ const LOAD = need => role('load', 'Load', need, /^(applied ?)?(stress|pressure|f
 export const KINDS = {
   cv: { name: 'Cyclic voltammogram', roles: { E: E('Potential'), I: I(true), cycle: CYC }, meta: ['rate'] },
   gcd: { name: 'Charge–discharge (time, voltage)', roles: { t: T, V: E('Voltage'), I: I(false), cycle: CYC }, meta: ['current'] },
+  film: { name: 'Voltage and current of a film (4 bands)', roles: { t: { ...T, need: false }, V: E('Voltage between the inner bands'), I: I(true) }, meta: ['filmL', 'filmW', 'filmD'] },
   iv: { name: 'Polarization curve / LSV (current, voltage)', roles: { E: E('Potential or cell voltage'), I: I(true) }, meta: ['area', 'soc', 'hfr', 'fe'] },
   timeE: { name: 'Voltage against time', roles: { t: T, y: E('Voltage or potential') }, meta: [] },
   timeI: { name: 'Current against time', roles: { t: T, y: I(true) }, meta: [] },

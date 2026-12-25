@@ -13,8 +13,9 @@ export const META = {
   pH: { label: 'pH', type: 'num' }, Ru: { label: 'Solution resistance R_u', unit: 'Ω', type: 'num', min: 0 }, comp: { label: 'Already compensated by the instrument', unit: '%', type: 'num', min: 0, max: 100 },
   rf: { label: 'Roughness factor', type: 'num', pos: true }, sites: { label: 'Active sites', unit: 'nmol/cm²', type: 'num', pos: true },
   soc: { label: 'State of charge', unit: '%', type: 'num', min: 0, max: 100 }, hfr: { label: 'High-frequency resistance', unit: 'Ω·cm²', type: 'num', min: 0 }, fe: { label: 'Faradaic efficiency of this curve', unit: '%', type: 'num', min: 0, max: 100 },
+  filmL: { label: 'Inner gap L', unit: 'mm', type: 'num', pos: true }, filmW: { label: 'Width w', unit: 'mm', type: 'num', pos: true }, filmD: { label: 'Thickness d', unit: 'nm', type: 'num', pos: true },
 };
-const META_OF = { cv: { cat: ['rate', 'area'], any: ['rate'] }, gcd: { any: ['current', 'currentUnit'] }, iv: { cat: ['ref', 'pH', 'area', 'Ru', 'comp', 'load', 'rf', 'sites'], ely: ['hfr', 'fe'], rfb: ['area', 'soc', 'hfr'], any: [] } };
+const META_OF = { cv: { cat: ['rate', 'area'], any: ['rate'] }, gcd: { any: ['current', 'currentUnit'] }, film: { any: ['filmL', 'filmW', 'filmD'] }, iv: { cat: ['ref', 'pH', 'area', 'Ru', 'comp', 'load', 'rf', 'sites'], ely: ['hfr', 'fe'], rfb: ['area', 'soc', 'hfr'], any: [] } };
 export const metaFor = (tech, kind) => META_OF[kind]?.[tech] || META_OF[kind]?.any || [];
 
 /* ---------- numbers typed by the user ---------- */

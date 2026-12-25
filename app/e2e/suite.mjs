@@ -6,6 +6,7 @@ import { check, file, near } from './driver.mjs';
 import { demoCv } from '../src/suite/cv.mjs';
 import { demoGcd, demoRfb } from '../src/suite/gcd.mjs';
 import { demoPiezo } from '../src/suite/piezo.mjs';
+import { demoFilm } from '../src/suite/film.mjs';
 import { demoSim, demoSimForm } from '../src/suite/simulation.mjs';
 import { demoCat, demoEly } from '../src/suite/catalysis.mjs';
 import { LIBRARY_COMMIT, LIBRARY_PINS } from '../src/version.mjs';
@@ -75,6 +76,13 @@ await check('suite: electrolyzer', async t => {
   await step('losses and energy', async () => { await p.click('#tab-ely-cell'); await form({ ...sys, jT: '1 2' }); await run(); near(await value('Reversible voltage E_rev'), 1.1825, 1e-4); near(+(await cells('At the chosen currents', 'Ohmic loss'))[0], 0.1, 1e-6); await shot('ely-cell'); });
   await step('durability uses the same cell', async () => { await p.click('#tab-ely-dur'); await run(); near(+(await cells('Durability', 'Rise'))[0], 20, 1e-2); });
   await step('save and reopen', () => reopen(t, 'ely.kpa.json'));
+});
+await check('suite: film conductivity', async t => {
+  const { step, tech, bring, run, value, cells, text, shot } = t; const p = t.p;
+  await step('import two films with their sizes; σ of both', async () => { await tech('film'); await bring(files(demoFilm), facts(t, demoFilm)); await p.click('#tab-film-4band'); await run(); const s = (await cells('Films', 'σ (S/cm)')).map(Number); near(s[0], 1, 1e-3); near(s[1], 800, 1e-3); assert.match(await text('#headline'), /Conductivity σ/); await shot('film'); });
+  await step('a changed thickness makes it out of date; without it there is still a sheet resistance', async () => { const d = p.locator('#panel input[id$="-filmD"]').first(), id = await d.getAttribute('id'); await t.set(`[id="${id}"]`, ''); assert.equal(await text('#result-state'), 'out of date'); await run(); assert.match(await text('#suite-result'), /no conductivity: enter the film thickness/); await t.set(`[id="${id}"]`, '100'); await run(); });
+  await step('save and reopen', () => reopen(t, 'film.kpa.json'));
+  await step('an EC-Lab file of a resistor dropped at home opens here', async () => { await p.click('#new'); await p.waitForSelector('#start'); const l = [1, 2, 3, 2].flatMap((i, s) => Array.from({ length: 20 }, (_, k) => [s * 5 + k / 4, i * 0.002, i].join('\t'))); await p.setInputFiles('#file-input', file('resistor.mpt', ['EC-Lab ASCII FILE', 'Nb header lines : 6', '', 'Galvanostatic Cycling with Potential Limitation', '', 'time/s\tEwe/V\tI/mA', ...l].join('\n'))); await p.waitForSelector('#ds-kind'); assert.equal(await p.inputValue('#ds-kind'), 'film'); await p.click('#ds-ok:enabled'); await p.waitForSelector('#datasets li'); await p.click('#tab-film-4band'); await run(); near(await value('Resistance between the inner bands'), 2, 1e-6); });
 });
 await check('suite: piezoionic', async t => {
   const { step, tech, bring, form, run, value, cells, text, shot } = t; const p = t.p; let log;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the portable Windows candidate: the committed app plus a private copy of Python.
+"""Build the portable Windows version: the committed app plus a private copy of Python.
 
 Usage: python tools/build_windows.py [--out dist] [--python-package python.nupkg]
 Works on any system with git and Python 3.8+. The same commit gives the same zip, byte for byte: files come from the
@@ -75,7 +75,7 @@ def main():
     files["README.txt"] = text.replace("\r\n", "\n").replace("\n", "\r\n").encode()
     files.update(runtime(args.python_package))
     files["BUILD.json"] = (json.dumps({
-        "name": "KPA Electrochemistry", "version": version, "status": "candidate for owner testing, not a release",
+        "name": "KPA Electrochemistry", "version": version, "status": "release; not yet compared with known results of real measurements",
         "commit": commit, "python": {"version": PYTHON, "source": URL, "sha256": SHA256},
         "files": {n: hashlib.sha256(files[n]).hexdigest() for n in sorted(files)}}, indent=1) + "\n").encode()
     top = f"KPA-Electrochemistry-{version}-windows-x64"

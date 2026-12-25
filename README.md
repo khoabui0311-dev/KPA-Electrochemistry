@@ -1,6 +1,6 @@
 # KPA Electrochemistry
 
-Local app for electrochemistry in seven techniques next to impedance, all in one project file:
+Local app for electrochemistry in eight techniques next to impedance, all in one project file:
 
 | Technique | What it calculates |
 |---|---|
@@ -10,10 +10,11 @@ Local app for electrochemistry in seven techniques next to impedance, all in one
 | **Electrocatalysis** | LSV with RHE and ohmic correction, Tafel, C_dl/ECSA, stability, Faradaic efficiency |
 | **Electrolyzer** | Losses, efficiency, kWh/kg, durability |
 | **Flow battery** | Cycling, polarization (ASR, peak power), OCV/Nernst, pseudo-OCV, crossover |
+| **Film conductivity** | 4-band method: resistance, sheet resistance and electronic conductivity σ of a film such as PEDOT:PSS |
 | **Piezoionic** | Rise and decay times, sensitivity, lock-in, load-log alignment, Butler–Volmer, D and k⁰; time scales and transport from a circuit fit that you confirm |
 | **Piezoionic simulation** | Voltage of a gel under load (1D, 2D, 3D); E, permeability and up to five parameters from measurements; field maps, parts of the voltage, comparison with a recording, mesh and time-step study |
 
-Status: **candidate**, not a release: tested with calculated data only. The numbers of 2.0 come from the same tools as those of 1.2; what is qualified, known limits and the owner test: **[docs/BETA-1.2.md](docs/BETA-1.2.md)**. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
+Status: **version 2.0.0**. All calculations are tested with calculated data; comparison with real measurements is still open. The numbers of 2.0 come from the same tools as those of 1.2; what is qualified, known limits and the owner test: **[docs/BETA-1.2.md](docs/BETA-1.2.md)**. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
 
 ## Start
 
@@ -53,9 +54,9 @@ Limits:
 - The checksums in a project file show changes; they do not protect against someone who recomputes them. Results saved before 1.1.0-rc.2 have none and say so.
 - Every temperature has the same weight in the Arrhenius and VTF fits.
 
-## Windows test version
+## Windows version
 
-`python tools/build_windows.py` makes `dist/KPA-Electrochemistry-…-windows-x64.zip`: extract, double-click `KPA Electrochemistry.cmd`; no Python needed. For the owner's test only, not for passing on. It is not signed, so Windows may warn.
+`python tools/build_windows.py` makes `dist/KPA-Electrochemistry-…-windows-x64.zip`: extract, double-click `KPA Electrochemistry.cmd`; no Python needed. It is not signed, so Windows may warn.
 
 ### Owner test with real files
 
