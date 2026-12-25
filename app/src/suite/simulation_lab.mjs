@@ -4,7 +4,7 @@ import { PzSim, engineParams } from '../../lib/kpa_pzsim.mjs';
 import * as A from '../../lib/kpa_pzsim_analysis.mjs';
 import { complete, increasing, refuse } from './workflow.mjs';
 import { SIM_LIBRARY_COMMIT } from '../version.mjs';
-import { CELL, METHOD, toCase, inputsTable, timesTable, EIGHT, widened, accuracy, unresolved, oneWay, NOT_RESOLVED } from './simulation.mjs';
+import { CELL, METHOD, toCase, inputsTable, timesTable, EIGHT, widened, accuracy, unresolved, oneWay, NOT_RESOLVED, still, silent } from './simulation.mjs';
 import { mapOf, LIMIT } from './fieldmap.mjs';
 
 const TOOL = 'KPA-PZSIM-01, KPA-PZSIM-02', is3 = f => f.geo === '3d', is2 = f => f.geo === '2d', g4 = v => +v.toPrecision(4), big = a => a.reduce((b, v, i) => (Math.abs(v) > Math.abs(a[b]) ? i : b), 0);
@@ -27,10 +27,10 @@ const stepOf = (s, t) => { if (t > endOf(s) * (1 + 1e-9)) refuse(`The simulation
 
 /* what every one of these results says about its own accuracy */
 export function trust(R, q, s, steps) {
-  accuracy(R, q, s); oneWay(R, q); const d = A.drainageLayer(s); if (steps === 8 && s.needMech && s.out.V.some(v => v)) R.warn(EIGHT); if (q.model === 'pnp') widened(R, s, q);
+  accuracy(R, q, s); oneWay(R, q); const d = A.drainageLayer(s); if (steps === 8 && s.needMech && !silent(q) && s.out.V.some(v => v)) R.warn(EIGHT); if (q.model === 'pnp') widened(R, s, q);
   const c = A.conservation(s), rows = [['Salt', c.salt.error, 'of the salt at the start', 1e-6]]; if (c.liquid) rows.push(['Liquid', c.liquid.error, 'of the liquid at the start', 1e-6]); if (c.charge) rows.push(['Charge', c.charge.error, 'A', Math.max(1e-13, 2 * c.charge.rounding)]);
-  for (const r of rows) if (!(r[1] <= r[3])) R.warn(`${r[0]} is not conserved in this simulation (error ${r[1].toExponential(1)} ${r[2]}): do not use it.`); if (c.strain) rows.push(['Compression, from the flow against the elements', c.strain.error, 'of the largest mean compression', null]);
-  if (c.strain?.error > 0.1) R.warn(`The compression of the gel from the flow and from the elements differs by ${g4(100 * c.strain.error)} % of its largest mean: the mesh is too coarse for this load.`);
+  for (const r of rows) if (!(r[1] <= r[3])) R.warn(`${r[0]} is not conserved in this simulation (error ${r[1].toExponential(1)} ${r[2]}): do not use it.`); if (c.strain && !still(q)) rows.push(['Compression, from the flow against the elements', c.strain.error, 'of the largest mean compression', null]);
+  if (c.strain?.error > 0.1 && !still(q)) R.warn(`The compression of the gel from the flow and from the elements differs by ${g4(100 * c.strain.error)} % of its largest mean: mesh or time steps are too coarse for this load. Refine both together; it does not say which.`);
   R.table('Balances of the simulation', ['Quantity', 'Largest error', 'Relative to', 'Limit'], rows, 'Recomputed from the stored fields, which hold about 7 digits. The last row compares two discretisations and has no limit; it shrinks when mesh and time steps are refined together.');
   R.table('Mesh and steps', ['Cells', 'Unknowns', 'Time steps', 'Most Newton steps', 'Mechanics steps per doubling', 'Cells in the layer drained during a ramp'], [[countsOf(q).filter((v, i) => v > 1 || i).join(' × '), A.cost(countsOf(q), { mode: q.cfg === 'plane' ? '3d' : '2d', pnp: q.model === 'pnp' }).unknowns, s.out.t.length - 1, c.newton.most, s.needMech ? steps : null, d ? d.cells : null]]);
 }

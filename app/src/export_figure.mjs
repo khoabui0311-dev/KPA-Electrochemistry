@@ -3,6 +3,7 @@ import { points, curvePoints } from './plots.mjs';
 import { curve, residuals, isFitStale } from './fit.mjs';
 import { isEdited, stateOf } from './integrity.mjs';
 import { TEMP_FIGURES, temperaturePanel, isSeriesStale, isArcOpen, arcJumps, oneArcNote } from './series.mjs';
+import { starNote } from './results.mjs';
 import { ohmUnit } from './scale.mjs';
 import { figure, STYLE } from './figure.mjs';
 import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
@@ -50,6 +51,7 @@ export function buildFigure(project, o, now = new Date()) {
       for (const w of seriesReasons(q.result)) remarks.add(`Check: ${w}`, q.group);
       if (q.result.warnings.length) notes.push(`${q.group}: ${q.result.warnings.join(' ')}`);
       const note = oneArcNote(project, q.group); if (note) { notes.push(`${q.group}: ${note}`); remarks.add('One arc in the fit: membrane or electrode is the user\'s assignment, the fit cannot establish it', q.group); }
+      const star = starNote(project, q.result.inputs); if (star) { notes.push(`${q.group}: ${star}`); remarks.add('Not the results marked ★ for reporting: other conductivities of the same samples', q.group); }
       const open = q.result.points.filter(p => p.sigma !== null && !p.used).length;
       if (open) notes.push(`${q.group}: ${open} point${open > 1 ? 's' : ''} outside the fit ${o.kind === 'tempres' ? 'left out' : 'drawn open'}.`);
       sources.push({ series: q.group, status: q.state.csv, stale: q.stale, arrhenius: q.result.arr, vtf: q.result.vtf, points: q.result.points.length, calculated: q.result.computedAt });

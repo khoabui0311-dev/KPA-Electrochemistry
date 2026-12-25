@@ -317,7 +317,8 @@ export function capCycles({ C = 1, R = 0.5, I = 0.01, n = 3, fade = 0, dt = 1, e
 }
 export function demoGcd() {
   const f = [10, 20, 50].map(i => { const s = capCycles({ I: i / 1e3, dt: 2 / i, n: 3 }); return { name: `demo_capacitor_${i}mA.csv`, text: lines('time (s),V (V),I (mA)', s.t, s.V, s.I.map(x => x * 1e3)), kind: 'gcd' }; }), s = capCycles({ I: 0.05, dt: 0.1, n: 30, fade: 0.005 });
-  return [...f, { name: 'demo_cycling.csv', text: lines('time (s),V (V),I (mA)', s.t, s.V, s.I.map(x => x * 1e3)), kind: 'gcd' }];
+  const h = Array.from({ length: 145 }, (_, i) => i / 6);
+  return [...f, { name: 'demo_capacitor_self_discharge.csv', text: lines('time (h),V (V)', h, h.map(x => 0.95 * Math.exp(-x / 60))), kind: 'timeE' }, { name: 'demo_cycling.csv', text: lines('time (s),V (V),I (mA)', s.t, s.V, s.I.map(x => x * 1e3)), kind: 'gcd' }];
 }
 export function demoRfb() {
   const r = RFB.cyclingRun({ jmA: 100, ncyc: 8, kDay: 0.05, Ix: 0.002 }), t = [], V = [], A = []; let s = 1;

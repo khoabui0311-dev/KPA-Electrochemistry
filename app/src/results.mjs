@@ -31,6 +31,13 @@ export const quantityName = r => (r.quantity === 'diam' ? 'arc diameter' : r.qua
 export const sourceText = r => (r.inputs.method === 'circuit' ? `Circuit fit: ${r.use.join(' + ')} of ${r.circuit}` : `Resistance panel: ${methodName(r.inputs.method)}`);
 /* the results of a sample: graphical (or typed) and from the circuit fit, each with its own state */
 export const resultsOf = (project, x) => [x.result && { source: 'graph', key: `${x.id}.result`, r: x.result, stale: isStale(project, x) }, x.fitSigma && { source: 'fit', key: `${x.id}.fitSigma`, r: x.fitSigma, stale: isSigmaStale(project, x) }].filter(Boolean);
+/* σ of the ★ result and σ of the series, where they are not the same saved result: said, nothing is exchanged. inputs: of the
+   stored series, or of the one that would be calculated now -> text or '' */
+export function starNote(project, inputs) {
+  const from = inputs.settings.source; if (!SOURCES[from]) return '';
+  const list = inputs.points.flatMap(p => { const x = project.spectra.find(q => q.id === p.id), o = x && resultsOf(project, x).find(q => markOf(project, x, q)?.ok); return o && p.sigma !== null && (o.source !== from || o.r.computedAt !== p.at) ? [`${x.name}: ${p.sigma.toExponential(3)} S/cm here, ★ ${o.r.sigma === null ? 'without σ' : `${o.r.sigma.toExponential(3)} S/cm`} (${sourceText(o.r)})`] : []; });
+  return list.length ? `This series uses conductivities from "${SOURCES[from]}" that are not the results marked ★ for reporting. ${list.join('; ')}. Nothing was exchanged: choose the other source of the series, or mark the other result, if this is not intended.` : '';
+}
 // only in a project where the user marked something; other files keep the columns they always had
 const MARK = ['Marked for reporting by the user', (x, r, c) => markText(markOf(c.project, x, c.o))];
 /* header and one row per result; cell: how text is made safe (a workbook needs nothing, its text cells are never formulas) */
@@ -60,6 +67,7 @@ export function seriesRows(project, cell = text) {
     if (blank) pars.push([o.group, st, 'Not verified', 'The fit columns are empty: nothing is calculated from parameters that are not verified.']);
     for (const w of r.warnings) pars.push([o.group, st, 'Warning', w]);
     const note = oneArcNote(project, o.group); if (note) pars.push([o.group, st, 'Interpretation', note]);
+    const star = starNote(project, r.inputs); if (star) pars.push([o.group, st, 'Other result marked', star]);
   }
   return [...rows, [], ...pars].map(l => l.map(c => cell(c ?? null)));
 }
