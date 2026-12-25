@@ -25,6 +25,7 @@ import { emptyState } from '../ui/start.mjs';
 import { more, isSimple } from '../ui/prefs.mjs';
 import { splitForm, saysOf, tabName } from '../ui/simple.mjs';
 import { headline } from '../ui/headline.mjs';
+import { sceneView } from '../ui/scene_view.mjs';
 import { replaced } from '../ui/examples.mjs';
 import { ranges, parseRanges } from '../ranges.mjs';
 
@@ -90,7 +91,8 @@ export function createStudio({ project, render, setStatus, download, details, ch
       h('p', { class: 'meta' }, `${r.tool} · ${r.computedAt.slice(0, 19).replace('T', ' ')} UTC${r.inputs.datasets.length ? ` · ${r.inputs.datasets.map(d => r.names[d.id] || d.id).join(', ')}` : ''}`),
       stale && h('p', { class: 'msg warn' }, 'Data or settings have changed since this was calculated. The values below are the old ones; press Calculate for new ones.'),
       headline(wf.id, r, stale),
-      r.warnings.map(w => h('p', { class: 'msg warn' }, w)),
+      r.scenes && sceneView(r),
+      r.scenes && isSimple() ? [r.limit && h('p', { class: 'msg warn' }, r.limit), h('p', { class: 'msg warn' }, 'A simulation, not a measurement. Read it as a direction, not as a number for your gel.'), more('scene-warnings', `${r.warnings.length} remarks on the accuracy of these numbers`, r.warnings.map(w => h('p', { class: 'msg warn' }, w)))] : r.warnings.map(w => h('p', { class: 'msg warn' }, w)),
       r.values.length > 0 && h('div', { class: 'scroll-x values' }, h('table', { id: 'result-values' }, h('thead', {}, h('tr', {}, r.values.some(q => q.of) && h('th', {}, 'Of'), ['Quantity', 'Value', '± (standard error)', 'Unit', 'Remark'].map(t => h('th', {}, t)))), h('tbody', {}, r.values.map(q => h('tr', {}, r.values.some(z => z.of) && h('td', { class: 'left' }, q.of), h('td', { class: 'left' }, q.name), h('td', { class: 'wrap' }, cell(q.value) || '–'), h('td', {}, cell(q.se)), h('td', { class: 'left' }, q.unit), h('td', { class: 'left wrap' }, q.note)))))),
       h('div', { class: 'figs' }, r.figures.flatMap((f, i) => panelsOf(f).map((p, k) => { const o = plotOf(`res-${wf.id}-${i}-${k}`, { title: `${f.title}${f.panels.length > 1 ? ` (${k + 1})` : ''}`, x: p.x.scale, y: p.y.scale, xl: p.x.label, yl: p.y.label, zero: p.zero }, id => f.panels[k].series[+id.slice(1)].ds), key = r.id;
         if (o.owner !== key) { o.view = null; o.owner = key; }
@@ -169,7 +171,7 @@ export function createStudio({ project, render, setStatus, download, details, ch
     const bad = String(form[f.k] ?? '') !== '' && checkField(f, form[f.k]).bad;
     const options = f.type === 'dataset' ? P().datasets.filter(d => f.kinds.includes(d.kind)).map(d => [d.id, d.name]) : f.options;
     const value = options ? (options.some(([a]) => a === form[f.k]) ? form[f.k] : '') : form[f.k];
-    return h('div', {}, h('label', { class: `field${options || f.type === 'nums' || f.type === 'text' ? ' long' : ''}${bad ? ' bad' : ''}` }, h('span', {}, f.label, f.req && value === '' && h('b', { class: 'need', title: 'needed' }, ' *')), options ? h('select', { id, value, onchange: e => set(e.target.value) }, h('option', { value: '' }, f.req ? 'choose…' : 'none'), options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, value, placeholder: f.ph || '', inputmode: f.type === 'num' ? 'decimal' : null, onchange: e => set(e.target.value.trim()) }), h('span', { class: 'unit' }, f.unit || '')), bad && h('small', { class: 'hint' }, bad), f.help && h('p', { class: 'help' }, f.help));
+    return h('div', {}, h('label', { class: `field${options || f.type === 'nums' || f.type === 'text' ? ' long' : ''}${f.wide ? ' whole' : ''}${bad ? ' bad' : ''}` }, h('span', {}, f.label, f.req && value === '' && h('b', { class: 'need', title: 'needed' }, ' *')), options ? h('select', { id, value, onchange: e => set(e.target.value) }, h('option', { value: '' }, f.req ? 'choose…' : 'none'), options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, value, placeholder: f.ph || '', inputmode: f.type === 'num' ? 'decimal' : null, onchange: e => set(e.target.value.trim()) }), h('span', { class: 'unit' }, f.unit || '')), bad && h('small', { class: 'hint' }, bad), f.help && h('p', { class: 'help' }, f.help));
   }
   function formPanel(wf) {
     const form = formOf(P(), wf), sel = selection(P(), wf), keys = wf.meta || [], r = resultsOf(wf).find(q => !q.kept);
@@ -177,7 +179,7 @@ export function createStudio({ project, render, setStatus, download, details, ch
       wf.kinds && h('p', { class: 'meta', id: 'uses' }, sel.length ? `Uses: ${sel.map(d => d.name).join(', ')}` : `Tick a dataset on the left: ${wf.kinds.map(k => KINDS[k].name.toLowerCase()).join(' or ')}.`),
       keys.length > 0 && sel.length > 0 && h('details', { open: sel.some(d => (wf.metaReq || []).some(k => !d.meta[k])) || (sel.length <= 6 && !(isSimple() && sel.every(d => keys.some(k => d.meta[k])))) }, h('summary', {}, 'Stated for each dataset'), h('div', { class: 'scroll-x' }, h('table', { class: 'grid-field' }, h('thead', {}, h('tr', {}, h('th', {}, ''), keys.map(k => h('th', {}, META[k].label, META[k].unit && h('small', {}, META[k].unit))))), h('tbody', {}, sel.map(d => h('tr', {}, h('td', { class: 'left' }, d.name), keys.map(k => { const id = `m-${d.id}-${k}`, set = x => edit(() => { d.meta[k] = x; errors.delete(wf.id); }), need = (wf.metaReq || []).includes(k) && !d.meta[k]; return h('td', {}, META[k].type === 'select' ? h('select', { id, class: need ? 'bad' : '', value: d.meta[k] ?? '', onchange: e => set(e.target.value) }, h('option', { value: '' }, '…'), META[k].options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, class: `num${need || checkField(META[k], d.meta[k]).bad ? ' bad' : ''}`, value: d.meta[k] ?? '', onchange: e => set(e.target.value.trim()) })); }))))))),
       wf.max === 1 && sel.length > 1 && h('div', { class: 'one-only', id: 'one-only' }, 'This calculation takes one dataset. Use only:', h('div', { class: 'actions' }, sel.slice(0, 8).map(d => h('button', { type: 'button', class: 'mini', id: `only-${d.id}`, onclick: () => edit(() => { sel.forEach(q => { if (q !== d) use(q, false); }); errors.delete(wf.id); }) }, d.name)))),
-      grouped(now) ? partsPanel(wf, form) : splitPanel(wf, form),
+      grouped(now) && wf.id !== 'sim-virtual' ? partsPanel(wf, form) : splitPanel(wf, form),
       (errors.get(wf.id) || []).map(t => h('p', { class: 'msg error' }, t)),
       h('div', { class: 'run' }, wf.kinds && h('p', { class: 'meta', id: 'scope' }, sel.length ? `Uses ${sel.length} dataset${sel.length === 1 ? '' : 's'}: ${sel.map(d => d.name).join(', ')}` : 'No dataset is ticked for this calculation.'), h('p', { class: 'actions' }, h('button', { type: 'button', class: 'primary', id: 'run', disabled: runner.busy > 0, onclick: () => start(wf) }, wf.verb || 'Calculate'), runner.busy > 0 && h('button', { type: 'button', id: 'stop', onclick: () => { runner.cancel(); progress = ''; render(); setStatus('Stopped; nothing changed.'); } }, 'Stop'), runner.busy > 0 && h('span', { id: 'progress' }, progress || 'calculating…'))),
       r && isStale(P(), wf, r) && h('p', { class: 'help' }, 'The result shown is out of date.')];
@@ -253,7 +255,7 @@ export function createStudio({ project, render, setStatus, download, details, ch
   }
 
   function renderAll(ws, t) {
-    now = t; const T = tech(t), p = P(); v.tab[t] ||= t === 'sim' && !datasetsFor(p, t).length ? 'sim-run' : T.kinds.length ? 'data' : T.workflows[0].id;       // a simulation needs no data
+    now = t; const T = tech(t), p = P(); v.tab[t] ||= t === 'sim' && !datasetsFor(p, t).length ? T.workflows[0].id : T.kinds.length ? 'data' : T.workflows[0].id;       // a simulation needs no data
     if (v.selected && !p.datasets.some(d => d.id === v.selected.id)) v.selected = null;
     if (!el.side.isConnected) fill(ws, ...cols);
     const top = [el.center.scrollTop, el.panel.scrollTop], wf = wfNow(), tab = (id, label, n) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, title: T.workflows.find(w => w.id === id)?.title, 'aria-selected': String(v.tab[t] === id), onclick: () => { v.tab[t] = id; el.center.scrollTop = 0; keepFocus(render); } }, label, n > 0 && h('small', {}, ' ✓'));

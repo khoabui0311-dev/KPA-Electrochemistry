@@ -34,6 +34,19 @@ await check('version 2: home and views', async t => {
   });
 }, { home: true });
 
+await check('version 2: press a gel', async t => {
+  const { p, step, text } = t;
+  await step('simple view: a question, few inputs, one click; the picture follows the five steps', async () => {
+    await p.click('#detail-simple'); await p.click('#tech-sim'); assert.equal(await p.inputValue('#f-vary'), 'none'); assert.ok(await p.locator('#more-sim-virtual').evaluate(e => !e.open)); await t.run(); await p.waitForSelector('#scene');
+    for (const [id, re] of [['before', /Nothing moves/], ['press', /squeezes the liquid/], ['hold', /flows out/], ['release', /load goes away/], ['rest', /pressure of the liquid/]]) { await p.click(`#scene-${id}`); assert.match(await text('#scene-says'), re); }
+    assert.match(await text('#suite-result'), /simulated, not measured/); assert.match(await text('#suite-result'), /not as a number for your gel/); await p.click('#scene-play'); await p.waitForFunction(() => !/Nothing moves/.test(document.querySelector('#scene-says').textContent)); await p.click('#scene-play'); await t.shot('v2-press-a-gel');
+  });
+  await step('another question compares two gels; the picture comes back with the project', async () => {
+    await p.selectOption('#f-vary', 'level'); await t.set('#f-v_x_level', '5 20'); await t.set('#f-vn', '1'); await t.run(); await p.waitForSelector('#scene-run-1'); await p.click('#scene-run-1'); assert.equal(await p.getAttribute('#scene-run-1', 'aria-pressed'), 'true');
+    const f = await t.save('#save', 'gel.kpa.json'); await p.setInputFiles('#project-input', f); await p.waitForFunction(() => /[Oo]pened/.test(document.querySelector('#status').textContent)); await p.click('#tech-sim'); await p.waitForSelector('#scene-run-1');
+  });
+});
+
 await check('version 2: temperature program', async t => {
   const { p, step, text } = t;
   await step('21 spectra from the home screen, one dialog', async () => { await p.click('#home'); await p.setInputFiles('#file-input', EIS); await p.waitForSelector('#im-ok:enabled'); await p.check('#im-same'); await p.click('#im-ok'); await p.waitForSelector('dialog', { state: 'detached' }); await p.waitForSelector('#datasets li'); assert.equal(await p.locator('#datasets li').count(), EIS.length); });

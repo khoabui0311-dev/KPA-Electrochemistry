@@ -40,6 +40,7 @@
 ## KPA-PIEZO-01 (`app/lib/kpa_piezo.mjs`): technique Piezoionic
 | Library function | In the app | State |
 |---|---|---|
+| `detectEvents` (the rest is the app's own, `app/src/suite/piezo_history.mjs`) | Every press, and what to test next; raw OCV fitted with M0 to M2 and tested on presses it has not seen | integrated; the models describe a curve and do not identify a mechanism |
 | `loadChannel`, `detectEvents` | Load as stress, force, strain, displacement or analog signal; events from the load, the voltage or typed | integrated |
 | `analyzeEvents`, `medianTaus`, `sensitivitySummary` | Events: τ, amplitude, sensitivity; the model is chosen by the user | integrated |
 | `fitWholeRecording` | Fit of the whole recording | integrated |
@@ -67,6 +68,7 @@ Every curve and record of a simulation is marked "simulated, not measured".
 |---|---|---|
 | `caseParams`, `CASES`, `caseNote`, `DEF` | The five examples as buttons that fill the form, with their description; values left as in the example gel are listed as such | integrated |
 | `problems`, `inputProblems`, `engineProblems`, `engineParams` | Units, ranges and refusals by name | integrated |
+| `PzSim` through `simulation_lab.mjs` | Press a gel and see what happens: a question, few inputs, a picture of the pressure and flow of the liquid step by step; one input changed from run to run | integrated, exploratory; the picture is for discs only |
 | `simulate`, `PzSim`, `PzFit` | Simulate the voltage: layer (1D), disc (2D), strip (3D); thin or resolved double layers; press and release, measured load, given pressure difference; progress and Stop; optional second run with a finer mesh | integrated |
 | `scalesOf` | Characteristic times and lengths | integrated |
 | `MAT` (bulk values of three gels without the electrodes) | the same numbers are in the five examples | not offered separately |

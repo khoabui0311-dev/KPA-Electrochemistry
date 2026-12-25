@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { newProject, add, run, val, col, csv } from './suite_util.mjs';
 import { formOfCase } from '../src/suite/simulation.mjs';
 import { changeOf } from '../src/suite/simulation_virtual.mjs';
+import { isScene } from '../src/suite/scene.mjs';
 import { simulate, caseParams } from '../lib/kpa_pzsim.mjs';
 const near = (a, b, tol, m) => assert.ok(Number.isFinite(a) && Math.abs(a - b) <= tol, `${m || ''} ${a} vs ${b}`), ok = r => { assert.equal(r.errors, undefined, String(r.errors)); return r; }, table = (r, t) => r.tables.find(q => q.title === t), answer = (r, re) => table(r, 'What this recording says').rows.find(x => re.test(x[0]))[1];
 /* ramp of a load from 0 to 1 in R seconds, passed through dz/dt = dx/dt − z/τ */
@@ -43,4 +44,17 @@ test('virtual experiment: a more permeable gel gives more voltage; inputs that a
   const r = ok(await run(newProject(), 'sim-virtual', { ...FAST, vary: 'kap', v_x_kap: '1e-16 1e-17', vn: '1' })), pk = col(r, 'Runs', 'First peak'); assert.deepEqual(col(r, 'Runs', 'Permeability'), [1e-17, 1e-16]); assert.ok(pk[1] > 3 * pk[0]); assert.match(val(r, 'Peak of the first press'), /grows/); assert.match(r.warnings.join(' '), /changes several at once/);
   for (const [o, re] of [[{ v_x_rest: '5' }, /two different/], [{ vary: 'rp', iface: 'block' }, /interface with a leak/], [{ lkind: 'gradient' }, /press and release/], [{ v_x_rest: '1 2 3 4 5 6 7 8 9' }, /at most 8/]]) assert.match((await run(newProject(), 'sim-virtual', { ...FAST, vary: 'rest', ...o })).errors.join(' '), re);
   assert.equal(changeOf([1, 2, 4], 0), 'grows, 4 times'); assert.equal(changeOf([4, 1, 2], 0), 'changes by 4 times, not in one direction'); assert.equal(changeOf([-1, 1], 0.1), 'changes its sign'); assert.match(changeOf([0, 0], 0.1), /about zero/);
+});
+test('press a gel: the picture holds the cells of the solver, and the sentences the numbers of the run', async () => {
+  const f = { ...FAST, vary: 'none', rest: '20', levels: '10 40' }, r = ok(await run(newProject(), 'sim-virtual', f)), [c] = r.scenes, s = simulate(caseParams('neutral', { nr: 10, nz: 4, hold: 10, rest: 20, levels: '10' })), a = caseParams('neutral').rest0;
+  assert.equal(r.scenes.length, 1); assert.ok(isScene(c) && isScene(JSON.parse(JSON.stringify(c)))); assert.deepEqual([...new Set(c.frames.map(q => q.phase))], ['before', 'press', 'hold', 'release', 'rest']);
+  const V = t => s.V[s.t.findIndex(q => q >= t - 1e-9)] * 1e3, V0 = V(a); near(val(r, 'Voltage when you press'), Math.max(...c.V), 1e-4); for (const q of c.frames) near(q.V, V(q.t + a) - V0, 0.02 * Math.max(...c.V), `${q.phase} ${q.t}`);
+  const top = c.frames.filter(q => q.phase === 'press').at(-1); assert.ok(top.down > 0, 'the press moves down'); assert.ok(top.flow[4] > 0, 'liquid leaves the pressed part'); assert.ok(Math.max(...top.p) > 5 && Math.max(...top.p) < 15);
+  assert.match(top.says, /not pushed equally/); assert.match(c.frames.filter(q => q.phase === 'hold').at(-1).says, /% of the voltage is left/); for (const bad of [{ frames: [] }, { V: [1] }, { frames: [{ ...top, p: [1] }] }, { frames: [{ ...top, phase: 'x' }] }]) assert.equal(isScene({ ...c, ...bad }), false);
+});
+test('press a gel: the reason follows the inputs; a sweep shows its first and last value; a strip has no picture', async () => {
+  const says = async o => ok(await run(newProject(), 'sim-virtual', { ...FAST, vary: 'none', rest: '10', ...o })).scenes[0].frames.find(q => q.phase === 'press').says;
+  assert.match(await says({ zf: '-1', cf: '0.1' }), /more ions of one sign/); assert.match(await says({ kc: '0.1' }), /electrode reacts/);
+  const r = ok(await run(newProject(), 'sim-virtual', { ...FAST, vary: 'level', v_x_level: '5 10 20', vn: '1', rest: '10' })); assert.equal(r.scenes.length, 2); assert.match(r.scenes[0].name, /: 5 /); assert.match(r.scenes[1].name, /: 20 /);
+  assert.equal(ok(await run(newProject(), 'sim-virtual', { ...FAST, geo: '1d', vary: 'none', rest: '10', nz: '12' })).scenes, undefined);
 });

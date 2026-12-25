@@ -293,3 +293,12 @@ dialog.program { width: min(1060px, 96vw); } .program-cols { display: grid; grid
 dialog.ask .buttons { flex-wrap: wrap; } dialog.ask .buttons:has(> :nth-child(6)) { display: grid; grid-template-columns: 1fr 1fr; } dialog.ask .buttons:has(> :nth-child(6)) button { text-align: left; padding: 8px 12px; }
 /* several warnings of one result read as one list */
 .result > .msg.warn + .msg.warn { margin-top: -5px; border-top-left-radius: 0; border-top-right-radius: 0; } .result > .msg.warn { padding: 3px 10px; font-size: 13px; }
+
+/* ---------- what happens in the gel ---------- */
+.scene { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 12px 0; max-width: 900px; } .scene svg { display: block; width: 100%; height: auto; } .scene svg text { fill: var(--ink-2); font-size: 13px; } .scene svg text.on-metal { fill: #fff; font-weight: 600; }
+.scene-steps { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .scene-steps button b { margin-right: 6px; } .scene button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.scene-says { font-size: 17px; line-height: 1.45; margin: 12px 0 2px; min-height: 3em; } .scene-runs { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.scene .metal { fill: #4b5c63; } .scene .flow { stroke: #16242a; stroke-width: 2; fill: none; stroke-linecap: round; } .scene .force { stroke: var(--accent); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.scene-key { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; color: var(--ink-2); font-size: 13px; margin: 0 0 10px; } .scene .scene-key .ramp { width: 130px; height: 11px; border-radius: 3px; }
+.scene .band { fill: var(--used); } .scene .band.b2 { fill: var(--page); } .scene .volt { stroke: var(--accent); stroke-width: 2.5; fill: none; } .scene .zero { stroke: var(--axis); stroke-dasharray: 3 4; } .scene .now { stroke: var(--ink-2); stroke-width: 1; } .scene .now-dot { fill: var(--late); stroke: var(--surface); stroke-width: 2; } .scene input[type=range] { width: 100%; }
+.field.whole { grid-template-columns: 1fr; } .field.whole .unit:empty { display: none; }
