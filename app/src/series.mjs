@@ -6,7 +6,7 @@ import { typed, isStale } from './analysis.mjs';
 import { isSigmaStale, readCircuit } from './fit.mjs';
 import { isEdited } from './integrity.mjs';
 import { swaps, partsOf, unresolved } from './arcs.mjs';
-import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
+import { APP_VERSION, MEMBRANE_COMMIT } from './version.mjs';
 
 const CHECKS = 2;                                                           // version of the checks below; older series are marked out of date
 export const { TK, RG, KB } = Memb;                                          // 273.15 K; J/(mol K); eV/K
@@ -61,7 +61,7 @@ export function seriesInputs(project, group) {
   const { settings: s } = seriesOf(project, group);
   const used = ['source', 'tmin', 'tmax', 'branch', 'tolT', 'scatter', 'arrForm', 'vtfForm', 't0Mode', ...(s.t0Mode === 'fixed' ? ['t0'] : s.t0Mode === 'tg' ? ['tg', 'offset'] : [])];
   const { key } = arcJumps(project, group);                                    // recorded only where a confirmation was needed
-  return { settings: { ...Object.fromEntries(used.map(k => [k, String(s[k]).trim()])), ...(key && s.arcsOk === key ? { arcsOk: key } : {}) }, library: LIBRARY_COMMIT, checks: CHECKS,
+  return { settings: { ...Object.fromEntries(used.map(k => [k, String(s[k]).trim()])), ...(key && s.arcsOk === key ? { arcsOk: key } : {}) }, library: MEMBRANE_COMMIT, checks: CHECKS,
     points: members(project, group).map(x => { const r = chosen(x, s.source); return { id: x.id, temperature: String(x.temp.value).trim(), unit: x.temp.unit, sigma: r?.sigma ?? null, at: r?.computedAt ?? null }; }) };
 }
 const text = v => JSON.stringify(v);
@@ -118,7 +118,7 @@ export function calculateSeries(project, group, now = new Date()) {
   const range = S.fitPts.length ? [Math.min(...S.fitPts.map(p => p.T)), Math.max(...S.fitPts.map(p => p.T))] : null, distinct = distinctT(S.fitPts.map(p => p.T), tolT);
   const arr = arrhenius(S.arr, distinct), v = vtf(S.vtf, distinct, range), evidence = compare(arr, v, S);
   warnings.push(...evidence.notes);
-  return { result: { inputs: JSON.parse(text(seriesInputs(project, group))), computedAt: now.toISOString(), app: APP_VERSION, tool: `MEMBRANE-01 (KPA Library ${LIBRARY_COMMIT.slice(0, 7)})`, kind: pts[0].r.geometry.kind, points, range, distinct, arr, vtf: v, evidence, warnings } };
+  return { result: { inputs: JSON.parse(text(seriesInputs(project, group))), computedAt: now.toISOString(), app: APP_VERSION, tool: `MEMBRANE-01 (KPA Library ${MEMBRANE_COMMIT.slice(0, 7)})`, kind: pts[0].r.geometry.kind, points, range, distinct, arr, vtf: v, evidence, warnings } };
 }
 function distinctT(list, tol) { let n = 0, last = -Infinity; for (const T of [...list].sort((a, b) => a - b)) if (T - last > tol) { n++; last = T; } return n; }
 const num = v => (Number.isFinite(v) ? v : null);

@@ -103,7 +103,7 @@ const DEMO = ['demo_A_blocking_2cycles.mpt', 'demo_B_arc.csv'];
 async function loadDemo() {
   commitTyping();
   if (hasOwn(project, studio.demoForms)) {
-    const name = techName(technique), ans = await ask('Synthetic demo data', [`"${project.name}" holds your own data or settings. The ${name} demo is calculated data, not a measurement.`, `Beside your data: nothing of yours is replaced. If ${name} already has your data, the demo is not ticked for calculations and its example settings are left out.`],
+    const name = techName(technique), ans = await ask('Synthetic demo data', [`"${project.name}" holds your own data or settings. The ${name} demo is calculated data, not a measurement.`, technique === 'eis' ? 'Beside your data: the demo samples are added to the list and plotted; nothing of yours is replaced or calculated.' : `Beside your data: nothing of yours is replaced. If ${name} already has your data, the demo is not ticked for calculations and its example settings are left out.`],
       [{ label: 'Cancel', value: null, primary: true }, { label: 'Open the demo in a new project', value: 'new' }, { label: 'Add it beside my data', value: 'beside' }]);
     if (!ans) return setStatus('No demo loaded, nothing changed.');
     if (ans === 'new') { if (!await mayLeave('Open the demo in a new project')) return; const t = technique; useProject(newProject(), { technique: t }); }
@@ -134,20 +134,22 @@ function exportCsv(sep) {
 }
 
 /* ---------- project file ---------- */
-let savedText = stateText(project);
-const dirty = () => stateText(project) !== savedText;
+/* what a saved project keeps and the user can change; the ◉ of other techniques is part of the view of the file */
+const stateNow = () => stateText(project) + JSON.stringify(studio?.view().plot ?? {});
+let studio = null, savedText = stateNow(), wasSaved = false;
+const dirty = () => stateNow() !== savedText;
 /* text still being typed counts too: leaving the field stores it */
 const commitTyping = () => { if (document.activeElement?.matches('input, textarea') && !document.querySelector('dialog[open]')) document.activeElement.blur(); };
 const nameInput = h('input', { id: 'project-name', value: project.name, 'aria-label': 'Project name', onchange: e => { project.name = e.target.value.trim() || 'Untitled'; e.target.value = project.name; showDirty(); } });
 const mark = h('span', { id: 'unsaved' });
-function showDirty() { mark.textContent = dirty() ? '● not saved' : ''; document.title = `${dirty() ? '● ' : ''}${project.name} – KPA Electrochemistry`; }
+function showDirty() { mark.textContent = dirty() ? '● not saved' : wasSaved ? '✓ saved' : ''; mark.title = dirty() ? 'Changes since the last Save project are only in this window' : ''; document.title = `${dirty() ? '● ' : ''}${project.name} – KPA Electrochemistry`; }
 
 function save() {
   if (document.querySelector('dialog[open]')) return;
   commitTyping();
   const file = `${project.name.replace(/[^\p{L}\p{N} ._-]+/gu, '_')}${EXTENSION}`;
   download(file, saveProject(project, { activeId: view.activeId, selected: view.selected, series: view.series ?? null, tab, technique, suite: studio.view(), equalAxes: plots.nyquist.equal }), 'application/json');
-  savedText = stateText(project);
+  savedText = stateNow(); wasSaved = true;
   showDirty();
   setStatus(`Project saved to your download folder as ${file}.`);
 }
@@ -156,7 +158,7 @@ async function mayLeave(what) {
   commitTyping();
   return !dirty() || !!await ask('Unsaved changes', `"${project.name}" has changes that are not saved. ${what} anyway?`, [{ label: 'Cancel', value: false, primary: true }, { label: `${what} without saving`, value: true }]);
 }
-function useProject(p, v = {}) {
+function useProject(p, v = {}, opened = false) {
   runner.cancel(); lastTargets = {}; sessionFiles.length = 0;
   project = p;
   errorsOf.clear(); fitErrors.clear(); fitNotes.clear(); seriesErrors.clear();
@@ -166,14 +168,14 @@ function useProject(p, v = {}) {
   plots.nyquist.equal = equalBox.checked = v.equalAxes !== false;
   showAllPoints();
   nameInput.value = project.name;
-  savedText = stateText(project);
+  savedText = stateNow(); wasSaved = !!opened;
   render();
 }
 async function openFile(file) {
   if (busy || !await mayLeave('Open another project')) return;
   try {
     const { project: p, view: v, notes } = await openProject(await file.text());
-    useProject(p, v);
+    useProject(p, v, true);
     setStatus([`Opened ${file.name}: ${p.spectra.length} spectra, ${p.datasets.length} other datasets. Results are shown as saved, not recalculated.`, ...notes].join(' '), notes.length ? 'warn' : 'info');
   } catch (e) { setStatus(`${file.name} was not opened. ${e.message}`, 'error'); }
 }
@@ -285,7 +287,7 @@ function renderPlots() {
     { selected: view.selected, curves: shown.filter(x => x.fitResult && !isEdited(project, `${x.id}.fitResult`, x.fitResult)).map(x => ({ id: x.id, name: `${x.name}: fit of ${x.fitResult.circuit}${isFitStale(project, x) ? ' (out of date)' : ''}`, stale: isFitStale(project, x), points: curvePoints(curveOf(x), kind) })), marks: kind === 'nyquist' ? shown.filter(x => x.result?.marker > 0).map(x => ({ slot: x.slot, x: x.result.marker, stale: isStale(project, x), name: `${x.name}: R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}` })) : [] });
 }
 const showAllPoints = () => Object.values(plots).forEach(p => { p.view = null; });
-const studio = createStudio({ project: () => project, render: () => render(), setStatus, download, details: d => importDetails(project, techName, { only: d }) });
+studio = createStudio({ project: () => project, render: () => render(), setStatus, download, details: d => importDetails(project, techName, { only: d }) });
 const techName = id => (id === 'eis' ? 'EIS' : studio.techs.find(t => t.id === id)?.name || id);
 const sessionFiles = [];                                  // what happened to the files of this session
 const nav = h('nav', { id: 'techs', 'aria-label': 'Techniques' });
@@ -487,7 +489,7 @@ async function quit() {
   try {
     const r = await fetch('/quit', { method: 'POST', headers: { 'X-KPA-Quit': '1' } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    savedText = stateText(project);
+    savedText = stateNow();
     document.body.replaceChildren(h('main', { class: 'stopped' }, h('h1', {}, 'KPA Electrochemistry has stopped'), h('p', {}, 'You can close this tab.')));
   } catch (e) { setStatus(`Could not stop the app: ${e.message}. Close its console window instead.`, 'error'); }
 }

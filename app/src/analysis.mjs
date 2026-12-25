@@ -2,7 +2,7 @@
 // conductivity); this module checks the inputs, refuses answers to another question than the one asked, and records
 // exactly what was used.
 import { membraneResistance, conductivity } from '../lib/kpa_membrane.mjs';
-import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
+import { APP_VERSION, MEMBRANE_COMMIT } from './version.mjs';
 import { IMPORTER_VERSION } from './importer.mjs';
 import { isEdited } from './integrity.mjs';
 import { lookForArc } from './arc_check.mjs';
@@ -53,7 +53,7 @@ export function inputsOf(project, x) {
     method: a.method, ...(a.method === 'arc' ? { take: a.take } : {}), ...(graph ? pick(a, ['fmin', 'fmax', 'blank']) : {}),
     ...(a.method === 'manual' ? pick(a, ['manualR']) : {}), ...(a.method === 'point' ? { pointRow: a.pointRow, ...pick(a, ['blank']) } : {}),
     geometry: { kind: g.kind, ...(geo ? pick(g, [...Object.keys(geo.fields), ...Object.keys(geo.u)]) : {}) },
-    library: LIBRARY_COMMIT, ...(graph ? { checks: CHECKS } : {}),
+    library: MEMBRANE_COMMIT, ...(graph ? { checks: CHECKS } : {}),
   };
 }
 const keyOf = inputs => JSON.stringify(inputs);
@@ -63,7 +63,7 @@ export const isStale = (project, x) => !!x.result && (keyOf(x.result.inputs) !==
 export function calculate(project, x, now = new Date()) {
   const a = x.analysis, errors = [], warnings = [], ok = x.rows.filter(r => r.status === 'ok');
   const need = (r, missing) => { if (r.error) errors.push(r.error); else if (r.v === null && missing) errors.push(missing); return r.v ?? null; };
-  const out = { inputs: JSON.parse(keyOf(inputsOf(project, x))), computedAt: now.toISOString(), app: APP_VERSION, tool: `MEMBRANE-01 (KPA Library ${LIBRARY_COMMIT.slice(0, 7)})`,
+  const out = { inputs: JSON.parse(keyOf(inputsOf(project, x))), computedAt: now.toISOString(), app: APP_VERSION, tool: `MEMBRANE-01 (KPA Library ${MEMBRANE_COMMIT.slice(0, 7)})`,
     R: null, quantity: 'total', used: a.method, kind: KIND[a.method] || null, note: '', window: null, blank: null, marker: null, rejected: null, flagged: false, warnings,
     sigma: null, sigmaSm: null, uRel: null, geometry: null, sigmaError: null };
 

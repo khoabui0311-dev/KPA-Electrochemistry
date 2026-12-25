@@ -12,7 +12,7 @@ import { doubtsOf, sealsOf } from './integrity.mjs';
 import { verify } from './verify.mjs';
 import { markReadable, markOf } from './reporting.mjs';
 import { resultsOf } from './results.mjs';
-import { APP_VERSION, LIBRARY_COMMIT, LIBRARY_PINS } from './version.mjs';
+import { APP_VERSION, LIBRARY_COMMIT, LIBRARY_PINS, MEMBRANE_COMMIT } from './version.mjs';
 
 export const FORMAT = 'kpa-electrochemistry-project', VERSION = 4, EXTENSION = '.kpa.json';
 
@@ -86,7 +86,7 @@ export async function openProject(text) {
   });
   const series = (d.series || []).map(o => { check(isText(o.group) && (!o.result || seriesOk(o.result)), `the temperature series "${o.group}" cannot be read`); return { group: o.group, settings: { ...newSettings(), ...o.settings }, result: o.result || null }; });
   if (spectra.some(x => x.result?.window && x.result.inputs.checks !== CHECKS)) notes.push('Some results were calculated before the checks for missed arcs were added or extended. They are shown as saved and marked out of date: press Calculate to check them.');
-  if (spectra.some(x => [x.result, x.fitResult].some(r => r && r.inputs.library !== LIBRARY_COMMIT))) notes.push('Some results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
+  if (spectra.some(x => [[x.result, MEMBRANE_COMMIT], [x.fitResult, LIBRARY_COMMIT], [x.fitSigma, MEMBRANE_COMMIT]].some(([r, c]) => r && r.inputs.library !== c))) notes.push('Some results were calculated with another version of the scientific tools. They are shown as saved and marked out of date.');
   if (series.some(o => o.result && !o.result.evidence)) notes.push('Some temperature series were calculated before the comparison of Arrhenius and VTF was added. They are shown as saved and marked out of date.');
   if (spectra.some(x => x.fitResult && !x.fitResult.identity)) notes.push('Some circuit fits were made before the app named each arc by its frequency. They are kept; where the arcs can change places they are marked out of date until you state which one is the membrane.');
   const project = { name: isText(d.name) ? d.name : 'Untitled', nextId: d.nextId, files, imports: d.imports, spectra, series, doubts: {} };

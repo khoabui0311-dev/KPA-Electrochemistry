@@ -8,7 +8,7 @@ import { show } from '../scale.mjs';
 import { swatch } from '../sidebar.mjs';
 import { FitRunner } from '../fit_runner.mjs';
 import { TECHS, tech, workflow } from './registry.mjs';
-import { asShown } from './simulation.mjs';
+import { asShown, limitName } from './simulation.mjs';
 import { KINDS, readColumns } from './columns.mjs';
 import { datasetDialog, metaFields, workingUnit } from './dataset_dialog.mjs';
 import { addDatasets, removeDataset, remap, datasetsFor, dataOf, fileOf, textOf } from './datasets.mjs';
@@ -79,7 +79,7 @@ export function createStudio({ project, render, setStatus, download, details }) 
     const stale = isStale(P(), wf, r), name = `${P().name}_${r.title}`.replace(/[^\p{L}\p{N} ._-]+/gu, '_'), save = (ext, text, type) => { download(`${name}.${ext}`, text, type); setStatus(`Saved to your download folder.${stale ? ' The result is marked OUT OF DATE in the file.' : ''}`, stale ? 'warn' : 'info'); };
     const b = (id, label, fn, title) => h('button', { type: 'button', id, onclick: fn, title }, label);
     return h('div', { class: `result${stale ? ' stale' : ''}`, id: 'suite-result' },
-      h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), r.simulated && h('span', { class: 'chip sim' }, workflow(r.workflow)?.compares ? 'measured and simulated' : 'simulated, not measured'), h('span', { class: 'chip' }, 'exploratory'), r.limit && h('span', { class: 'chip old', id: 'result-limit' }, 'voltage not resolved'),
+      h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), r.simulated && h('span', { class: 'chip sim' }, workflow(r.workflow)?.compares ? 'measured and simulated' : 'simulated, not measured'), h('span', { class: 'chip' }, 'exploratory'), r.limit && h('span', { class: 'chip old', id: 'result-limit' }, limitName(r)),
         all.length > 1 && h('label', {}, 'Show ', h('select', { id: 'result-pick', value: r.id, onchange: e => { v.shown[wf.id] = e.target.value; render(); } }, all.map(q => h('option', { value: q.id }, `${q.kept ? q.label || 'kept' : 'latest'} · ${q.computedAt.slice(0, 19).replace('T', ' ')}`)))),
         h('span', { class: 'gap' }), h('span', { class: 'meta' }, 'This result:'), !r.kept ? b('result-keep', 'Keep', () => { stored.kept = true; stored.label = `kept ${all.filter(q => q.kept).length + 0}`; render(); setStatus('Kept. The next calculation is stored next to it.'); }, 'Keep this result next to the next calculation') : b('result-drop', 'Delete', () => { P().results = P().results.filter(q => q !== stored); delete v.shown[wf.id]; render(); }),
         b('result-csv', 'CSV', () => save('csv', resultCsv(r, stale), 'text/csv'), 'Commas between cells, decimal points'), b('result-csv-semi', 'CSV (1,5 ;)', () => save('csv', resultCsv(r, stale, ';'), 'text/csv'), 'Semicolons and decimal commas'), b('result-xlsx', 'Excel', async () => { const f = await bookOf([{ name: r.title, rows: resultRowsOf(r, stale, x => x) }], name); save('xlsx', f.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }, 'One Excel sheet; numbers are not rounded'), b('result-json', 'Record', () => save('result.json', resultRecord(r, stale), 'application/json'), 'The complete record: inputs, settings, values, tables, figures')),
@@ -118,12 +118,14 @@ export function createStudio({ project, render, setStatus, download, details }) 
   }
 
   /* ---------- left and right ---------- */
+  /* taken out of the calculations, a dataset stays in the plots as it was; ticked again, it is where a new one is */
+  function use(d, on) { const shown = plotted(d), m = v.plot[now] ||= {}; d.techs[now] = on; if (shown === on) delete m[d.id]; else m[d.id] = shown; }
   function sidebar() {
-    const T = tech(now), ds = list(), others = P().datasets.filter(d => T.kinds.includes(d.kind) && !Object.hasOwn(d.techs, now)), use = wfNow()?.kinds;
-    fill(el.side, h('div', { class: 'side-head' }, h('h2', {}, `Datasets (${ds.length})`), ds.length > 1 && h('span', { title: 'Which datasets the calculations use' }, 'Use ', h('button', { type: 'button', class: 'mini', id: 'tick-all', onclick: () => edit(() => ds.forEach(d => { d.techs[now] = true; })) }, 'All'), h('button', { type: 'button', class: 'mini', id: 'tick-none', onclick: () => edit(() => ds.forEach(d => { d.techs[now] = false; })) }, 'None'))),
+    const T = tech(now), ds = list(), others = P().datasets.filter(d => T.kinds.includes(d.kind) && !Object.hasOwn(d.techs, now)), kinds = wfNow()?.kinds;
+    fill(el.side, h('div', { class: 'side-head' }, h('h2', {}, `Datasets (${ds.length})`), ds.length > 1 && h('span', { title: 'Which datasets the calculations use' }, 'Use ', h('button', { type: 'button', class: 'mini', id: 'tick-all', onclick: () => edit(() => ds.forEach(d => use(d, true))) }, 'All'), h('button', { type: 'button', class: 'mini', id: 'tick-none', onclick: () => edit(() => ds.forEach(d => use(d, false))) }, 'None'))),
       !T.kinds.length && h('p', { class: 'help' }, 'This technique needs no data.'), ds.length > 0 && h('p', { class: 'help' }, 'Tick: used in calculations. ◉: shown in the plots.'), T.kinds.length > 0 && !ds.length && h('p', { class: 'help' }, `Import: ${T.kinds.map(k => KINDS[k].name.toLowerCase()).join('; ')}.`),
-      h('ul', { id: 'datasets' }, ds.map(d => h('li', { 'data-id': d.id, class: d === active() ? 'active' : '' }, h('input', { type: 'checkbox', id: `use-${d.id}`, checked: d.techs[now], 'aria-label': `Use ${d.name}`, title: 'Used in calculations', onchange: e => edit(() => { d.techs[now] = e.target.checked; }) }), plotToggle(d.id, d.name, plotted(d), on => setPlot(d, on)),
-        h('button', { type: 'button', class: 'pick', id: `open-${d.id}`, onclick: () => { v.active[now] = d.id; v.page = null; render(); } }, swatch(d.slot), h('span', { class: 'name' }, d.name), h('small', { class: use && !use.includes(d.kind) ? 'off' : '' }, `${KINDS[d.kind].name.replace(/ \(.*/, '')}${d.meta.rate ? ` · ${d.meta.rate} mV/s` : ''}${d.meta.soc ? ` · SOC ${d.meta.soc} %` : ''}${use && !use.includes(d.kind) ? ' (not used here)' : ''}`), d === active() && h('small', { class: 'open-now' }, 'open'))))),
+      h('ul', { id: 'datasets' }, ds.map(d => h('li', { 'data-id': d.id, class: d === active() ? 'active' : '' }, h('input', { type: 'checkbox', id: `use-${d.id}`, checked: d.techs[now], 'aria-label': `Use ${d.name}`, title: 'Used in calculations', onchange: e => edit(() => use(d, e.target.checked)) }), plotToggle(d.id, d.name, plotted(d), on => setPlot(d, on)),
+        h('button', { type: 'button', class: 'pick', id: `open-${d.id}`, onclick: () => { v.active[now] = d.id; v.page = null; render(); } }, swatch(d.slot), h('span', { class: 'name' }, d.name), h('small', { class: kinds && !kinds.includes(d.kind) ? 'off' : '' }, `${KINDS[d.kind].name.replace(/ \(.*/, '')}${d.meta.rate ? ` · ${d.meta.rate} mV/s` : ''}${d.meta.soc ? ` · SOC ${d.meta.soc} %` : ''}${kinds && !kinds.includes(d.kind) ? ' (not used here)' : ''}`), d === active() && h('small', { class: 'open-now' }, 'open'))))),
       others.length > 0 && h('label', { class: 'field wide' }, h('span', {}, 'Also use'), h('select', { id: 'adopt', value: '', onchange: e => edit(() => { const d = P().datasets.find(x => x.id === e.target.value); if (d) { d.techs[now] = true; v.active[now] = d.id; } }) }, h('option', { value: '' }, 'from another technique…'), others.map(d => h('option', { value: d.id }, d.name)))));
   }
   function dataPanel(d) {
@@ -251,11 +253,13 @@ export function createStudio({ project, render, setStatus, download, details }) 
       const option = ([id, label, n]) => h('option', { value: id }, `${label}${n ? ' ✓' : ''}`);
       fill(el.center, h('div', { id: 'tabs', role: 'tablist', 'aria-label': `Calculations of ${T.name}` }, bar),
         h('label', { id: 'tab-pick-box' }, 'Show ', h('select', { id: 'tab-pick', value: v.tab[t], onchange: e => { v.tab[t] = e.target.value; el.center.scrollTop = 0; keepFocus(render); } }, grouped(t) ? PARTS.map((name, k) => h('optgroup', { label: name }, all.filter(([id]) => partOfTab(t, id) === k).map(option))) : all.map(option))),
-        v.tab[t] === 'compare' ? compareView(resultGroups(t), (id, r) => { if (!id) return; v.tab[t] = id; if (r) v.shown[id] = r; render(); }) : wf ? resultView(wf) || [drawRaw(selection(p, wf)), h('p', { class: 'help', id: 'no-result' }, 'No result yet. Check the settings on the right and press the button.')] : [drawRaw(sel), active() && dataTable(active())]);
+        v.tab[t] === 'compare' ? compareView(resultGroups(t), (id, r) => { if (!id) return; v.tab[t] = id; if (r) v.shown[id] = r; render(); }) : wf ? resultView(wf) || before(selection(p, wf)) : [drawRaw(sel), active() && dataTable(active())]);
       fill(el.panel, wf ? formPanel(wf) : dataPanel(active()));
     });
     [el.center.scrollTop, el.panel.scrollTop] = top;
   }
+  /* a calculation without a result: its data, as far as they are shown in the plots; the others are named */
+  function before(chosen) { const off = chosen.filter(d => !plotted(d)); return [drawRaw(chosen.filter(d => plotted(d))), off.length > 0 && h('p', { class: 'help', id: 'not-drawn' }, `Used by the calculation but not drawn (◉ is off): ${off.map(d => d.name).join(', ')}.`), h('p', { class: 'help', id: 'no-result' }, 'No result yet. Check the settings on the right and press the button.')]; }
   const resultGroups = t => tech(t).workflows.map(wf => ({ wf, title: wf.title, errors: errors.get(wf.id), results: resultsOf(wf).map(q => { const r = asShown(q); return { r, stale: isStale(P(), wf, r) }; }) }));
   /* the numbers under the page: results by state, and what is plotted and used */
   function summary(t) {

@@ -3,6 +3,7 @@ import { typed, calculate, isStale } from './analysis.mjs';
 import { readCircuit, runsAway, residuals, fitConductivity, isFitStale, isSigmaStale } from './fit.mjs';
 import { arcResults, identityOf } from './arcs.mjs';
 import { calculateSeries, seriesInputs, isSeriesStale, temperature, RG, KB } from './series.mjs';
+import { MEMBRANE_COMMIT } from './version.mjs';
 import { storedResults, sealOf, isEdited } from './integrity.mjs';
 
 // a number that is not finite equals nothing here: a tolerance taken from it would be infinite too, and let every value pass
@@ -14,6 +15,12 @@ const compare = (r, again, keys) => { if (!again) return ['Its settings give no 
 const NAMES = { R: 'resistance', sigma: 'conductivity', uRel: 'uncertainty', flagged: 'verdict', warnings: 'list of warnings', points: 'list of points', arr: 'Arrhenius fit', vtf: 'VTF fit', evidence: 'model comparison', Rse: 'error of the resistance', used: 'method' };
 const RESULT = ['R', 'sigma', 'uRel', 'used', 'kind', 'quantity', 'note', 'flagged', 'warnings', 'sigmaError'];
 
+/* The version of the conductivity tool before this one gives the same R and σ (only the reading of a column title and a warning
+   changed). Its results are out of date, but their numbers can still be checked: this is the project as if they were of today. */
+const EQUAL = '499e6c1ce234b2659279b90aa057faf85705392a', VALUES = ['R', 'sigma', 'uRel', 'used'], retooled = new WeakSet();
+const today = r => { if (r?.inputs?.library !== EQUAL) return r; const q = { ...r, inputs: { ...r.inputs, library: MEMBRANE_COMMIT } }; retooled.add(q); return q; };
+const asToday = p => ({ ...p, spectra: p.spectra.map(x => ({ ...x, result: today(x.result), fitSigma: today(x.fitSigma) })), series: p.series.map(o => ({ ...o, result: today(o.result) })) });
+
 function geometry(r) {
   const g = r.geometry, i = r.inputs.geometry; if (!g) return [];
   if (!i || i.kind !== g.kind) return ['The geometry of the result is not the geometry of its settings.'];
@@ -23,7 +30,8 @@ function geometry(r) {
 function graph(p, x, r, sealed) {
   const why = geometry(r);
   if (r.inputs.method === 'manual' && !close(r.R, typed(r.inputs.manualR, 'R').v)) why.push(`The resistance (${show(r.R)} Ω) is not the typed one (${r.inputs.manualR} Ω).`);
-  return why.length || sealed || isStale(p, x) ? why : compare(r, calculate(p, x).result, RESULT);
+  if (why.length || sealed) return why;
+  return isStale(p, x) ? why : compare(r, calculate(p, x).result, retooled.has(r) ? VALUES : RESULT);
 }
 function fit(p, x, r) {
   const why = [], c = readCircuit(r.circuit), P = new Map(r.params.map(q => [q.key, q])), sum = r.use.reduce((s, n) => s + (P.get(n) ?? P.get(`${n}.R`))?.value, 0), i = r.inputs;
@@ -47,7 +55,8 @@ function sigma(p, x, r, sealed) {
   const why = geometry(r), f = x.fitResult, own = f && r.inputs.fitAt === f.computedAt;
   if (own && isEdited(p, `${x.id}.fitResult`, f)) why.push('The circuit fit it comes from is not verified.');
   else if (own && !(close(r.R, f.R) && close(r.Rse, f.Rse) && JSON.stringify(r.use) === JSON.stringify(f.use))) why.push(`The resistance (${show(r.R)} Ω) is not that of its fit (${show(f.R)} Ω).`);
-  return why.length || sealed || isSigmaStale(p, x) || isFitStale(p, x) ? why : compare(r, fitConductivity(p, x).result, RESULT);
+  if (why.length || sealed || isFitStale(p, x)) return why;
+  return isSigmaStale(p, x) ? why : compare(r, fitConductivity(p, x).result, retooled.has(r) ? VALUES : RESULT);
 }
 function series(p, o, r, sealed) {
   const why = [], by = new Map((r.inputs.points || []).map(q => [q.id, q])), { checks, ...now } = seriesInputs(p, o.group), { checks: old, ...was } = r.inputs;
@@ -55,17 +64,17 @@ function series(p, o, r, sealed) {
   if (!r.arr.withheld && !(close(r.arr.EaEV, r.arr.Ea / RG * KB) && close(r.arr.s0, Math.exp(r.arr.lnS0)))) why.push('The activation energy differs between kJ/mol and eV, or σ₀ from ln σ₀.');
   if (why.length || sealed || JSON.stringify(now) !== JSON.stringify(was)) return why;
   const again = calculateSeries(p, o.group).result;                                  // errors: a member is out of date, and so is the series
-  return again ? compare(r, again, ['points', 'arr', 'vtf', 'range', 'distinct', ...(checks === old ? ['evidence', 'warnings'] : [])]) : [];
+  return again ? compare(r, again, ['points', 'arr', 'vtf', 'range', 'distinct', ...(checks === old && !retooled.has(r) ? ['evidence', 'warnings'] : [])]) : [];
 }
 /* fills p.doubts; d: the file as read. -> notes for the user */
 export function verify(p, d) {
   const sealed = d.seals && typeof d.seals === 'object', kept = d.doubts && typeof d.doubts === 'object' ? d.doubts : {}, edited = [], bare = [];
-  p.doubts = {};
+  p.doubts = {}; const now = asToday(p), of = new Map(storedResults(now));
   for (const [key, r] of storedResults(p)) {
-    const x = p.spectra.find(q => key.startsWith(`${q.id}.`)), o = x ? null : p.series.find(q => `series.${q.group}` === key), k = kept[key], before = k && k.at === r.computedAt && ['edited', 'unsealed'].includes(k.state) && Array.isArray(k.why) && k.why.every(t => typeof t === 'string') ? k : null;
+    const x = now.spectra.find(q => key.startsWith(`${q.id}.`)), o = x ? null : now.series.find(q => `series.${q.group}` === key), k = kept[key], before = k && k.at === r.computedAt && ['edited', 'unsealed'].includes(k.state) && Array.isArray(k.why) && k.why.every(t => typeof t === 'string') ? k : null;
     const good = sealed && d.seals[key] === sealOf(key, r, before), name = o ? `series ${o.group}` : x.name;
     let why = [];
-    try { why = o ? series(p, o, r, good) : key.endsWith('.result') ? graph(p, x, r, good) : key.endsWith('.fitResult') ? fit(p, x, r) : sigma(p, x, r, good); } catch { why = ['Its parts do not belong together.']; }
+    try { const q = of.get(key); why = o ? series(now, o, q, good) : key.endsWith('.result') ? graph(now, x, q, good) : key.endsWith('.fitResult') ? fit(now, x, r) : sigma(now, x, q, good); } catch { why = ['Its parts do not belong together.']; }
     if (sealed && !good && !why.length) why.push('It was changed after saving (its checksum is wrong).');
     if (why.length || before?.state === 'edited') { p.doubts[key] = { at: r.computedAt, state: 'edited', why: why.length ? why : before.why }; if (!edited.includes(name)) edited.push(name); } else if (!sealed || before) { p.doubts[key] = { at: r.computedAt, state: 'unsealed', why: ['An earlier version of the app saved this result. Its values fit together, but later changes to its text cannot be excluded.'] }; bare.push(name); }
   }

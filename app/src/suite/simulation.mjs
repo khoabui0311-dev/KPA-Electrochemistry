@@ -3,6 +3,7 @@ import { PzSim, PzFit, CASES, caseNote, FIT_PARAMS, caseParams, engineParams, in
 import { drainageLayer, unresolvedVoltage, feedback } from '../../lib/kpa_pzsim_analysis.mjs';
 import { complete, increasing, refuse, parseNum } from './workflow.mjs';
 import { SIM_LIBRARY_COMMIT } from '../version.mjs';
+import { LIM } from './piezo.mjs';
 
 const TOOL = 'KPA-PZSIM-01', fin = Number.isFinite, D = caseParams('neutral');
 const is = (...g) => f => g.includes(f.geo), stack = is('1d', '2d'), thin = f => f.geo === '3d' || f.model === 'thin', leak = f => thin(f) && f.iface === 'leak', mechOn = f => f.lkind !== 'gradient', cycles = f => f.lkind !== 'profile', n = (k, label, unit, more = {}) => ({ k, label, unit, type: 'num', req: true, def: String(D[k]), ...more }), pos = { pos: true };
@@ -67,7 +68,14 @@ export function unresolved(q) {
 }
 /* a result saved before this was known: shown and exported with the mark, worked out from its settings. The stored record is not changed */
 const VOLTAGE = ['sim-run', 'sim-volt', 'sim-map', 'sim-split', 'sim-score', 'sim-conv'];
+export const limitName = r => (r.workflow === 'pz-bv' ? 'j₀ not qualified' : NOT_RESOLVED);
+/* a Butler–Volmer fit with a limiting current, saved when its j₀ still stood there like a result */
+function oldPolarization(r) {
+  if (!r.inputs?.params?.lim) return r; const limit = `${LIM} This result was saved by an earlier version that did not say so.`, doubt = /j₀|α|Series resistance|Limiting current/;
+  return { ...r, limit, warnings: [limit, ...r.warnings], values: r.values.map(v => (doubt.test(v.name) && v.value !== null ? { ...v, note: `${v.note ? `${v.note}; ` : ''}exploratory, not qualified: not to be reported` } : v)) };
+}
 export function asShown(r) {
+  if (r && !r.limit && r.inputs?.workflow === 'pz-bv') return oldPolarization(r);
   if (!r || r.limit || !VOLTAGE.includes(r.inputs?.workflow)) return r; const p = r.inputs.params || {}, num = k => (p[`fit_${k}`] ? 1 : parseNum(String(p[k] ?? '')).v || 0), kc = num('kc'), sp = num('sp');
   if (!kc && !sp) return r; let u; try { u = unresolved(toCase({ geo: p.geo, etype: p.etype, model: p.model, eside: p.eside, lkind: p.lkind === 'gradient' ? 'gradient' : 'cycles', iface: p.iface, kc, sp, d_side: p.d_side, d_free: p.d_free, d_top: p.d_top, d_bottom: p.d_bottom, c_flow: p.c_flow, c_baro: p.c_baro, c_compact: p.c_compact })); } catch { return r; }
   if (!u) return r; const limit = `${u} This result was saved by an earlier version that did not say so; if a warning below calls such voltages too low, that does not apply here.`;

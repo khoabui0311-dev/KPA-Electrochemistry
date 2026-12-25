@@ -1,4 +1,5 @@
 // CV Studio: cycles and peaks, Dunn (k1, k2, b), Trasatti, kinetics, capacitance and Ragone. All science: KPA-CV-01.
+import { CV_COMMIT } from '../version.mjs';
 import { Dunn, Kin, prepareCurves, dunn, trasatti, kinetics, detectSign, forwardDir, storagePerformance } from '../../lib/kpa_cv.mjs';
 import { complete, basisOf, perSample, refuse } from './workflow.mjs';
 import { PEAK_FIELDS, peakOf, peakTable } from './cv_peaks.mjs';
@@ -255,7 +256,7 @@ const storage = {
     R.method('q = |∫ i dE| / v; C = q/ΔU.', two && 'One electrode of a symmetric cell: C_el = 4·C_cell per mass or area of both electrodes, 2·C_cell for a total or per one electrode.', two && (p.energy === 'int' ? 'E = ∫ U·i dt of the discharge sweep; P = E/Δt.' : 'E = ½·C·ΔU²; P = E/Δt, Δt = ΔU/v.'), 'Capacitance is meaningful only for a near-rectangular CV; a battery-type material is described by its capacity.');
   },
 };
-export const CV = [cycles, dunnWf, trasattiWf, kineticsWf, storage];
+export const CV = [cycles, dunnWf, trasattiWf, kineticsWf, storage].map(w => ({ library: CV_COMMIT, ...w }));
 
 /* synthetic data: i = ±(0.02·v + g(E)·v^½) mA, one file per scan rate, two cycles */
 export function demoCv() {

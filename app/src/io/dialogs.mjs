@@ -47,10 +47,10 @@ export function dataExportDialog(project, tech, { download, setStatus }) {
     const update = () => {
       msg.hidden = also.hidden = true;
       try {
-        const c = plan(), { data, results } = c.contents, apart = [...new Set(results.flatMap(r => r.apart))];
+        const c = plan(), { data, results } = c.contents, apart = [...new Set(results.flatMap(r => r.apart))], gone = [...new Set(results.flatMap(r => r.gone))], few = l => `${l.slice(0, 6).join(', ')}${l.length > 6 ? ` and ${l.length - 6} more (listed above)` : ''}`;
         count.textContent = `${some(c.data, 'dataset')}, ${some(results.reduce((n, r) => n + r.n, 0), 'result')}`;
         fill(holds, data.length > 0 && h('li', {}, h('b', {}, `Data of ${some(data.length, 'dataset')}: `), data.join(', ')), results.map(r => h('li', {}, h('b', {}, `${r.what}${r.n > 1 ? ` (${r.n})` : ''}: `), r.of.join(', ') || 'settings only')), !data.length && !results.length && h('li', {}, 'Nothing.'));
-        also.textContent = `Results also name what is ${tech.id === 'eis' ? 'not plotted' : 'not ticked here'}: ${apart.join(', ')}. "Data of" limits the data only; untick the results to leave all results out.`; also.hidden = !apart.length;
+        also.textContent = [apart.length && `Results also name what is ${tech.id === 'eis' ? 'not plotted' : 'not ticked here'}: ${few(apart)}. "Data of" limits the data only; untick the results to leave all results out.`, gone.length && `Results also name data that are no longer in the project: ${few(gone)}.`].filter(Boolean).join(' '); also.hidden = !also.textContent;
         go.disabled = !(c.data + c.results);
       } catch (e) { count.textContent = ''; fill(holds); msg.textContent = e.message; msg.hidden = false; go.disabled = true; }
     };

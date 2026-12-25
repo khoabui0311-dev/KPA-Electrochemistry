@@ -73,5 +73,5 @@ test('the stated contents name every dataset and sample in the sheets, also resu
   const all = collect(p); assert.deepEqual(all.contents.data, all.sheets.at(-1).rows.slice(7, 7 + all.data).map(r => r[1]));
   const wf = workflow('gcd-rate'), { prepared, ...x } = await run(p, 'gcd-rate', TECHS.find(q => q.id === 'gcd').demoForms['gcd-rate']); assert.equal(x.errors, undefined); const r = await storeResult(p, wf, prepared, x), used = r.inputs.datasets.map(d => r.names[d.id]);
   p.datasets.filter(d => d.techs.gcd).slice(1).forEach(d => { d.techs.gcd = false; }); const g = collect(p, { tech: 'gcd', only: true }); assert.equal(g.contents.data.length, 1); assert.ok(used.length > 1);
-  assert.deepEqual(g.contents.results, [{ what: r.title, n: 1, of: used, apart: used.filter(n => n !== g.contents.data[0]) }]); const sheet = g.sheets.find(q => q.name.startsWith(r.title.slice(0, 20).replace(/[\[\]:*?/\\]/g, '_'))); for (const n of used) assert.ok(sheet.rows.some(l => l[0] === n), n);
+  assert.deepEqual(g.contents.results, [{ what: r.title, n: 1, of: used, apart: used.filter(n => n !== g.contents.data[0]), gone: [] }]); const sheet = g.sheets.find(q => q.name.startsWith(r.title.slice(0, 20).replace(/[\[\]:*?/\\]/g, '_'))); for (const n of used) assert.ok(sheet.rows.some(l => l[0] === n), n);
 });

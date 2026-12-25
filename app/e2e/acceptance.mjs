@@ -159,7 +159,7 @@ try {
     await p.fill('#project-name', 'Acceptance'); await p.press('#project-name', 'Tab');
     assert.match(await text('#unsaved'), /not saved/);
     saved = await save('#save', 'Acceptance.kpa.json');
-    assert.equal(await text('#unsaved'), '');
+    assert.equal(await text('#unsaved'), '✓ saved');
     await shot('3-results');
   });
   await step('unsaved edits are protected', async () => {
@@ -177,7 +177,7 @@ try {
     await p.setInputFiles('#project-input', saved);
     await p.waitForSelector('#results-table');
     assert.equal(await text('#results-table'), before);
-    assert.equal(await p.inputValue('#project-name'), 'Acceptance'); assert.equal(await text('#unsaved'), '');
+    assert.equal(await p.inputValue('#project-name'), 'Acceptance'); assert.equal(await text('#unsaved'), '✓ saved');
     assert.equal(readFileSync(await save('#export-csv', 'results-after.csv'), 'utf8'), csvBefore);
     const again = JSON.parse(readFileSync(await save('#save', 'Acceptance-again.kpa.json'), 'utf8')), first = JSON.parse(readFileSync(saved, 'utf8'));
     delete again.savedAt; delete first.savedAt;

@@ -42,7 +42,7 @@ export function starNote(project, inputs) {
 const MARK = ['Marked for reporting by the user', (x, r, c) => markText(markOf(c.project, x, c.o))];
 /* header and one row per result; cell: how text is made safe (a workbook needs nothing, its text cells are never formulas) */
 export function resultRows(project, cell = text) {
-  const cols = project.spectra.some(x => x.report) ? [...COLUMNS, MARK] : COLUMNS, rows = project.spectra.flatMap(x => {
+  const sheetOf = x => project.imports.find(i => i.id === x.importId).settings.sheet, cols = [...COLUMNS, ...(project.spectra.some(x => x.report) ? [MARK] : []), ...(project.spectra.some(x => sheetOf(x) !== undefined) ? [['Excel sheet', x => sheetOf(x)]] : [])], rows = project.spectra.flatMap(x => {
     const imp = project.imports.find(i => i.id === x.importId), file = project.files.find(f => f.id === imp.fileId);
     return resultsOf(project, x).map(o => cols.map(([, get]) => cell(get(x, o.r, { file, key: o.key, stale: o.stale, project, o }) ?? null)));
   });

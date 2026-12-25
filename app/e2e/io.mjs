@@ -42,7 +42,7 @@ await check('io: workbooks', async t => {
   });
   await t.step('save and open: the same project; a cut-off project file changes nothing', async () => {
     const a = await t.save('#save', 'io.kpa.json'), before = await t.text('#datasets'); assert.equal(JSON.parse(readFileSync(a)).files.length, 2, 'the workbook is stored once');
-    await p.setInputFiles('#project-input', { name: 'cut.kpa.json', mimeType: 'application/json', buffer: readFileSync(a).subarray(0, 30000) }); await status(p, /was not opened/); assert.equal(await t.text('#datasets'), before); assert.equal(await t.text('#unsaved'), '');
+    await p.setInputFiles('#project-input', { name: 'cut.kpa.json', mimeType: 'application/json', buffer: readFileSync(a).subarray(0, 30000) }); await status(p, /was not opened/); assert.equal(await t.text('#datasets'), before); assert.equal(await t.text('#unsaved'), '✓ saved');
     p = await t.open(); await p.setInputFiles('#project-input', a); await status(p, /Opened io/); const b = await t.save('#save', 'io-2.kpa.json'), [x, y] = [a, b].map(f => { const d = JSON.parse(readFileSync(f)); delete d.savedAt; delete d.view; return d; }); assert.deepEqual(y, x);
   });
 });

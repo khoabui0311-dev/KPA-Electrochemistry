@@ -84,12 +84,14 @@ test('a confirmed choice is used, said everywhere, saved, and lapses with the fi
   p.series[0].settings.arcsOk = ''; assert.equal(isSeriesStale(p, p.series[0]), true); refused(p, [[35, 50], [50, 65]]); p.series[0].settings.arcsOk = o.settings.arcsOk;
   await new Promise(z => { setTimeout(z, 3); }); refit(p, p.spectra[2]); assert.equal(isSeriesStale(p, p.series[0]), true); refused(p, [[35, 50], [50, 65]]);
 });
+/* the conductivities of an older tool version, calculated again from the saved fits, which stay current: the same numbers */
+const anew = p => { for (const x of p.spectra) { assert.equal(isSigmaStale(p, x), true); const r = fitConductivity(p, x).result; if (r) { near(r.sigma, x.fitSigma.sigma, 1e-12); x.fitSigma = r; } } return p; };
 test('a series saved by the reviewed version keeps its numbers and is out of date; so do fits that stored no arcs', async () => {
   const text = readFileSync(new URL('../../fixtures/synthetic/project/saved_by_rc2.kpa.json', import.meta.url), 'utf8'), d = JSON.parse(text);
   assert.equal(d.app, '1.1.0-rc.2'); near(d.series[0].result.points[2].sigma, 2e-5, 1e-9); assert.ok(!/identity/.test(d.series[0].result.warnings.join()));
   const { project: p } = await openProject(text); assert.deepEqual(p.doubts, {}); assert.deepEqual(p.series[0].result, d.series[0].result); assert.deepEqual(p.spectra.map(x => [x.fitResult, x.fitSigma]), d.spectra.map(x => [x.fitResult, x.fitSigma]));
-  assert.match(seriesRows(p)[1][1], /^OUT OF DATE/); refused(p, [[35, 50], [50, 65]]);
-  const e = JSON.parse(text); delete e.seals; const x = e.spectra[2]; delete x.fitResult.arcs; delete x.fitResult.identity; delete x.fitSigma.arcs; x.fitSigma.note = x.fitSigma.note.replace(/; R\d: arc.*/, ''); const q = (await openProject(JSON.stringify(e))).project; assert.ok(!Object.values(q.doubts).some(o => o.state === 'edited'), JSON.stringify(q.doubts)); refused(q, [[35, 50], [50, 65]]);
+  assert.match(seriesRows(p)[1][1], /^OUT OF DATE/); assert.ok(p.spectra.every(x => !isFitStale(p, x))); refused(anew(p), [[35, 50], [50, 65]]);
+  const e = JSON.parse(text); delete e.seals; const x = e.spectra[2]; delete x.fitResult.arcs; delete x.fitResult.identity; delete x.fitSigma.arcs; x.fitSigma.note = x.fitSigma.note.replace(/; R\d: arc.*/, ''); const q = (await openProject(JSON.stringify(e))).project; assert.ok(!Object.values(q.doubts).some(o => o.state === 'edited'), JSON.stringify(q.doubts)); refused(anew(q), [[35, 50], [50, 65]]);
 });
 
 /* ---- resistors that are no plain R ‖ C arc (second review of #30, finding 1) ---- */
@@ -138,7 +140,7 @@ test('a chosen resistor without a usable value is reported, not skipped', () => 
 });
 test('a Randles series saved by rc.3 keeps its numbers, is out of date, and is not calculated again without a decision', async () => {
   const text = readFileSync(new URL('../../fixtures/synthetic/project/saved_by_rc3.kpa.json', import.meta.url), 'utf8'), d = JSON.parse(text); assert.equal(d.app, '1.1.0-rc.3'); near(d.series[0].result.points[2].sigma, 2e-5, 1e-9); assert.deepEqual(d.series[0].result.warnings, []);
-  const { project: p } = await openProject(text); assert.deepEqual(p.doubts, {}); assert.deepEqual(p.series[0].result, d.series[0].result); assert.match(seriesRows(p)[1][1], /^OUT OF DATE/); open(p, [[35, 50], [50, 65]]);
+  const { project: p } = await openProject(text); assert.deepEqual(p.doubts, {}); assert.deepEqual(p.series[0].result, d.series[0].result); assert.match(seriesRows(p)[1][1], /^OUT OF DATE/); open(anew(p), [[35, 50], [50, 65]]);
   p.spectra.forEach(x => { x.visible = true; }); const f = buildFigure(p, { ...newOptions(), kind: 'arrhenius', widthMm: 170, heightMm: 120 }); assert.match(f.svg, /OUT OF DATE \(the identity of the membrane resistance is unresolved\)/);
 });
 test('one arc in the fit: calculated, and the limit and the assignment are said on every output', async () => {

@@ -86,7 +86,7 @@ await check('v1.0', async t => {
   await step('save and reopen: the same fits and results', async () => {
     await p.click('#tab-results'); const before = await text('#results-table'), csv1 = readFileSync(await t.save('#export-csv', 'v1-a.csv'), 'utf8'), saved = await t.save('#save', 'v1.kpa.json');
     p = await t.open(); await p.setInputFiles('#project-input', saved); await p.waitForSelector('#results-table');
-    assert.equal(await text('#results-table'), before); assert.equal(readFileSync(await t.save('#export-csv', 'v1-b.csv'), 'utf8'), csv1); assert.equal(await text('#unsaved'), '');
+    assert.equal(await text('#results-table'), before); assert.equal(readFileSync(await t.save('#export-csv', 'v1-b.csv'), 'utf8'), csv1); assert.equal(await text('#unsaved'), '✓ saved');
     const a = JSON.parse(readFileSync(saved)), b = JSON.parse(readFileSync(await t.save('#save', 'v1-again.kpa.json'))); delete a.savedAt; delete b.savedAt; assert.deepEqual(b, a);
   });
 });
@@ -123,6 +123,8 @@ await check('eis safety', async t => {
   });
 });
 
+// saved by an older version of the conductivity tool: each conductivity calculated again from its saved fit, which is still current
+const anew = async t => { for (const n of ['T20', 'T35', 'T50', 'T65', 'T80']) { await t.pick(n); await t.p.click('#tab-fit'); await t.p.click('#fit-sigma'); await t.tick(); } await t.p.click('#tab-temp'); };
 // the two findings of the review of #30: the wrong arc in a series beside a fixed value, and figures from an edited fit
 await check('eis series and exports', async t => {
   const { step, text } = t; let p = t.p;
@@ -134,7 +136,7 @@ await check('eis series and exports', async t => {
   await step('a series with a fixed 500 Ω electrode arc, saved by the reviewed version: values kept, out of date, not calculated again', async () => {
     await p.setInputFiles('#project-input', fileURLToPath(root)); await p.waitForSelector('#datasets li'); await p.click('#tab-temp'); await p.waitForSelector('#temp-stale');
     assert.match(await text('#temp-points'), /2\.000e−5/); assert.match(await text('#temp-arcs'), /between T35 and T50.*between T50 and T65/s); const ea = await text('#arr-ea');
-    await p.click('#temp-run'); assert.match(await text('#temp-errors'), /No series is calculated from different arcs/); assert.equal(await text('#arr-ea'), ea); await t.shot('delta-1-refused');
+    await p.click('#temp-run'); assert.match(await text('#temp-errors'), /T20: its conductivity is out of date/); await anew(t); await p.click('#temp-run'); assert.match(await text('#temp-errors'), /No series is calculated from different arcs/); assert.equal(await text('#arr-ea'), ea); await t.shot('delta-1-refused');
   });
   await step('confirmed by the user: calculated, and the picture says so', async () => {
     await p.check('#temp-arcs-ok'); await p.click('#temp-run'); await p.waitForSelector('#temp-stale', { state: 'detached' }); assert.match(await text('#temp-result'), /You confirmed/);
@@ -172,7 +174,7 @@ await check('eis identity and missing values', async t => {
   const draw = async (kind, name) => { await p.click('#figure'); await p.selectOption('#exp-kind', kind); await p.fill('#exp-widthMm', '150'); await p.fill('#exp-heightMm', '100'); const s = picture(await t.save('#exp-svg', `${name}.svg`)); await t.save('#exp-png', `${name}.png`); await p.click('#exp-close'); return s; };
   await step('500 Ω of a Randles block at 50 °C, saved without a warning: out of date, not calculated without a decision', async () => {
     await p.setInputFiles('#project-input', fileURLToPath(root)); await p.waitForSelector('#datasets li'); await p.click('#tab-temp'); await p.waitForSelector('#temp-stale'); assert.match(await text('#temp-points'), /2\.000e−5/);
-    assert.match(await text('#temp-arcs'), /unresolved between T35 and T50.*block with W1.*unresolved between T50 and T65/s); await p.click('#temp-run'); assert.match(await text('#temp-errors'), /while the identity of the membrane is unresolved/); await t.shot('identity-1-refused');
+    assert.match(await text('#temp-arcs'), /unresolved between T35 and T50.*block with W1.*unresolved between T50 and T65/s); await anew(t); await p.click('#temp-run'); assert.match(await text('#temp-errors'), /while the identity of the membrane is unresolved/); await t.shot('identity-1-refused');
     assert.match(await draw('arrhenius', 'identity-stale'), /OUT OF DATE \(the identity of the membrane/);
   });
   await step('confirmed: calculated and said in SVG and CSV; the confirmation goes when the fit is repeated', async () => {

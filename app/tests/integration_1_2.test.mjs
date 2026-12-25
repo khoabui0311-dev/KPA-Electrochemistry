@@ -78,7 +78,7 @@ test('a voltage that is not resolved is marked in every way out: CSV, record, Ex
 });
 test('each result names the Library commit of its own tool, in every file', async () => {
   const p = newProject(); await piezoEis(p, enc(text()), 'gel.csv'); await store(p, 'sim-run', LAYER); const C = TECHS.find(t => t.id === 'gcd'); for (const f of C.demo().slice(0, 1)) await add(p, 'gcd', f.kind, f.name, f.text, f.meta); await store(p, 'gcd-rate', { type: 'cap', setup: '2E', per: 'none', rest: false });
-  const want = { 'pz-eis': PIN('kpa_piezo_eis'), 'sim-run': PIN('kpa_pzsim_analysis'), 'gcd-rate': LIBRARY_COMMIT }, P = collect(p, {}).sheets.at(-1).rows; assert.equal(new Set(Object.values(want)).size, 3);
+  const want = { 'pz-eis': PIN('kpa_piezo_eis'), 'sim-run': PIN('kpa_pzsim_analysis'), 'gcd-rate': PIN('kpa_gcd') }, P = collect(p, {}).sheets.at(-1).rows; assert.equal(new Set(Object.values(want)).size, 3);
   for (const r of p.results) { const c = want[r.workflow]; assert.equal(r.inputs.library, c); assert.ok(resultCsv(r, false).includes(`KPA Library commit,${c}`)); assert.doesNotMatch(resultCsv(r, false), /two Library commits/); assert.equal(P.find(l => l[1] === r.title && l[3] === c)?.[3], c); }
   assert.deepEqual(P[1], ['KPA Library commit', LIBRARY_COMMIT, ...Object.entries(LIBRARY_PINS).map(([f, v]) => `${f.split('/').pop()}: ${v.commit}`)]);
   const says = collect(p, { tech: 'piezo', only: true, data: false }).contents.results; assert.deepEqual(says.map(q => q.what), [p.results[0].title]); assert.deepEqual(says[0].of, [`${p.spectra[0].name} (EIS fit)`], 'the fit a result was made from is named in its sheet, so the export says it'); assert.ok(p.results[0].tables.some(q => q.rows.some(l => l.includes(p.spectra[0].name))));

@@ -58,7 +58,7 @@ test('a project saved by M1 opens with every value unchanged; graphical results 
   const text = readFileSync(new URL('../../fixtures/synthetic/project/saved_by_m1.kpa.json', import.meta.url), 'utf8'), d = JSON.parse(text);
   const { project: q, notes } = await openProject(text);
   assert.deepEqual(q.spectra.map(x => x.result), d.spectra.map(x => x.result)); assert.deepEqual(q.spectra.map(x => x.rows), d.spectra.map(x => x.rows));
-  assert.deepEqual(q.spectra.map(x => isStale(q, x)), [true, false, true, true], 'the typed value needs no new check');
+  assert.deepEqual(q.spectra.map(x => isStale(q, x)), [true, true, true, true], 'the conductivity tool is a newer one'); { const r = calculate(q, q.spectra[1]).result, was = q.spectra[1].result; assert.deepEqual([r.R, r.sigma, r.uRel], [was.R, was.sigma, was.uRel]); }
   assert.match(notes.join(), /before the checks for missed arcs/);
   assert.match(calculate(q, q.spectra[3]).errors[0], /shows an arc/, 'M1 reported 5 ohm here');
 });

@@ -3,8 +3,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { newProject, add, run, val, col, csv } from './suite_util.mjs';
-import { Piezo } from '../lib/kpa_piezo.mjs';
+import { Piezo, polarizationFit } from '../lib/kpa_piezo.mjs';
 import { demoSimForm } from '../src/suite/simulation.mjs';
+import { asShown } from '../src/suite/simulation.mjs';
+import { workflow } from '../src/suite/registry.mjs';
+import { prepareRun, execute, storeResult, isStale, digestOf } from '../src/suite/workflow.mjs';
+import { resultCsv, resultRecord, figureSource } from '../src/suite/output.mjs';
+import { collect } from '../src/io/export_data.mjs';
+import { saveProject, openProject } from '../src/project_file.mjs';
 import { addImport } from '../src/project.mjs';
 import { suggest } from '../src/importer.mjs';
 import { calculate } from '../src/analysis.mjs';
@@ -21,17 +27,34 @@ const cell = (o, half, n = 101) => { const nf = Piezo.FC / (Piezo.RG * 298.15), 
 /* a resistor with the noise of the instrument: the draws in which the tool alone gives a j₀ without a warning (review of Library #68) */
 function resistor(n, seed, draw) { const u = rng(seed), g = gauss(u); let R, U, I; for (let d = 0; d <= draw; d++) { R = 10 ** (3 * u()); const s = 10 ** (-2 + 1.7 * u()); U = []; I = []; for (let k = 0; k < n; k++) { const v = s * (2 * k / (n - 1) - 1); U.push(v); I.push(v / R * (1 + 0.004 * g()) + 0.001 * s / R * g()); } } return [U, I]; }
 
-test('a resistor gives no j₀, no α and no separate resistance, with noise in which the tool alone gives them', async () => {
-  for (const [n, seed, draw] of [[101, 31, 74], [249, 32, 18], [249, 32, 29]]) { const r = await fit(...resistor(n, seed, draw)); assert.equal(val(r, J0), null); assert.equal(val(r, 'Transfer coefficient α'), null); assert.equal(val(r, 'Series resistance'), null); assert.ok(said(r, /j₀ is not given: a straight line describes/)); assert.ok(col(r, LOOSE, 'j₀ of the fit')[0] > 0); assert.ok(r.values.every(v => v.se === null || v.se === undefined)); }
+test('a resistor gives no j₀ and no α, with noise in which the earlier tool gave them', async () => {
+  for (const [n, seed, draw] of [[101, 31, 74], [249, 32, 18], [249, 32, 29]]) { const r = await fit(...resistor(n, seed, draw)); assert.equal(val(r, J0), null); assert.equal(val(r, 'Transfer coefficient α'), null); assert.ok(val(r, 'Series resistance') > 0); assert.ok(said(r, /a straight line describes the data as well/)); assert.ok(col(r, LOOSE, 'j₀ of the fit')[0] > 0); assert.ok(r.values.every(v => v.se === null || v.se === undefined)); }
 });
 test('real kinetics keep j₀, α and R', async () => {
   const g = gauss(rng(5)), [U, I] = cell({ i0: 1e-3 }, 0.15), top = Math.max(...I.map(Math.abs)), noisy = I.map(i => i * (1 + 0.004 * g()) + 0.001 * top * g());
   for (const J of [I, noisy]) { const r = await fit(U, J); near(val(r, J0), 1, 0.05); near(val(r, 'Transfer coefficient α'), 0.5, 0.05); near(val(r, 'Series resistance'), 10, 0.05); assert.ok(!said(r, /not given/)); assert.ok(!r.tables.some(t => t.title === LOOSE)); }
 });
 test('driven by less than RT/nF, with α and R both fitted: only the sum is seen', async () => { const [U, I] = cell({ i0: 1e-4 }, 0.015), r = await fit(U, I); assert.equal(val(r, J0), null); const fixed = await fit(U, I, { alpha: '0.5', R: '10' }); near(val(fixed, J0), 0.1, 0.05); });
-test('with a limiting current j₀ is never a result; here the fit is more than 90 % too low without a sign of it', async () => {
-  const nf = Piezo.FC / (Piezo.RG * 298.15), i0 = 1 / (nf * 10 * 0.001), [U, I] = cell({ i0, ila: 0.02, ilc: 0.02 }, 0.3, 61), r = await fit(U, I, { lim: true, couple: 'redox' });
-  assert.equal(val(r, J0), null); assert.ok(said(r, /j₀ is not given: a limiting current/)); assert.ok(col(r, LOOSE, 'j₀ of the fit')[0] < 0.1 * i0 * 1e3); assert.equal(r.values.find(v => v.name === J0).note, 'not determined'); assert.match(r.values.find(v => v.name === 'Limiting current density').note, /exploratory/);
+/* a fast interface (Rct/R 0.001) that reaches its limiting current: the fit is about 99.8 % too low and calls itself in order */
+const plateau = (R, il) => { const nf = Piezo.FC / (Piezo.RG * 298.15), i0 = 1000 / (nf * R); return [i0, ...cell({ R, i0, ila: il, ilc: il }, 0.3, 61)]; };
+test('with a limiting current j₀ is never a result, also where the tool calls a j₀ 99 % too low in order', async () => {
+  for (const [R, il] of [[10, 0.02], [1, 0.2], [100, 0.002]]) {
+    const [i0, U, I] = plateau(R, il), raw = polarizationFit(U, I, { cfg: 'three', lim: true }); assert.equal(raw.status, 'ok'); assert.deepEqual(raw.warnings, []); assert.ok(raw.j0 < 0.01 * i0, `${raw.j0 / i0}`);
+    const r = await fit(U, I, { lim: true, couple: 'redox' }); for (const n of [J0, 'Transfer coefficient α', 'Series resistance']) assert.equal(val(r, n), null, n); assert.match(r.limit, /^j₀ not qualified/); assert.equal(r.warnings[0], r.limit); near(col(r, LOOSE, 'j₀ of the fit')[0], raw.j0 * 1e3, 1e-6); near(val(r, 'Limiting current density'), il * 1e3, 0.1, 'only near: exploratory'); assert.match(r.values.find(v => v.name === 'Limiting current density').note, /exploratory/);
+  }
+  const [U, I] = cell({}, 0.15); assert.equal((await fit(U, I)).limit, undefined);
+});
+test('the limit stands in every export; a result saved before says it too, with its values and its record unchanged', async () => {
+  const [, U, I] = plateau(10, 0.02), p = newProject(); await add(p, 'piezo', 'iv', 'p.csv', csv(['E (V)', 'I (A)'], U, I)); const wf = workflow('pz-bv'); p.forms['pz-bv'] = { ...F, lim: true, couple: 'redox' };
+  const q = prepareRun(p, wf), r = await storeResult(p, wf, q, await execute(wf, structuredClone(q.job)));
+  const old = structuredClone(r); delete old.limit; old.inputs.version = 1; old.inputs.library = '499e6c1ce234b2659279b90aa057faf85705392a'; old.warnings = []; old.tables = []; old.values.forEach(v => { v.note = ''; if (v.name === J0) v.value = 5.42; }); old.digest = await digestOf(old); const before = JSON.stringify(old);
+  for (const [x, stale] of [[r, false], [old, true]]) {
+    assert.equal(isStale(p, wf, x), stale); for (const sep of [',', ';']) assert.match(resultCsv(x, stale, sep), /j₀ NOT QUALIFIED/); assert.match(JSON.parse(resultRecord(x, stale)).limit, /^j₀ not qualified/);
+    const f = figureSource([{ name: 'x', figure: x.figures[0], result: x, stale }]).build({ ...newOptions(), kind: 'r0' }); assert.equal(f.errors, undefined); assert.match(f.svg, /j₀ not qualified/); assert.ok(f.notes.some(n => /^j₀ not qualified/.test(n)));
+    p.results = [x]; const book = JSON.stringify(collect(p, { tech: 'piezo' }).sheets); assert.match(book, /j₀ NOT QUALIFIED/);
+  }
+  assert.match(asShown(old).values.find(v => v.name === J0).note, /not to be reported/); assert.equal(asShown(old).values.find(v => v.name === J0).value, 5.42); assert.equal(JSON.stringify(old), before);
+  const back = (await openProject(saveProject(p))).project.results[0]; assert.equal(JSON.stringify(back), before); const plain = { ...old, inputs: { ...old.inputs, params: { ...old.inputs.params, lim: false } } }; assert.equal(asShown(plain), plain);
 });
 test('D and k⁰ are not given when the peaks do not follow diffusion', async () => {
   const p = newProject(), half = Array.from({ length: 201 }, (_, i) => -0.3 + 0.003 * i), E = [...half, ...half.slice(0, -1).reverse()]; for (const v of [20, 50, 100]) await add(p, 'piezo', 'cv', `${v}.csv`, csv(['E (V)', 'I (mA)'], E, E.map((e, i) => (i < 201 ? 1 : -1) * v / 1e3 * Math.exp(-((e / 0.05) ** 2)))), { rate: String(v) });
@@ -57,4 +80,9 @@ test('a temperature series that does not use the ★ results says so on screen, 
 test('every technique has example data for each of its calculations', async () => {
   const { TECHS } = await import('../src/suite/registry.mjs');
   for (const T of TECHS) { const kinds = new Set(T.demo().map(f => f.kind)); for (const w of T.workflows) if (w.kinds) assert.ok(w.kinds.some(k => kinds.has(k)), `${T.id}: no example for ${w.id}`); }
+});
+test('a result and the EIS table name the Excel sheet, also after the dataset was renamed; data that are gone are told apart from data that are not ticked', async () => {
+  const p = newProject(); await add(p, 'gcd', 'timeE', 'a.csv', csv(['time (h)', 'V (V)'], [0, 1, 2, 3, 4, 5], [1, 0.9, 0.8, 0.7, 0.6, 0.5])); const wf = workflow('gcd-self'), d = p.datasets[0], q = prepareRun(p, wf), r = await storeResult(p, wf, q, await execute(wf, structuredClone(q.job)));
+  assert.ok(!/Excel sheet/.test(resultCsv(r, false))); r.inputs.datasets[0].mapping.sheet = 'run 7'; assert.match(resultCsv(r, false), /Left out,Excel sheet\r?\n.*run 7/);
+  d.techs.gcd = false; assert.deepEqual(collect(p, { tech: 'gcd', only: true }).contents.results.map(x => [x.apart, x.gone]), [[['a'], []]]); p.datasets = []; assert.deepEqual(collect(p, { tech: 'gcd', only: true }).contents.results.map(x => [x.apart, x.gone]), [[[], ['a']]]);
 });

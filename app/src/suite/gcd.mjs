@@ -1,4 +1,5 @@
 // Charge–discharge, cycling and redox flow battery. All science: KPA-GCD-01.
+import { GCD_COMMIT } from '../version.mjs';
 import { gcdSeries, rfbCycling, rfbTheoretical, polarizationSet, pseudoOCV, ocvFit, selfDischargeSet, RFB } from '../../lib/kpa_gcd.mjs';
 import { complete, increasing, basisOf, perSample, refuse } from './workflow.mjs';
 import { limitsOf, quantity, lineLimits, corners, levelChange, longestGap } from './switches.mjs';
@@ -208,7 +209,7 @@ const selfRun = rfb => ({ data }, p, R) => {
   R.table('Self-discharge', ['Dataset', 'First voltage (V)', 'Voltage at 5 % of the time (V)', 'Last voltage (V)', 'Duration (h)', 'Voltage loss (mV/h)', 'R² of that line', 'Line from (h)', 'Line to (h)', 'Time of the drop (h)', ...(rfb ? ['Crossover current (mA)', 'Crossover (mA/cm²)', 'Flux (mol/(cm²·s))', 'Capacity loss (%/day)'] : [])],
     r.res.map(({ r: x }, i) => (x.error ? [tests[i].label] : [tests[i].label, x.V0, x.Vref, x.Vend, x.T / 3600, x.rate * 3.6e6, x.r2, x.fit[0] / 3600, x.fit[1] / 3600, x.knee ? x.knee / 3600 : null, ...(rfb ? [x.Ix * 1e3, x.jx * 1e3, p.n ? x.flux : null, x.dayLoss] : [])])));
   r.res.forEach(({ r: x }, i) => { if (!x.error && x.rate > 0) R.warn(`${tests[i].label}: the voltage rises; this is not a self-discharge.`); });
-  if (rfb && !p.n && r.res.some(({ r: x }) => fin(x.flux))) R.warn('Electrons n not given: the crossover flux in mol is left out. The crossover current does not need n.');
+  if (rfb && !p.n && p.area && r.res.some(({ r: x }) => fin(x.Ix))) R.warn('Electrons n not given: the crossover flux in mol is left out. The crossover current does not need n.');
   if (rfb) { if (!Q) R.warn('No theoretical capacity: the crossover current is not given.'); for (const [i, { r: x }] of r.res.entries()) if (!x.error && !x.knee) R.warn(`${tests[i].label}: the voltage did not collapse during the test, so no crossover current is given.`); }
   R.figure('Voltage at open circuit', { x: { label: 'Time (h)' }, y: { label: 'Voltage (V)' }, series: tests.flatMap((q, i) => { const x = r.res[i].r, t0 = q.t[0], a = x.error ? null : x.fit; const V0 = a && fin(x.rate) ? (() => { const s = q.t.map((t, k) => k).filter(k => q.t[k] - t0 >= a[0] && q.t[k] - t0 <= a[1]); return s.reduce((m, k) => m + q.V[k] - x.rate * (q.t[k] - t0), 0) / s.length; })() : null;
     return [{ name: q.label, slot: q.d.slot, ds: q.d.id, markers: false, x: q.t.map(t => (t - t0) / 3600), y: q.V, row: q.c.line }, V0 !== null && { name: `${q.label}: line`, slot: q.d.slot, kind: 'fit', markers: false, line: true, dash: '4 3', x: a.map(t => t / 3600), y: a.map(t => V0 + x.rate * t) }]; }) });
@@ -216,7 +217,7 @@ const selfRun = rfb => ({ data }, p, R) => {
 };
 const self = { id: 'gcd-self', title: 'Self-discharge', tool: TOOL, kinds: ['timeE'], about: 'Voltage at open circuit against time: loss rate and time of the voltage drop.', fields: [], run: selfRun(false) };
 
-export const GCDW = [rate, cycling, self];
+export const GCDW = [rate, cycling, self].map(w => ({ library: GCD_COMMIT, ...w }));
 
 /* ---------- redox flow battery ---------- */
 const CHEM = [{ k: 'n', label: 'Electrons n', type: 'num', pos: true }, { k: 'conc', label: 'Active species', unit: 'mol/L', type: 'num', pos: true }, { k: 'volCls', label: 'Volume, limiting side', unit: 'mL', type: 'num', pos: true }], QTH = { k: 'Qth', label: 'or theoretical capacity', unit: 'mAh', type: 'num', pos: true, help: 'Instead of n, concentration and volume.' };
@@ -304,7 +305,7 @@ const flowPseudo = {
   },
 };
 const flowSelf = { id: 'rfb-self', version: 2, title: 'Self-discharge and crossover', tool: TOOL, kinds: ['timeE'], about: 'Charged cell at open circuit: time until the voltage collapses, and the crossover current that explains it.', fields: [{ k: 'soc0', label: 'SOC at the start', unit: '%', type: 'num', pos: true, max: 100, req: true, def: '100' }, ...CHEM, QTH, { k: 'area', label: 'Membrane area', unit: 'cm²', type: 'num', pos: true }], run: selfRun(true) };
-export const RFBW = [flowCycling, flowPol, flowOcv, flowPseudo, flowSelf];
+export const RFBW = [flowCycling, flowPol, flowOcv, flowPseudo, flowSelf].map(w => ({ library: GCD_COMMIT, ...w }));
 
 /* ---------- synthetic data ---------- */
 const lines = (head, ...cols) => `${head}\n${cols[0].map((_, i) => cols.map(c => +c[i].toPrecision(8)).join(',')).join('\n')}\n`;

@@ -68,7 +68,8 @@ export function datasetSource(p, d, sheet) {
 /* tech: 'eis', the id of a technique, or null for the whole project; only: ticked data only.
    -> {sheets: [{name, rows}], data, results, contents}; throws when a sheet does not fit into Excel.
    contents names what the sheets hold, for the user to read before saving: data: names, results: [{what, n, of: names,
-   apart: names of those the choice `only` leaves out of the data but whose results are written all the same}] */
+   apart: names of those the choice `only` leaves out of the data but whose results are written all the same,
+   gone: names of those that are no longer in the project}] */
 export function collect(p, { tech = null, only = false, data = true, results = true, now = new Date() } = {}) {
   const taken = new Set(['provenance']), sheets = [], sources = [], made = [], eis = tech === null || tech === 'eis';
   const add = (name, rows, extra = {}) => { if (rows.length > MAX_ROWS) throw new Error(`"${name}" has ${rows.length} rows; an Excel sheet holds ${MAX_ROWS}.`); const s = { name: sheetName(name, taken), rows, freeze: 1, boldRows: [0], ...extra }; sheets.push(s); return s.name; };
@@ -86,7 +87,7 @@ export function collect(p, { tech = null, only = false, data = true, results = t
   }
   const nResults = sheets.length - nData;
   if (sheets.length) sheets.push({ name: 'Provenance', rows: [['KPA Electrochemistry', APP_VERSION], ['KPA Library commit', LIBRARY_COMMIT, ...PINNED], ['Project', p.name], ['Written (UTC)', now.toISOString()], ['Data sheets', 'Working units and signs as used by the calculations. Numbers are not rounded. No cell holds a formula; in CSV files an apostrophe stands in front of text that a spreadsheet could run as one.'], [], SOURCE_HEAD, ...sources, ...(made.length ? [[], ['Sheet', 'Result', 'Tool', 'KPA Library commit of the tool', 'App', 'Calculated (UTC)'], ...made] : [])], boldRows: [6] });
-  const inData = new Set([...spectra, ...sets].map(x => x.id)), held = [], hold = (what, n, list) => { const q = [...new Map(list)]; held.push({ what, n, of: q.map(([, name]) => name), apart: only ? q.filter(([id]) => !inData.has(id)).map(([, name]) => name) : [] }); };
+  const lives = id => p.spectra.some(x => x.id === id) || p.datasets.some(x => x.id === id), inData = new Set([...spectra, ...sets].map(x => x.id)), held = [], hold = (what, n, list) => { const q = [...new Map(list)]; held.push({ what, n, of: q.map(([, name]) => name), apart: only ? q.filter(([id]) => !inData.has(id) && lives(id)).map(([, name]) => name) : [], gone: q.filter(([id]) => !lives(id)).map(([, name]) => name) }); };
   if (results) {
     const nameOf = id => p.spectra.find(x => x.id === id)?.name ?? id, ids = eis ? p.spectra.flatMap(x => resultsOf(p, x).map(() => [x.id, x.name])) : [];
     if (ids.length) hold('EIS results', ids.length, ids);

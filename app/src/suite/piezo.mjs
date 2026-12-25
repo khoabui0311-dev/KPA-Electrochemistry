@@ -1,4 +1,5 @@
 // Piezoionic experiments. All science: KPA-PIEZO-01.
+import { PIEZO_COMMIT } from '../version.mjs';
 import { Piezo, loadChannel, detectEvents, analyzeEvents, sensitivitySummary, medianTaus, fitWholeRecording, periodicResponse, alignLoadLog, polarizationFit, cvRateSeries, stepProgram } from '../../lib/kpa_piezo.mjs';
 import { complete, increasing, refuse } from './workflow.mjs';
 import { impedanceWorkflow } from './piezo_eis.mjs';
@@ -142,33 +143,23 @@ const align = {
 
 /* ---------- electrode kinetics ---------- */
 const amps = (d, c, A) => { if (d.basis.I === 'A/g') refuse(`${d.name}: a current or a current per area is needed.`); return c.I.map(i => (d.basis.I === 'A' ? i : i * A)); };
-/* Is the exchange current density of this fit a result? The tool answers for a fast interface without a limiting current. Three
-   cases it does not cover are withheld here; nothing is fitted anew and no limit is set. -> the reason, or '' */
-export function notResolved(r, E, I, p) {
-  if (!fin(r.j0)) return 'the curve cannot be told from that of a fast interface';
-  if (p.lim) return 'a limiting current was fitted too. With a fast interface that reaches its limiting current the fit can give a j₀ far too low, and nothing in the fit shows it';
-  if (r.warnings.includes('linear-regime') && r.fitR && r.fitA) return 'the electrode is driven by less than RT/nF, so only the sum of the series resistance and the resistance of the reaction is seen';
-  /* a straight line with its own intercept, weighted as in the tool: fewer numbers, and no equilibrium potential read from two points */
-  const top = I.reduce((m, i) => Math.max(m, Math.abs(i)), 0), w = I.map(i => (0.005 * Math.abs(i) + 0.001 * top) ** -2), sum = f => E.reduce((a, u, k) => a + w[k] * f(u, I[k], k), 0), W = sum(() => 1), um = sum(u => u) / W, im = sum((u, i) => i) / W;
-  const slope = p.R === null ? sum((u, i) => (u - um) * (i - im)) / sum(u => (u - um) ** 2) : 1 / p.R, line = sum((u, i) => (i - im - slope * (u - um)) ** 2);
-  return slope > 0 && line <= sum((u, i) => (i - r.I(u)) ** 2) ? 'a straight line describes the curve at least as well as the kinetics' : '';
-}
+/* With a fitted limiting current the tool can give a j₀ about 99.8 % too low and report it as in order (review of Library #68:
+   107 of 107 curves with a fast interface and a plateau). The result itself does not show it, and no reference model for
+   transport is approved, so j₀ is never a result there. No limit is set and nothing is fitted anew */
+export const LIM = 'j₀ not qualified: a limiting current was fitted. With a fast interface that reaches its limiting current the fit gives a j₀ far too low (about 99.8 % in test curves) without any sign of it. Do not report j₀, α or the series resistance of this fit, or a number derived from them.';
 const bv = {
   id: 'pz-bv', version: 2, title: 'Butler–Volmer fit', tool: TOOL, kinds: ['iv'], max: 1, about: 'Exchange current density, transfer coefficient, series resistance and limiting current of the electrode from a slow polarization curve.',
   fields: [{ k: 'cfg', label: 'Cell', type: 'select', req: true, def: '', options: [['sym', 'two identical electrodes'], ['three', 'three electrodes']] }, { k: 'Ae', label: 'Area of one electrode', unit: 'cm²', type: 'num', pos: true, req: true }, { k: 'n', label: 'Electrons n', type: 'num', pos: true, req: true }, { k: 'T', label: 'Temperature', unit: '°C', type: 'num', min: -273, req: true, def: '25' }, { k: 'R', label: 'Series resistance', unit: 'Ω', type: 'num', min: 0, ph: 'fitted', help: 'Typed: held fixed. Empty: fitted. If the curve is already corrected for i·R, type 0.' }, { k: 'alpha', label: 'Transfer coefficient α', type: 'num', pos: true, max: 0.99, ph: 'fitted' }, { k: 'lim', label: 'Fit a limiting current', type: 'bool' }, { k: 'couple', label: 'Reaction', type: 'select', req: true, def: 'redox', options: [['redox', 'both species dissolved'], ['metal', 'metal and its ion']], show: f => f.lim }],
   run({ data }, p, R) {
     const d = data[0], c = complete(d, ['E', 'I']), I = amps(d, c, p.Ae), r = polarizationFit(c.E, I, { cfg: p.cfg, Ae: p.Ae, n: p.n, T_C: p.T, R: p.R ?? NaN, lim: p.lim, couple: p.couple ?? 'redox', alpha: p.alpha ?? NaN }); if (r.error) refuse(`The fit failed: ${r.error}.`);
-    const s = r.se || {}, tool = fin(r.j0), why = notResolved(r, c.E, I, p), got = !why, loose = r.warnings.some(w => w === 'alpha-bound' || w === 'linear-regime') && p.alpha === null;
-    R.value('Exchange current density j₀', got ? r.j0 * 1e3 : null, 'mA/cm²', { se: got && fin(s.logi0) ? r.j0 * Math.LN10 * s.logi0 * 1e3 : null, note: got ? '' : fin(r.j0Lower) ? `not determined; at least ${(r.j0Lower * 1e3).toPrecision(2)} mA/cm²` : 'not determined' }).value('Transfer coefficient α', got && !loose ? r.alpha : null, '', { se: got && !loose ? s.alpha : null, note: p.alpha !== null ? 'fixed by you' : loose ? 'not determined' : p.cfg === 'sym' ? 'a symmetric cell cannot tell α from 1 − α' : '' }).value('Series resistance', got || !tool || p.R !== null ? r.R : null, 'Ω', { se: got ? s.R : null, note: p.R !== null ? 'fixed by you' : got ? 'fitted' : tool ? 'not separated from the kinetics' : 'limit of a fast interface' });
-    if (!got) {
-      const f = tool ? r : { ...r, j0: r.j0Fit, R: r.Rfit }; if (tool) R.warn(`j₀ is not given: ${why}.`);
-      R.table('Numbers of the fit that are not results', ['j₀ of the fit (mA/cm²)', 'α of the fit', 'Series resistance of the fit (Ω)'], [[f.j0 * 1e3, r.alpha, f.R]], `They only belong to the drawn curve. Not to be reported: ${why}.`);
-    }
-    if (p.lim) R.value('Limiting current density', fin(r.il) ? r.il * 1e3 : null, 'mA/cm²', { note: 'exploratory: fitted together with a j₀ that is not resolved', se: fin(s.logil) && fin(r.il) ? r.il * Math.LN10 * s.logil * 1e3 : null }); if (p.cfg === 'three') R.value('Equilibrium potential', r.Eeq, 'V'); R.value('Residual (rms)', r.rmse * 1e3, 'mA', { note: `R² ${r.r2.toFixed(5)}, ${r.n} of ${r.nIn} points` });
+    const s = r.se || {}, got = fin(r.j0) && !p.lim, loose = r.warnings.some(w => w === 'alpha-bound' || w === 'linear-regime') && p.alpha === null, why = p.lim && fin(r.j0) ? 'a limiting current was fitted' : 'the curve does not determine j₀'; if (p.lim) R.unresolved(LIM);
+    R.value('Exchange current density j₀', got ? r.j0 * 1e3 : null, 'mA/cm²', { se: got && fin(s.logi0) ? r.j0 * Math.LN10 * s.logi0 * 1e3 : null, note: got ? '' : p.lim ? 'not given: not qualified with a fitted limiting current' : fin(r.j0Lower) ? `not determined; at least ${(r.j0Lower * 1e3).toPrecision(2)} mA/cm²` : 'not determined' }).value('Transfer coefficient α', got && !loose ? r.alpha : null, '', { se: got && !loose ? s.alpha : null, note: p.alpha !== null ? 'fixed by you' : !got || loose ? 'not determined' : p.cfg === 'sym' ? 'a symmetric cell cannot tell α from 1 − α' : '' }).value('Series resistance', p.lim && p.R === null ? null : r.R, 'Ω', { se: got ? s.R : null, note: p.R !== null ? 'fixed by you' : p.lim ? 'not separated from the kinetics' : got ? 'fitted' : 'with the resistance of the reaction in it' });
+    if (!got) R.table('Numbers of the fit that are not results', ['j₀ of the fit (mA/cm²)', 'α of the fit', 'Series resistance of the fit (Ω)'], [[(r.j0Fit ?? r.j0) * 1e3, r.alpha, r.Rfit ?? r.R]], `They only belong to the drawn curve. Not to be reported: ${why}.`);
+    if (p.lim) R.value('Limiting current density', fin(r.il) ? r.il * 1e3 : null, 'mA/cm²', { note: 'exploratory: fitted together with a j₀ that is not qualified', se: fin(s.logil) && fin(r.il) ? r.il * Math.LN10 * s.logil * 1e3 : null }); if (p.cfg === 'three') R.value('Equilibrium potential', r.Eeq, 'V'); R.value('Residual (rms)', r.rmse * 1e3, 'mA', { note: `R² ${r.r2.toFixed(5)}, ${r.n} of ${r.nIn} points` });
     R.warn(r.warnings.map(w => r.notes[w] || w).map(w => `${w[0].toUpperCase()}${w.slice(1)}${/[.]$/.test(w) ? '' : '.'}`));
     const lo = c.E.reduce((a, b) => Math.min(a, b)), hi = c.E.reduce((a, b) => Math.max(a, b)), g = Array.from({ length: 200 }, (_, i) => lo + (hi - lo) * i / 199);
     R.figure('Polarization curve and fit', { x: { label: 'Voltage (V)' }, y: { label: 'Current (mA)' }, series: [{ name: d.name, slot: d.slot, ds: d.id, line: false, x: c.E, y: I.map(i => i * 1e3), row: c.line }, { name: got ? 'fit' : 'fit, its j₀ is not a result', slot: 1, color: '#444444', kind: 'fit', markers: false, line: true, x: g, y: g.map(u => r.I(u) * 1e3) }] }, { x: { label: 'Voltage (V)' }, y: { label: 'measured − fit (mA)' }, zero: true, series: [{ name: d.name, slot: d.slot, line: false, x: c.E, y: c.E.map((u, i) => (I[i] - r.I(u)) * 1e3), row: c.line }] });
-    R.method('i = i₀·[e^((1−α)nFη/RT) − e^(−αnFη/RT)], with series resistance and, if chosen, limiting currents.', p.cfg === 'sym' && 'The voltage is shared by two identical interfaces.', '± is the standard error of the fit.', 'j₀ is withheld where a fast interface or a straight line describes the curve as well, where the overpotential stays below RT/nF with α and the resistance both fitted, and always when a limiting current is fitted.');
+    R.method('i = i₀·[e^((1−α)nFη/RT) − e^(−αnFη/RT)], with series resistance and, if chosen, limiting currents.', p.cfg === 'sym' && 'The voltage is shared by two identical interfaces.', '± is the standard error of the fit.', 'j₀ is withheld where a fast interface or a straight line describes the curve as well, where the overpotential stays below RT/nF with α and the resistance both fitted (Library), and always when a limiting current is fitted (app).');
   },
 };
 const cvk = {
@@ -186,7 +177,8 @@ const cvk = {
     R.method('D: Randles–Ševčík slope, peak currents corrected for slow kinetics.', 'k⁰: Nicholson and its extension, or Klingler–Kochi for irreversible peaks with α ≠ 0.5.', 'Peak current: above a line through the first part of the sweep.');
   },
 };
-export const PIEZO = [events, whole, lockin, align, bv, cvk, impedanceWorkflow([events, whole, lockin])];
+const own = [events, whole, lockin, align, bv, cvk].map(w => ({ library: PIEZO_COMMIT, ...w }));
+export const PIEZO = [...own, impedanceWorkflow(own.slice(0, 3))];
 
 /* ---------- synthetic data ---------- */
 const lines = (head, ...cols) => `${head}\n${cols[0].map((_, i) => cols.map(c => +c[i].toPrecision(7)).join(',')).join('\n')}\n`;

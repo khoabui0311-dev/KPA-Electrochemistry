@@ -4,10 +4,10 @@
 set -e
 REF="${1:-main}"
 URL="https://raw.githubusercontent.com/khoabui0311-dev/Library/$REF/toolbox"
-FILES="kpa_instrument_io.mjs kpa_eis.mjs kpa_membrane.mjs kpa_plot_geometry.mjs kpa_curve_picking.mjs
-  kpa_cv.mjs kpa_gcd.mjs kpa_echem_basic.mjs kpa_piezo.mjs kpa_pzsim.mjs"
+FILES="kpa_instrument_io.mjs kpa_eis.mjs kpa_plot_geometry.mjs kpa_curve_picking.mjs
+  kpa_echem_basic.mjs kpa_pzsim.mjs"
 cd "$(dirname "$0")/.."
-# kpa_piezo_eis.mjs and kpa_pzsim_analysis.mjs have commits of their own ("pins" in library.lock.json) and are copied one by one:
+# the files under "pins" in library.lock.json have commits of their own and are copied one by one:
 # tools/update_lib.sh COMMIT kpa_pzsim_analysis.mjs
 [ -n "$2" ] && FILES="$2"
 for f in $FILES; do curl -fsSL "$URL/$f" -o "app/lib/$f"; echo "copied $f"; done

@@ -4,7 +4,7 @@
 // the points, and do the points determine the parameters.
 import { parseCircuit, circuitText, circuitParams, circuitGuess, fitEIS, model, EL } from '../lib/kpa_eis.mjs';
 import { typed, geometryResult, GEOMETRY } from './analysis.mjs';
-import { APP_VERSION, LIBRARY_COMMIT } from './version.mjs';
+import { APP_VERSION, LIBRARY_COMMIT, MEMBRANE_COMMIT } from './version.mjs';
 import { IMPORTER_VERSION } from './importer.mjs';
 import { isEdited } from './integrity.mjs';
 import { arcsOf, arcResults, identityOf, placeName } from './arcs.mjs';
@@ -167,7 +167,7 @@ export function residuals(result, x) {
 export function sigmaInputs(project, x) {
   const g = x.analysis.geometry, geo = GEOMETRY[g.kind];
   return { data: dataOf(project, x), method: 'circuit', fit: fitInputs(project, x), fitAt: x.fitResult?.computedAt ?? null,
-    geometry: { kind: g.kind, ...(geo ? Object.fromEntries([...Object.keys(geo.fields), ...Object.keys(geo.u)].map(k => [k, t(g[k])])) : {}) }, library: LIBRARY_COMMIT };
+    geometry: { kind: g.kind, ...(geo ? Object.fromEntries([...Object.keys(geo.fields), ...Object.keys(geo.u)].map(k => [k, t(g[k])])) : {}) }, library: MEMBRANE_COMMIT };
 }
 export const isSigmaStale = (project, x) => !!x.fitSigma && (!same(x.fitSigma.inputs, JSON.parse(JSON.stringify(sigmaInputs(project, x)))) || isEdited(project, `${x.id}.fitSigma`, x.fitSigma));
 const arcNote = r => (r.arcs || []).filter(a => r.use.includes(a.R)).map(a => `; ${a.R}: arc with its top at ${+a.f.toPrecision(3)} Hz${a.stated ? `, stated as ${placeName(a.stated, a.of)}` : ''}`).join('');
@@ -180,7 +180,7 @@ export function fitConductivity(project, x, now = new Date()) {
   if (r.identity && !r.identity.ok) return { errors: r.identity.notes };
   if (!(r.R > 0 && r.R < Infinity)) return { errors: [r.R > 0 ? 'The chosen resistance has no finite value.' : 'The chosen resistance is not more than zero.'] };
   const names = r.use.join(' + '), warnings = [...r.search.notes, ...r.quality.notes, ...(r.quality.passed || []), ...r.ident.notes, ...(r.identity?.doubts || [])];
-  const out = { inputs: JSON.parse(JSON.stringify(sigmaInputs(project, x))), computedAt: now.toISOString(), app: APP_VERSION, tool: `${r.tool}, MEMBRANE-01`,
+  const out = { inputs: JSON.parse(JSON.stringify(sigmaInputs(project, x))), computedAt: now.toISOString(), app: APP_VERSION, tool: `${r.tool}, MEMBRANE-01 (KPA Library ${MEMBRANE_COMMIT.slice(0, 7)})`,
     R: r.R, Rse: r.Rse, quantity: 'circuit', used: 'circuit', kind: r.search.evaluated ? 'fixed by the user' : 'fitted', note: `${names} of ${r.circuit}, residual ${(100 * r.chi).toPrecision(3)} % of |Z|${arcNote(r)}`,
     window: { fmin: null, fmax: null, ...r.window }, blank: null, marker: null, rejected: null, flagged: r.flagged, warnings, circuit: r.circuit, use: r.use, ...(r.arcs?.length ? { arcs: r.arcs } : {}),
     sigma: null, sigmaSm: null, uRel: null, geometry: null, sigmaError: null };

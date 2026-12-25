@@ -14,7 +14,7 @@ import { workflow, workflows } from '../src/suite/registry.mjs';
 import { demoPiezo } from '../src/suite/piezo.mjs';
 import { resultCsv, resultRecord, figureSource } from '../src/suite/output.mjs';
 import { labelOf } from '../src/suite/piezo_eis.mjs';
-import { LIBRARY_COMMIT, LIBRARY_PINS } from '../src/version.mjs';
+import { LIBRARY_COMMIT, LIBRARY_PINS, PIEZO_COMMIT } from '../src/version.mjs';
 import { Piezo } from '../lib/kpa_piezo.mjs';
 import * as Tool from '../lib/kpa_piezo_eis.mjs';
 
@@ -113,9 +113,9 @@ test('review 1, controls: good fits pass, exact and with noise, dense and sparse
 });
 test('review 2: CSV, record, figure and project name the commit and hash of the tool that ran; other tools keep theirs', async () => {
   const p = newProject(), x = await spectrum(p), t = await tauResult(p), r = await store(p, 'pz-eis', confirmed(p, { ...base(x), ...full, tauFrom: 'result', tau: t.id, Lion: '2' })), blob = LIBRARY_PINS[FILE].blob;
-  assert.equal(r.inputs.library, PIEZO_EIS_COMMIT); assert.deepEqual(r.inputs.libraryFile, { file: FILE, blob }); assert.equal(t.inputs.library, LIBRARY_COMMIT); assert.equal('libraryFile' in t.inputs, false);
-  const head = resultCsv(r, false).split('Setting,Value')[0]; assert.match(head, new RegExp(`KPA Library commit,${PIEZO_EIS_COMMIT}`)); assert.ok(head.includes(blob)); assert.ok(!head.includes(LIBRARY_COMMIT)); assert.match(resultCsv(t, false), new RegExp(`KPA Library commit,${LIBRARY_COMMIT}`)); assert.equal(JSON.parse(resultRecord(r, false)).inputs.library, PIEZO_EIS_COMMIT);
-  const S = r.tables.find(q => q.title === 'Sources'), k = S.columns.indexOf('KPA Library commit'); assert.deepEqual(S.rows.map(q => q[k]), [LIBRARY_COMMIT, LIBRARY_COMMIT], 'the fit and the recording were calculated by the other tools');
+  assert.equal(r.inputs.library, PIEZO_EIS_COMMIT); assert.deepEqual(r.inputs.libraryFile, { file: FILE, blob }); assert.equal(t.inputs.library, PIEZO_COMMIT); assert.equal('libraryFile' in t.inputs, false);
+  const head = resultCsv(r, false).split('Setting,Value')[0]; assert.match(head, new RegExp(`KPA Library commit,${PIEZO_EIS_COMMIT}`)); assert.ok(head.includes(blob)); assert.ok(!head.includes(LIBRARY_COMMIT)); assert.match(resultCsv(t, false), new RegExp(`KPA Library commit,${PIEZO_COMMIT}`)); assert.equal(JSON.parse(resultRecord(r, false)).inputs.library, PIEZO_EIS_COMMIT);
+  const S = r.tables.find(q => q.title === 'Sources'), k = S.columns.indexOf('KPA Library commit'); assert.deepEqual(S.rows.map(q => q[k]), [LIBRARY_COMMIT, PIEZO_COMMIT], 'the fit and the recording were calculated by the other tools');
   const o = JSON.parse(saveProject(p)); assert.equal(o.library, LIBRARY_COMMIT); assert.deepEqual(o.libraryPins, LIBRARY_PINS); const q = await openProject(JSON.stringify(o)); assert.deepEqual(q.notes.filter(z => /another version/.test(z)), []); for (const z of q.project.results) assert.equal(isStale(q.project, workflow(z.workflow), z), false, z.workflow);
   const fig = figureSource([{ name: 'a', figure: t.figures[0], result: { ...t, inputs: { ...t.inputs, library: 'f'.repeat(40) } } }]).build({ ...FIG, kind: 'r0' }); assert.equal(fig.metadata.scienceTools, `KPA Library ${'f'.repeat(40)}`, 'a figure of an old result names the commit of that result');
 });
