@@ -58,3 +58,13 @@ test('press a gel: the reason follows the inputs; a sweep shows its first and la
   const r = ok(await run(newProject(), 'sim-virtual', { ...FAST, vary: 'level', v_x_level: '5 10 20', vn: '1', rest: '10' })); assert.equal(r.scenes.length, 2); assert.match(r.scenes[0].name, /: 5 /); assert.match(r.scenes[1].name, /: 20 /);
   assert.equal(ok(await run(newProject(), 'sim-virtual', { ...FAST, geo: '1d', vary: 'none', rest: '10', nz: '12' })).scenes, undefined);
 });
+/* presses with different holds and long rests; `back`: size of a release against a press */
+const HOLDS = [30, 6, 60, 10, 15], holds = async (back, tau = 12) => {
+  const at = HOLDS.map((h, i) => 20 + HOLDS.slice(0, i).reduce((s, v) => s + v + 120, 0)), t = Array.from({ length: 7500 }, (_, i) => +(i * 0.1).toFixed(3)), p = newProject();
+  await add(p, 'piezo', 'piezo', 'h.csv', csv(['time (s)', 'voltage (mV)', 'stress (kPa)'], t, t.map((s, i) => 1 + at.reduce((v, a, j) => v + 3 * z(s - a, tau) - 3 * back * z(s - a - HOLDS[j], tau), 0) + noise(i)), t.map(s => at.reduce((v, a, j) => v + 10 * (x(s - a) - x(s - a - HOLDS[j])), 0)))); return ok(await run(p, 'pz-press'));
+};
+test('hold time: one relaxation gives 1 − exp(−hold/τ) and its τ; a weak release is named; equal holds suggest the test', async () => {
+  const r = await holds(1); near(val(r, 'τ from the hold time'), 12, 0.3); const l = table(r, 'Hold time and the release').rows; assert.deepEqual(l.map(q => Math.round(q[1])), [6, 10, 15, 30, 60]); l.forEach(q => near(q[2], 1 - Math.exp(-q[1] / 12), 0.02)); assert.doesNotMatch(r.warnings.join(' '), /does not follow one relaxation/);
+  assert.doesNotMatch(table(r, 'What to test next').rows.map(q => q[0]).join(' '), /reverse of a press/); assert.match((await holds(0.2)).warnings.join(' '), /does not follow one relaxation/);
+  const same = ok(await run(await rec(), 'pz-press')); assert.equal(table(same, 'Hold time and the release'), undefined); assert.match(table(same, 'What to test next').rows.map(q => q.join(' ')).join(' '), /1 − exp\(−hold\/τ\)/); col(same, 'Presses', 'Negative to').forEach((v, i) => assert.ok(v < 1 - Math.exp(-HOLD / 12), `${i} ${v}`));
+});

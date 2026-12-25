@@ -26,17 +26,25 @@ export function readPresses(q, list, pre) {
     const h = during(q, s, release ? release.ts - gap : next - gap); if (!h.length || !fin(r.V0)) return r;
     const ip = h.reduce((b, j) => (Math.abs(q.V[j] - r.V0) > Math.abs(q.V[b] - r.V0) ? j : b), h[0]); r.peak = q.V[ip] - r.V0; r.tPeak = q.t[ip] - s;
     if (release) { r.end = mean(h.filter(j => q.t[j] >= release.ts - gap - Math.min(1, r.hold / 10)).concat(h.at(-1)).map(j => q.V[j])) - r.V0;
-      const after = during(q, release.ts, next - gap), ve = r.end + r.V0; if (after.length) { const sg = Math.sign(r.peak) || 1, dip = after.filter(j => q.t[j] <= release.ts + Math.max(r.hold / 2, 2)); r.back = (sg > 0 ? Math.min : Math.max)(...dip.map(j => q.V[j])) - ve; } }
+      const after = during(q, release.ts, next - gap), ve = r.end + r.V0; if (after.length) { const sg = Math.sign(r.peak) || 1, dip = after.filter(j => q.t[j] <= release.ts + Math.max(r.hold / 2, 2)); r.back = (sg > 0 ? Math.min : Math.max)(...dip.map(j => q.V[j])) - ve; r.after = r.end + r.back; r.ratio = -r.after / r.peak; } }
     return r;
   });
 }
+/* One relaxation, dV/dt + V/τ = k·dP/dt, equal ramps: the voltage after the release goes below the voltage before the press by
+   1 − exp(−D/τ) of the peak, with D from the start of the press to the start of the release, also for ramps that take time.
+   → τ that fits the measured ratios best, or NaN when they do not hold it */
+export function tauOfHolds(l) {
+  const lo = Math.log(Math.min(...l.map(r => r.hold)) / 50), hi = Math.log(Math.max(...l.map(r => r.hold)) * 50), n = 4000, miss = i => { const tau = Math.exp(lo + (hi - lo) * i / n); return l.reduce((s, r) => s + (r.ratio - 1 + Math.exp(-r.hold / tau)) ** 2, 0); };
+  let b = 0, m = Infinity; for (let i = 0; i <= n; i++) { const v = miss(i); if (v < m) { m = v; b = i; } } return b && b < n ? Math.exp(lo + (hi - lo) * b / n) : NaN;
+}
+const holdsOf = l => l.map(r => r.hold).sort((a, b) => a - b).filter((v, i, a) => !i || v > 1.1 * a[i - 1]).length;
 /* the next test for each question that this recording cannot answer: [question, why not, test] */
 export function nextTests(q, rows, tol) {
   const out = [], rest = rows.filter(r => !r.first).map(r => r.rest), hold = rows.map(r => r.hold).filter(fin), late = rows.filter(r => r.unsteady);
   if (late.length) out.push(['What does the gel do from rest?', `The voltage still moved by more than ${tol} % of the peak per minute before press ${late.map(r => r.n).join(', ')}.`, 'Wait until the voltage is steady before each press.']);
   out.push(['Does the voltage drift by itself?', 'A recording with presses cannot separate drift from memory.', 'Record the same cell for the same time without pressing it.']);
   if (rest.length < 2 || spread(rest) < 1.5) out.push(['Does the gel remember the press before?', rest.length < 2 ? 'There are too few presses.' : `All rests are about ${g3(mean(rest))} s.`, 'Change only the rest, for example 5, 30, 60, 300 and 1200 s, in random order. Compare the voltage before the next press, and its peak.']);
-  if (hold.length < 2 || spread(hold) < 1.5) out.push(['Does the voltage settle at a new value while the gel is held?', hold.length < 2 ? 'There are too few holds.' : `All holds are about ${g3(mean(hold))} s.`, 'Change only the hold, for example 10, 30, 120 and 600 s.']);
+  if (hold.length < 2 || spread(hold) < 1.5) out.push(['Does the voltage settle at a new value while the gel is held, and is a release the reverse of a press?', hold.length < 2 ? 'There are too few holds.' : `All holds are about ${g3(mean(hold))} s.`, 'Change only the hold, for example 5, 10, 20, 60 and 300 s, in random order. Keep the force, both speeds and a long rest the same. If one relaxation is enough, the voltage after the release goes below the voltage before the press by 1 − exp(−hold/τ) of the peak. If it levels off below 1, the held gel has a new rest value or the release is not the reverse of the press.']);
   if (!q.X) out.push(['Did every press push equally hard?', 'No load was recorded.', 'Record force or displacement together with the voltage. A force that relaxes at constant displacement shows the network and the liquid without the electrodes.']);
   out.push(['Does the voltage come from the gel or from the electrodes?', 'One voltage cannot tell.', 'Change only the electrode material, then only the thickness. Measure the impedance with and without the load.']);
   return out;
@@ -50,16 +58,24 @@ const presses = {
     const pk = ok.map(r => k(r.peak)), last = ok.at(-1), rests = rows.slice(1).map(r => r.rest), say = a => (spread(a) < 1.02 ? `${g3(mean(a))}` : `${g3(Math.min(...a))} to ${g3(Math.max(...a))}`);
     R.value('Presses', rows.length, '').value('Peak above the voltage before, mean', mean(pk), 'mV', { note: `${g3(Math.min(...pk))} to ${g3(Math.max(...pk))}` });
     if (ok.length > 1) R.value('OCV before the last press, change from the first', k(last.off), 'mV', { note: `${g3(100 * Math.abs(last.off) / top)} % of the mean peak` }).value('Rest between presses', mean(rests), 's', { note: say(rests) });
-    R.table('Presses', ['Press', 'Start (s)', 'Rest before (s)', 'Hold (s)', 'OCV before (mV)', 'Change from the first (mV)', 'Slope before (mV/min)', 'Steady before', 'Peak above before (mV)', 'Time to peak (s)', 'End of hold above before (mV)', 'Jump at the release (mV)'],
-      rows.map(r => [r.n, r.s, r.rest, r.hold, k(r.V0), k(r.off), fin(r.slope) ? r.slope * 6e4 : null, fin(r.slope) ? (r.unsteady ? 'no' : 'yes') : null, k(r.peak), r.tPeak, k(r.end), k(r.back)]), 'Read from the measured points, no baseline taken off and no model. The rest is counted from the start of the release before; for the first press from the start of the file.');
+    R.table('Presses', ['Press', 'Start (s)', 'Rest before (s)', 'Hold (s)', 'OCV before (mV)', 'Change from the first (mV)', 'Slope before (mV/min)', 'Steady before', 'Peak above before (mV)', 'Time to peak (s)', 'End of hold above before (mV)', 'Jump at the release (mV)', 'After the release above before (mV)', 'Negative to positive peak'],
+      rows.map(r => [r.n, r.s, r.rest, r.hold, k(r.V0), k(r.off), fin(r.slope) ? r.slope * 6e4 : null, fin(r.slope) ? (r.unsteady ? 'no' : 'yes') : null, k(r.peak), r.tPeak, k(r.end), k(r.back), k(r.after), fin(r.ratio) ? r.ratio : null]), 'Read from the measured points, no baseline taken off and no model. The rest is counted from the start of the release before; for the first press from the start of the file. Negative to positive peak: how far the voltage goes below the voltage before the press, divided by the peak; below zero means that it stays above.');
     R.table('What to test next', ['Question', 'Why this recording cannot answer it', 'Test'], nextTests(q, rows, p.htol));
     const away = ok.filter(r => Math.abs(r.off) > p.htol / 100 * top); if (away.length) R.warn(`Press ${away.map(r => r.n).join(', ')} did not start from the voltage of the first one. It may be memory of the gel or the electrodes, or drift: do not set the voltage to zero before each press.`);
     if (rows.some(r => r.unsteady)) R.warn(`Not steady before press ${rows.filter(r => r.unsteady).map(r => r.n).join(', ')}: these presses do not start from rest.`);
     const jump = ok.filter(r => fin(r.back) && r.back), ratio = jump.length ? mean(jump.map(r => Math.abs(r.back / r.peak))) : NaN; if (ratio < 0.5 || ratio > 2) R.warn(`The jump at a release is ${g3(ratio)} times that of a press. A linear model with one response for both, like most of the simulation, cannot give that.`);
+    const held = ok.filter(r => fin(r.ratio)), tau = held.length && holdsOf(held) >= 3 ? tauOfHolds(held) : null;
+    if (tau !== null) {
+      const model = h => 1 - Math.exp(-h / tau), l = [...held].sort((a, b) => a.hold - b.hold), top1 = l.at(-1).hold, xs = Array.from({ length: 81 }, (_, i) => top1 * i / 80), worst = fin(tau) ? Math.max(...l.map(r => Math.abs(r.ratio - model(r.hold)))) : NaN;
+      if (fin(tau)) R.value('τ from the hold time', tau, 's', { note: 'one relaxation, fitted to the ratios' });
+      R.table('Hold time and the release', ['Press', 'Hold (s)', 'Negative to positive peak', 'One relaxation gives', 'Difference'], l.map(r => [r.n, r.hold, r.ratio, fin(tau) ? model(r.hold) : null, fin(tau) ? r.ratio - model(r.hold) : null]), 'One relaxation, dV/dt + V/τ = k·dP/dt, gives 1 − exp(−hold/τ). It needs the same force and equal speeds for press and release. The same curve can come from the gel, the electrodes or a piezoelectric layer: it does not identify the mechanism.');
+      R.figure('Hold time and the release', { x: { label: 'Hold (s)' }, y: { label: 'Negative to positive peak' }, series: [{ name: 'measured', slot: 0, line: false, markers: true, kind: 'fit', x: l.map(r => r.hold), y: l.map(r => r.ratio) }, ...(fin(tau) ? [{ name: '1 − exp(−hold/τ)', slot: 1, kind: 'fit', x: xs, y: xs.map(model) }] : [])] });
+      if (!(worst <= 0.1)) R.warn('The release does not follow one relaxation: the negative peak differs from 1 − exp(−hold/τ) by more than 0.1 of the positive one. Do not use this τ.');
+    }
     recFigure(R, [q], 'Recording, raw', [{ name: 'before each press', slot: 1, line: false, markers: true, kind: 'fit', x: ok.map(r => r.s), y: ok.map(r => k(r.V0)) }]);
     const line = (name, slot, f, x = r => r.n) => { const l = ok.filter(r => fin(f(r)) && fin(x(r))); return { name, slot, kind: 'fit', markers: true, x: l.map(x), y: l.map(r => k(f(r))) }; };
     R.figure('Press by press', { x: { label: 'Press' }, y: { label: 'Voltage (mV)' }, series: [line('OCV before', 1, r => r.V0), line('peak above before', 0, r => r.peak), line('end of hold above before', 2, r => r.end)] }, ...(rests.length > 1 && spread(rests) >= 1.5 ? [{ x: { label: 'Rest before (s)' }, y: { label: 'Voltage (mV)' }, series: [line('OCV before, change from the first', 1, r => r.off, r => (r.first ? NaN : r.rest)), line('peak above before', 0, r => r.peak, r => (r.first ? NaN : r.rest))].map(s => ({ ...s, line: false })) }] : []));
-    R.method('OCV before: mean of the raw points in the chosen time before the press, at most the second half of the rest. Slope: straight line through the same points.', 'Peak: measured point farthest from the voltage before, during the hold. Jump at the release: from the end of the hold to the lowest point (highest, if a press lowers the voltage) in the first half hold after it.', 'The raw data are not changed.');
+    R.method('OCV before: mean of the raw points in the chosen time before the press, at most the second half of the rest. Slope: straight line through the same points.', 'Peak: measured point farthest from the voltage before, during the hold. Jump at the release: from the end of the hold to the lowest point (highest, if a press lowers the voltage) in the first half hold after it.', 'τ from the hold time: least squares on the negative to positive peak, for at least three different holds.', 'The raw data are not changed.');
   },
 };
 
