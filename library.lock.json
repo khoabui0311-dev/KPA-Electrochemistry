@@ -18,7 +18,7 @@
   ],
   "note": "Copies are unchanged. Fix problems in the Library, then run tools/update_lib.sh. Thuan PHAM code used with his permission (owner, 2026-12-19). \"pins\": files taken from another Library commit than \"commit\".",
   "blobs": {
-    "toolbox/kpa_instrument_io.mjs": "8089944944bdb8c71157b2ffed038a7b587a45ae",
+    "toolbox/kpa_instrument_io.mjs": "12a2aa7447e9fca4f6672bf1bd89bd2a0a08b523",
     "toolbox/kpa_eis.mjs": "2264ff7c8f174cb1ced2447d51896c1b0e017f46",
     "toolbox/kpa_membrane.mjs": "b9c0d569c2c74ad6932478e9638d7fd4deb277f4",
     "toolbox/kpa_plot_geometry.mjs": "a3b53276fc1daf7841f2872746ef43b15a8311cb",
@@ -32,6 +32,7 @@
     "toolbox/kpa_pzsim_analysis.mjs": "033c25aee13c9ffafc8574414a1815b07f4e943f"
   },
   "pins": {
+    "toolbox/kpa_instrument_io.mjs": "6e161143cf4483adcf4c8d7e6887266050f5d9dd",
     "toolbox/kpa_membrane.mjs": "287bad366790eac2f6f2d2be802410d0ddb086f3",
     "toolbox/kpa_cv.mjs": "287bad366790eac2f6f2d2be802410d0ddb086f3",
     "toolbox/kpa_gcd.mjs": "287bad366790eac2f6f2d2be802410d0ddb086f3",

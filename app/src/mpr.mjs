@@ -28,7 +28,7 @@ export function readMpr(bytes, reader = Mpr) { const p = reader.parse(bytes); re
 export function mprText(name, bytes, { reader = Mpr, qualified = QUALIFIED } = {}) {
   let r;
   const instead = 'In EC-Lab use "Export as text" and import the .mpt file.';
-  try { r = readMpr(bytes, reader); } catch (e) { throw new Error(`${name}: this .mpr file cannot be read (${e.message}). ${instead}`); }
+  try { r = readMpr(bytes, reader); } catch (e) { throw new Error(`${name}: this .mpr file cannot be read (${e.message.replace(/\. In EC-Lab, use .*$/, '')}). ${instead}`); }
   const entry = qualified.find(q => q.data === r.info.version && q.kind === r.info.kind && !entryProblem(q)), unchecked = entry ? essential(r.p.header, r.info.kind).filter(c => !entry.columns.includes(c)) : [];
   if (!entry) throw new Error(`${name}: import of binary .mpr files is switched off, because the reader has not yet been checked against real files of this kind (data version ${r.info.version}). ${instead} You can help: compare one measurement in both formats at /mpr_check.html.`);
   if (unchecked.length) throw new Error(`${name}: the column ${unchecked.join(', ')} has not been checked against real files. ${instead}`);
