@@ -40,7 +40,7 @@
 ## KPA-PIEZO-01 (`app/lib/kpa_piezo.mjs`): technique Piezoionic
 | Library function | In the app | State |
 |---|---|---|
-| `detectEvents` (the rest is the app's own, `app/src/suite/piezo_history.mjs`) | Every press, what to test next, and τ from presses with different holds; raw OCV fitted with M0 to M2 and tested on presses it has not seen | integrated; the models describe a curve and do not identify a mechanism |
+| `detectEvents` (the rest is the app's own, `app/src/suite/piezo_history.mjs`) | Every press, what to test next, and τ from presses with different holds (not when the voltage already changes its sign during the hold); raw OCV fitted with M0 to M2 and tested on presses it has not seen | integrated; the models describe a curve and do not identify a mechanism |
 | `loadChannel`, `detectEvents` | Load as stress, force, strain, displacement or analog signal; events from the load, the voltage or typed | integrated |
 | `analyzeEvents`, `medianTaus`, `sensitivitySummary` | Events: τ, amplitude, sensitivity; the model is chosen by the user | integrated |
 | `fitWholeRecording` | Fit of the whole recording | integrated |

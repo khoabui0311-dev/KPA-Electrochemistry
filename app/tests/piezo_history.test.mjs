@@ -68,3 +68,10 @@ test('hold time: one relaxation gives 1 − exp(−hold/τ) and its τ; a weak r
   assert.doesNotMatch(table(r, 'What to test next').rows.map(q => q[0]).join(' '), /reverse of a press/); assert.match((await holds(0.2)).warnings.join(' '), /does not follow one relaxation/);
   const same = ok(await run(await rec(), 'pz-press')); assert.equal(table(same, 'Hold time and the release'), undefined); assert.match(table(same, 'What to test next').rows.map(q => q.join(' ')).join(' '), /1 − exp\(−hold\/τ\)/); col(same, 'Presses', 'Negative to').forEach((v, i) => assert.ok(v < 1 - Math.exp(-HOLD / 12), `${i} ${v}`));
 });
+test('hold time: a voltage that goes negative during the hold is not taken for the effect of the release', async () => {
+  const n = ok(await run(await rec({ K: -1, back: 1 }), 'pz-press')); assert.match(n.warnings.join(' '), /while the gel was still held/); col(n, 'Presses', 'Of that').forEach(v => assert.ok(v > 0.1)); assert.equal(table(n, 'Hold time and the release'), undefined);
+});
+test('a press without a hold is a press and a release', async () => {
+  const at = [20, 80, 140, 200], hold = [1, 5, 10, 20], t = Array.from({ length: 2600 }, (_, i) => +(i * 0.1).toFixed(3)), on = s => at.reduce((v, a, j) => v + x(s - a) - x(s - a - hold[j]), 0), p = newProject();
+  await add(p, 'piezo', 'piezo', 'p.csv', csv(['time (s)', 'voltage (mV)', 'stress (kPa)'], t, t.map((s, i) => 1 + at.reduce((v, a, j) => v + 3 * z(s - a, 5) - 3 * z(s - a - hold[j], 5), 0) + noise(i)), t.map(s => 10 * on(s)))); const r = ok(await run(p, 'pz-press')); assert.equal(val(r, 'Presses'), 4); col(r, 'Presses', 'Hold').forEach((h, i) => near(h, hold[i], 0.2));
+});
