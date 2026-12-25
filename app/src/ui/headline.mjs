@@ -16,6 +16,7 @@ const HEAD = {
   'rfb-cycling': ['Mean energy', 'Mean coulombic', 'Utilization', 'Capacity fade per cycle'], 'rfb-pol': [['Polarization', 'Peak power', 'Peak power'], ['Polarization', 'ASR, discharge', 'ASR, discharge'], ['Polarization', 'OCV', 'OCV']], 'rfb-ocv': ['E⁰ (', 'Slope m', 'Apparent n, both'], 'rfb-pseudo': ['E⁰ (', 'Slope m', 'Charged part'], 'rfb-self': [['Self-discharge', 'Crossover (mA', 'Crossover'], ['Self-discharge', 'Capacity loss', 'Capacity loss'], ['Self-discharge', 'Voltage loss', 'Voltage change']],
   'pz-events': ['Sensitivity', 'Rise time', 'Decay time', 'Time constant'], 'pz-whole': ['Peak per load', 'Rise time', 'Decay time', 'Plateau'], 'pz-lockin': [['Lock-in', '|H|', 'Response |H|'], ['Lock-in', 'Phase', 'Phase lag'], ['Lock-in', 'Frequency', 'Frequency']], 'pz-align': ['Time shift', 'Correlation', 'Events matched'],
   'pz-bv': ['Exchange current', 'Transfer coefficient', 'Limiting', 'Series resistance'], 'pz-cv': ['Diffusion coefficient', 'Rate constant', 'α used'],
+  'pz-press': ['Presses', 'Peak above', 'OCV before the last', 'Rest between'], 'pz-raw': ['Simplest model', 'Prediction error', 'Noise'], 'sim-virtual': ['Peak of the first', 'OCV left over'],
   'sim-run': ['Largest voltage', 'Voltage at the end'], 'sim-mech': ['Young’s', 'Permeability'],
 };
 const unitOf = c => (/\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/.exec(c) || [])[1] || (/\((%)/.exec(c) || [])[1] || '';
