@@ -55,7 +55,8 @@ function bounds(f, v) {
 }
 export const defaults = wf => Object.fromEntries(wf.fields.filter(f => f.k).map(f => [f.k, f.def ?? (f.type === 'bool' ? false : f.type === 'grid' ? [] : '')]));
 export const formKey = wf => wf.form || wf.id;
-export const formOf = (p, wf) => ({ ...defaults(wf), ...p.forms[formKey(wf)] });
+/* start(ticked datasets, own settings): first settings that depend on the data, such as a recording without a load */
+export const formOf = (p, wf) => { const own = p.forms[formKey(wf)]; return { ...defaults(wf), ...wf.start?.(selection(p, wf), own || {}), ...own }; };
 export const shownFields = (wf, form, p) => wf.fields.filter(f => !f.show || f.show(form)).map(f => (typeof f.options === 'function' ? { ...f, options: f.options(form, p) } : f));
 
 /* ---------- a run: inputs checked, data collected ---------- */
@@ -167,7 +168,7 @@ export function increasing(d, c, strict = true) { for (let i = 1; i < c.t.length
 export function basisOf(data, col = 'I') { const b = [...new Set(data.map(d => d.basis[col]))]; if (b.length > 1) refuse(`The ticked datasets have currents on different bases (${b.join(', ')}). Use one basis.`); return b[0]; }
 /* total current or a density -> per area or mass; refuses a second division */
 export function perSample(basis, per, amount, what) {
-  const target = { area: 'A/cm²', mass: 'A/g', none: basis }[per];
+  const target = { area: 'A/cm²', mass: 'A/g', volume: 'A/cm³', none: basis }[per];
   if (per === 'none' || basis === target) { if (amount !== null && amount !== undefined && basis !== 'A') refuse(`The current is already per ${basis === 'A/g' ? 'mass' : 'area'} (${basis}); leave the ${what} empty, or it would be divided twice.`); return { f: 1, basis }; }
   if (basis !== 'A') refuse(`The current is in ${basis}; it cannot be given per ${per}.`);
   if (!(amount > 0)) refuse(`Enter the ${what}.`);

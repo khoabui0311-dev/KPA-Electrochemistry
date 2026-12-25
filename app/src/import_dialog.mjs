@@ -95,7 +95,7 @@ export function pasteDialog(technique) {
     const area = h('textarea', { id: 'paste-text', rows: 14, cols: 80, placeholder: 'Paste cells from Excel, Origin or EC-Lab here, with the column names if possible' });
     const name = h('input', { id: 'paste-name', value: 'Pasted data' });
     const close = v => { dlg.remove(); resolve(v); };
-    const dlg = h('dialog', { 'aria-label': 'Paste data' }, h('h2', {}, `Paste data into ${technique}`), h('div', { class: 'fields' }, h('label', {}, 'Name', name)), area,
+    const dlg = h('dialog', { 'aria-label': 'Paste data' }, h('h2', {}, technique ? `Paste data into ${technique}` : 'Paste data'), h('div', { class: 'fields' }, h('label', {}, 'Name', name)), area,
       h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: () => close(null) }, 'Cancel'),
         h('button', { type: 'button', id: 'paste-ok', class: 'primary', onclick: () => { if (area.value.trim()) close({ name: name.value.trim() || 'Pasted data', text: area.value }); else area.focus(); } }, 'Next')));
     dlg.addEventListener('cancel', e => { e.preventDefault(); close(null); });

@@ -12,7 +12,7 @@ const CHECKS = 2;                                                           // v
 export const { TK, RG, KB } = Memb;                                          // 273.15 K; J/(mol K); eV/K
 export const SOURCES = { graph: 'Resistance panel (graphical or typed)', fit: 'Circuit fit' };
 export const newTemp = () => ({ value: '', unit: 'C', use: true });
-export const newSettings = () => ({ source: '', tmin: '', tmax: '', branch: 'all', tolT: '1', scatter: '1', arrForm: 'lnS', vtfForm: 'sqrt', t0Mode: 'free', t0: '', tg: '', offset: '50', arcsOk: '' });
+export const newSettings = () => ({ source: '', tmin: '', tmax: '', branch: 'all', tolT: '1', scatter: '1', arrForm: 'lnS', vtfForm: 'sqrt', t0Mode: 'free', t0: '', tg: '', offset: '50', arcsOk: '', steady: '', nmin: '3' });
 
 /* a declared temperature -> {C} (°C), {error} or {empty} */
 export function temperature(t) {
@@ -61,8 +61,8 @@ export function seriesInputs(project, group) {
   const { settings: s } = seriesOf(project, group);
   const used = ['source', 'tmin', 'tmax', 'branch', 'tolT', 'scatter', 'arrForm', 'vtfForm', 't0Mode', ...(s.t0Mode === 'fixed' ? ['t0'] : s.t0Mode === 'tg' ? ['tg', 'offset'] : [])];
   const { key } = arcJumps(project, group);                                    // recorded only where a confirmation was needed
-  return { settings: { ...Object.fromEntries(used.map(k => [k, String(s[k]).trim()])), ...(key && s.arcsOk === key ? { arcsOk: key } : {}) }, library: MEMBRANE_COMMIT, checks: CHECKS,
-    points: members(project, group).map(x => { const r = chosen(x, s.source); return { id: x.id, temperature: String(x.temp.value).trim(), unit: x.temp.unit, sigma: r?.sigma ?? null, at: r?.computedAt ?? null }; }) };
+  return { settings: { ...Object.fromEntries(used.map(k => [k, String(s[k]).trim()])), ...(key && s.arcsOk === key ? { arcsOk: key } : {}), ...(s.steady ? { steady: s.steady, nmin: String(s.nmin).trim() } : {}) }, library: MEMBRANE_COMMIT, checks: CHECKS,
+    points: members(project, group).map(x => { const r = chosen(x, s.source); return { id: x.id, temperature: String(x.temp.value).trim(), unit: x.temp.unit, sigma: r?.sigma ?? null, at: r?.computedAt ?? null, ...(s.steady ? { measured: x.temp.at ?? null } : {}) }; }) };
 }
 const text = v => JSON.stringify(v);
 export const isSeriesStale = (project, o) => !!o.result && (isEdited(project, `series.${o.group}`, o.result) || text(o.result.inputs) !== text(seriesInputs(project, o.group)) || members(project, o.group).some(x => staleOf(project, x, o.settings.source)) || isArcOpen(project, o.group));
@@ -78,9 +78,12 @@ export function calculateSeries(project, group, now = new Date()) {
   if (tmin !== null && tmax !== null && tmin >= tmax) errors.push('The lowest temperature must be below the highest.');
   if (tolT === null || scatter === null) errors.push('Tolerance and scatter limits are needed.');
   const t0 = s.t0Mode === 'fixed' ? field('t0', 'T₀') : null, tg = s.t0Mode === 'tg' ? field('tg', 'Tg', { signed: true }) : null, offset = s.t0Mode === 'tg' ? field('offset', 'Offset', { zero: true }) : null;
+  const auto = s.steady === 'auto', nmin = auto ? field('nmin', 'Number of stable spectra') : 3;
+  if (auto && nmin !== null && !(Number.isInteger(nmin) && nmin >= 2)) errors.push('The number of stable spectra must be a whole number of at least 2.');
   if (s.t0Mode === 'fixed' && t0 === null && !errors.length) errors.push('Type T₀ in K, or choose another way to find it.');
   if (s.t0Mode === 'tg' && (tg === null || offset === null) && !errors.length) errors.push('Type Tg and the offset, or choose another way to find T₀.');
   const pts = [];
+  if (auto) { const none = list.filter(x => !Number.isFinite(x.temp.at)); if (none.length) errors.push(`Stable points can be found only when it is known when each spectrum was measured. No time for: ${some(none.map(x => x.name))}. Use "Oven program or log…", or use every ticked spectrum.`); }
   for (const x of list) {
     const T = temperature(x.temp), r = chosen(x, s.source);
     if (T.error || T.empty) errors.push(`${x.name}: ${T.error || 'type its temperature'}.`);
@@ -102,15 +105,21 @@ export function calculateSeries(project, group, now = new Date()) {
   if (jumps.length) warnings.push(...jumps.map(q => q.text), `You confirmed that the chosen ${jumps.some(q => q.unresolved) ? 'resistors' : 'arcs'} are nevertheless the membrane at every temperature.`);
   if (new Set(pts.map(p => p.r.inputs.method)).size > 1) warnings.push('The resistances were found with different methods.');
 
-  const meas = pts.map((p, i) => ({ x: i, T: p.C, sig: p.r.sigma, fixed: true, key: p.x.id }));
-  const opts = { tolT, dev: scatter, drift: scatter, arrForm: s.arrForm, vForm: s.vtfForm, branch: s.branch, t0Mode: s.t0Mode, ...(s.t0Mode === 'fixed' ? { T0: t0 - TK } : {}), ...(s.t0Mode === 'tg' ? { Tg: tg, t0Off: offset } : {}) };
+  const meas = pts.map((p, i) => ({ x: auto ? p.x.temp.at : i, T: p.C, sig: p.r.sigma, fixed: !auto, key: p.x.id }));
+  const opts = { ...(auto ? { n: nmin } : {}), tolT, dev: scatter, drift: scatter, arrForm: s.arrForm, vForm: s.vtfForm, branch: s.branch, t0Mode: s.t0Mode, ...(s.t0Mode === 'fixed' ? { T0: t0 - TK } : {}), ...(s.t0Mode === 'tg' ? { Tg: tg, t0Off: offset } : {}) };
   const first = temperatureSeries(meas, geometry, opts);
   if (first.error) return { errors: [first.error] };
   const out = first.pl.filter(p => p.ok && ((tmin !== null && p.T < tmin) || (tmax !== null && p.T > tmax))).map(p => p.key);
   const S = out.length ? temperatureSeries(meas, geometry, { ...opts, exclude: out }) : first;
   if (S.error) return { errors: [S.error] };
   const usedKeys = new Set(S.fitPts.map(p => p.key));
-  const points = S.pl.map(p => ({ C: p.T, sigma: p.ok ? p.sig : null, sd: p.ok && p.pts.length > 1 ? p.sigSd : null, uRel: p.ok ? p.uRel : null, branch: p.branch || null, members: (p.pts?.length ? p.pts : p.stepPts).map(q => q.key), used: usedKeys.has(p.key), failed: p.failed || null }));
+  const points = S.pl.map(p => ({ C: p.T, sigma: p.ok ? p.sig : null, sd: p.ok && p.pts.length > 1 ? p.sigSd : null, uRel: p.ok ? p.uRel : null, branch: p.branch || null, members: (p.pts?.length ? p.pts : p.stepPts).map(q => q.key), used: usedKeys.has(p.key), failed: p.failed || null })).filter(p => !auto || !p.failed || p.members.length >= nmin);
+  if (auto) {
+    const kept = new Set(points.flatMap(p => p.members)), left = S.pl.filter(p => !p.ok && p.stepPts.length < nmin).flatMap(p => p.stepPts.map(q => q.key)).filter(k => !kept.has(k)), name = new Map(list.map(x => [x.id, x.name]));
+    warnings.push(`Stable points were found automatically: at each temperature the last ${nmin} spectra one after another whose conductivity scatters and drifts by less than ${scatter} %.${left.length ? ` Not used, because the temperature was changing or fewer than ${nmin} spectra were measured there: ${some(left.map(k => name.get(k)))}.` : ''}`);
+    if (!points.some(p => !p.failed)) return { errors: ['No stable point was found. Look at the messages below, allow more scatter, or ask for fewer spectra under "Repeated temperatures".', ...points.map(p => `${p.C.toFixed(1)} °C: ${p.members.length} spectra ${p.failed}.`)] };
+  }
+  if (list.some(x => x.temp.from === 'program')) warnings.push('Temperatures come from the oven program: they are set temperatures, not measured ones. The membrane may lag behind the oven.');
   for (const p of points) if (p.failed) warnings.push(`${p.C.toFixed(1)} °C: ${p.members.length} values ${p.failed}; not used.`);
   for (const p of S.pl) if (p.ok && p.pts.length === 2) { const [a, b] = p.pts.map(q => q.sig), d = 100 * Math.abs(a - b) / ((a + b) / 2); if (d > scatter) warnings.push(`${p.T.toFixed(1)} °C: the two values differ by ${d.toPrecision(2)} % and are averaged; your scatter limit (${scatter} %) is applied only from three values on.`); }
   const again = points.filter((p, i) => points.some((q, k) => k !== i && Math.abs(q.C - p.C) <= tolT));
@@ -120,6 +129,7 @@ export function calculateSeries(project, group, now = new Date()) {
   warnings.push(...evidence.notes);
   return { result: { inputs: JSON.parse(text(seriesInputs(project, group))), computedAt: now.toISOString(), app: APP_VERSION, tool: `MEMBRANE-01 (KPA Library ${MEMBRANE_COMMIT.slice(0, 7)})`, kind: pts[0].r.geometry.kind, points, range, distinct, arr, vtf: v, evidence, warnings } };
 }
+const some = (l, n = 6) => `${l.slice(0, n).join(', ')}${l.length > n ? ` and ${l.length - n} more` : ''}`;
 function distinctT(list, tol) { let n = 0, last = -Infinity; for (const T of [...list].sort((a, b) => a - b)) if (T - last > tol) { n++; last = T; } return n; }
 const num = v => (Number.isFinite(v) ? v : null);
 function arrhenius(a, n) {

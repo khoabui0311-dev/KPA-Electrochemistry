@@ -5,10 +5,12 @@ import { quantityName, resultsOf, sourceText } from './results.mjs';
 import { canMark, markOf } from './reporting.mjs';
 import { stateOf } from './integrity.mjs';
 import { show } from './scale.mjs';
+import { more } from './ui/prefs.mjs';
 
 const field = (id, label, unit, value, onchange, extra = {}) => h('label', { class: 'field' }, h('span', {}, label), h('input', { id, value, inputmode: 'decimal', autocomplete: 'off', onchange: e => onchange(e.target.value.trim()), ...extra }), h('span', { class: 'unit' }, unit));
 export const sigmaText = (r, k = 1) => { const s = r.sigma * k; return `${s.toExponential(3).replace('-', '−')}${r.uRel === null ? '' : ` ± ${(s * r.uRel).toExponential(1).replace('-', '−')}`}`; };
 
+const filled = l => l.filter(([, v, , on]) => on && String(v ?? '').trim() !== '').map(([n, v, u]) => `${n} ${v} ${u}`).join(', ');
 /* on: {set(fn), useSelected(), copyGeometry(), calculate(), calculateAll()} */
 export function analysisPanel(x, { stale, state, selectedRow, errors, other }, on) {
   const a = x.analysis, g = a.geometry, geo = GEOMETRY[g.kind], graph = ['auto', 'hf', 'arc'].includes(a.method);
@@ -21,14 +23,15 @@ export function analysisPanel(x, { stale, state, selectedRow, errors, other }, o
     a.method === 'arc' && h('label', { class: 'field wide' }, h('span', {}, 'Report'), h('select', { id: 'take', value: a.take, onchange: e => setA('take')(e.target.value) }, h('option', { value: 'total' }, 'low-frequency end (R_s + R_b)'), h('option', { value: 'diam' }, 'diameter (R_b)'))),
     a.method === 'manual' && field('manual-r', 'Resistance', 'Ω', a.manualR, setA('manualR')),
     a.method === 'point' && h('p', {}, h('button', { type: 'button', id: 'use-row', disabled: !selectedRow, onclick: on.useSelected }, 'Use selected row'), ` ${row ? `line ${row.line}: Z′ = ${show(row.re)} Ω` : 'no row chosen'}`),
+    more('more-resistance', filled([['from', a.fmin, 'Hz', graph], ['to', a.fmax, 'Hz', graph], ['cell resistance', a.blank, 'Ω', true]]) || 'frequency range, cell resistance', [
     graph && [field('fmin', 'Lowest frequency', 'Hz', a.fmin, setA('fmin'), { placeholder: 'all' }), field('fmax', 'Highest frequency', 'Hz', a.fmax, setA('fmax'), { placeholder: 'all' })],
-    a.method !== 'manual' && !(a.method === 'arc' && a.take === 'diam') && field('blank', 'Subtract cell resistance', 'Ω', a.blank, setA('blank'), { placeholder: 'none' }),
+    a.method !== 'manual' && !(a.method === 'arc' && a.take === 'diam') && field('blank', 'Subtract cell resistance', 'Ω', a.blank, setA('blank'), { placeholder: 'none' })]),
     h('h3', {}, 'Geometry'),
     h('label', { class: 'field wide' }, h('span', {}, 'Direction'), h('select', { id: 'geo-kind', value: g.kind, onchange: e => setG('kind')(e.target.value) }, h('option', { value: '' }, 'choose…'), Object.entries(GEOMETRY).map(([k, o]) => h('option', { value: k }, o.name)))),
     geo && [h('p', { class: 'help' }, `${geo.formula}. ${geo.assume}`),
       Object.entries(geo.fields).map(([k, [name, unit]]) => field(`geo-${k}`, name, unit, g[k], setG(k))),
-      h('p', { class: 'help' }, 'Relative standard uncertainties (optional):'),
-      Object.entries(geo.u).map(([k, name]) => field(`geo-${k}`, `± ${name}`, '%', g[k], setG(k))),
+      more('more-geometry', filled(Object.entries(geo.u).map(([k, name]) => [`± ${name}`, g[k], '%', true])) || 'uncertainties of the geometry', [h('p', { class: 'help' }, 'Relative standard uncertainties (optional):'),
+      Object.entries(geo.u).map(([k, name]) => field(`geo-${k}`, `± ${name}`, '%', g[k], setG(k)))]),
       h('button', { type: 'button', id: 'copy-geo', onclick: on.copyGeometry }, 'Copy geometry to…')],
     h('p', { class: 'actions' }, h('button', { type: 'button', id: 'calculate', class: 'primary', onclick: on.calculate, title: `Calculates only ${x.name}` }, 'Calculate'), h('button', { type: 'button', id: 'calculate-all', onclick: on.calculateAll }, 'Calculate several…')),
     errors && h('div', { class: 'msg error', id: 'calc-errors' }, errors.map(e => h('div', {}, e))),

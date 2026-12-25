@@ -32,8 +32,8 @@ async function open() {
   page.setDefaultTimeout(8000);
   page.on('pageerror', e => problems.push(e.message)); page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
   page.on('request', r => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
-  await page.goto(url);
-  await page.waitForSelector('#import');
+  await page.addInitScript(() => localStorage.setItem('kpa-detail', 'advanced'));                              // every setting in the form
+  await page.goto(url); await page.waitForSelector('#start'); await page.click('#tech-eis'); await page.waitForSelector('#import');
   return page;
 }
 let n = 0;

@@ -84,6 +84,8 @@ export function suggestMapping(text, kind, layout = suggestLayout(text)) {
   const m = { v: 1, kind, ...layout, decimal: null, cols: {}, group: null, ack: [] };
   if (m.headerLine === null) return m;
   const t = table(text, m), used = new Set();
+  // EC-Lab writes a status "error" (0 or 1) beside every point: never an uncertainty
+  if (isMpt(linesOf(text))) t.header.forEach((c, i) => { if (c.trim() === 'error') used.add(i); });
   for (const [r, def] of Object.entries(KINDS[kind].roles)) {
     const hit = t.header.flatMap((c, i) => (!used.has(i) && def.re.test(splitHeader(c).name) ? [i] : []));
     // a measured current is preferred to a programmed one, as EC-Lab lists both

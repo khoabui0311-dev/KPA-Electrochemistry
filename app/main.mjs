@@ -25,11 +25,14 @@ import { createStudio } from './src/suite/studio.mjs';
 import { expandItems, settingsFor, notesOf, labelOf } from './src/io/sources.mjs';
 import { chooseSheets, offerReport, dataExportDialog } from './src/io/dialogs.mjs';
 import { chooseTargets, renewTargets } from './src/ui/targets.mjs';
+import { programDialog } from './src/ui/program_dialog.mjs';
 import { columns, startLayout, showSettings, largeFit } from './src/ui/layout.mjs';
 import { importDetails } from './src/ui/import_details.mjs';
 import { hasOwn } from './src/ui/examples.mjs';
 import { sortFiles } from './src/ui/route.mjs';
-import { startScreen, when } from './src/ui/start.mjs';
+import { homeScreen, emptyState, when, ABOUT } from './src/ui/start.mjs';
+import { icon } from './src/ui/icons.mjs';
+import { detailSwitch, themeButton } from './src/ui/prefs.mjs';
 import { createRecovery } from './src/recovery.mjs';
 import { saveProject, openProject, stateText, EXTENSION } from './src/project_file.mjs';
 
@@ -39,6 +42,7 @@ const view = { activeId: null, selected: null };          // selected: {id, rowI
 const TABS = ['data', 'fit', 'temp', 'results'];
 let tab = 'data';                                         // below the plots
 let busy = false;
+let home = true;                                          // the home screen instead of a technique
 let technique = 'eis';                                    // or the id of another technique (src/suite/registry.mjs)
 
 const active = () => project.spectra.find(x => x.id === view.activeId) || null;
@@ -53,28 +57,42 @@ async function importFiles(files) {
   try {
     const { items, report } = await expandItems(files, (name, sheets) => chooseSheets(name, sheets, techName(technique))), refused = report.filter(r => r.state === 'refused').map(r => r.text);
     const groups = items.length ? await whereTo(items) : [], said = []; let landed = null;
+    const was = home; home = false;
     if (!groups) report.push(...items.map(it => ({ label: labelOf(it), state: 'cancelled', text: '' })));
     if (!groups) setStatus('Cancelled, nothing changed.');
     else if (groups.length) for (const [i, g] of groups.entries()) {
       if (g.id !== technique) { technique = g.id; render(); }
-      const rows = await (technique === 'eis' ? importSpectra(g.items, i ? [] : refused) : studio.importFiles(g.items, i ? [] : refused)) || [];
+      const rows = await (technique === 'eis' ? importSpectra(g.items, i ? [] : refused) : studio.importFiles(g.items, i ? [] : refused, technique)) || [];
       report.push(...rows); if (rows.some(r => r.state.startsWith('imported'))) landed = g.id;
       // where something arrived is where the user continues
       if (i === groups.length - 1 && landed && landed !== technique) { technique = landed; render(); }
       if (groups.length > 1) { const s = $('status'); said.push({ text: `${techName(g.id)}: ${s.textContent}`, kind: s.className }); if (i === groups.length - 1) setStatus(said.map(x => x.text).join(' '), ['error', 'warn', 'info'].find(k => said.some(x => x.kind === k))); }
     } else setStatus(refused.join(' ') || 'Cancelled, nothing changed.', refused.length ? 'error' : 'info');
+    if (was && !landed) { home = true; render(); }
     if (report.length) sessionFiles.push({ at: new Date().toLocaleTimeString(), tech: techName(technique), rows: report });
     offerReport(report);
   } finally { busy = false; }
 }
 /* files of another technique: where they go is asked once for all of them. -> [{id, items}] or null */
 async function whereTo(items) {
+  if (home) return fromHome(items);
   const groups = sortFiles(items, technique, it => decodeBytes(it.name, it.bytes, it.sheet)), other = groups.filter(g => g.id !== technique);
   if (!other.length) return groups;
   const names = l => `${l.slice(0, 4).map(labelOf).join(', ')}${l.length > 4 ? ` and ${l.length - 4} more` : ''}`, one = groups.length === 1, here = techName(technique);
   const ans = await ask(one ? `Open in ${techName(other[0].id)}?` : 'Open each file in its own technique?', [...other.map(g => `${names(g.items)}: ${g.items.length > 1 ? 'these are' : 'this is'} ${techName(g.id)} data. ${here} is open now.`), ...(one ? [] : groups.filter(g => g.id === technique).map(g => `${names(g.items)}: into ${here}.`))],
     [{ label: 'Cancel', value: null }, { label: one ? `Stay in ${here}` : `All into ${here}`, value: 'here' }, { label: one ? `Open in ${techName(other[0].id)}` : 'Each in its own', value: 'own', primary: true }]);
   return ans === 'own' ? groups : ans === 'here' ? [{ id: technique, items }] : null;
+}
+/* from the home screen no technique is open: a file goes where it says it belongs, and the user says it for the others */
+async function fromHome(items) {
+  const groups = sortFiles(items, null, it => decodeBytes(it.name, it.bytes, it.sheet)), open = groups.find(g => g.id === null);
+  if (!open) return groups;
+  const names = `${open.items.slice(0, 4).map(labelOf).join(', ')}${open.items.length > 4 ? ` and ${open.items.length - 4} more` : ''}`;
+  const id = await ask('Which technique is this?', [`${names}: the file does not say what was measured. You check its columns next.`], [...['eis', ...studio.techs.map(t => t.id)].map(k => ({ label: ABOUT[k].name, value: k })), { label: 'Cancel', value: null }]);
+  if (!id) return groups.length > 1 ? groups.filter(g => g !== open) : null;
+  const same = groups.find(g => g.id === id);
+  if (!same) { open.id = id; return groups; }
+  same.items.push(...open.items); return groups.filter(g => g !== open);
 }
 async function importSpectra(items, errors) {
   const added = [], report = [];
@@ -116,20 +134,21 @@ async function pickFiles(files) {
   await importFiles(items);
 }
 async function paste() {
-  const p = await pasteDialog(techName(technique));
+  const p = await pasteDialog(home ? null : techName(technique));
   if (p) await importFiles([{ name: p.name, bytes: new TextEncoder().encode(p.text), source: 'paste' }]);
 }
 const DEMO = ['demo_A_blocking_2cycles.mpt', 'demo_B_arc.csv'];
 /* a demo is put into a project with own work only after a question; the unsaved work is asked for as with New */
 async function loadDemo() {
-  commitTyping();
+  commitTyping(); const was = home;
   if (hasOwn(project, studio.demoForms)) {
     const name = techName(technique), ans = await ask('Synthetic demo data', [`"${project.name}" holds your own data or settings. The ${name} demo is calculated data, not a measurement.`, technique === 'eis' ? 'Beside your data: the demo samples are added to the list and plotted; nothing of yours is replaced or calculated.' : `Beside your data: nothing of yours is replaced. If ${name} already has your data, the demo is not ticked for calculations and its example settings are left out.`],
       [{ label: 'Cancel', value: null, primary: true }, { label: 'Open the demo in a new project', value: 'new' }, { label: 'Add it beside my data', value: 'beside' }]);
-    if (!ans) return setStatus('No demo loaded, nothing changed.');
+    if (!ans) { home = was; render(); return setStatus('No demo loaded, nothing changed.'); }
     if (ans === 'new') { if (!await mayLeave('Open the demo in a new project')) return; const t = technique; useProject(newProject(), { technique: t }); }
   }
-  if (technique !== 'eis') return studio.demo().catch(e => setStatus(`Demo: ${e.message}`, 'error'));
+  home = false;
+  if (technique !== 'eis') return studio.demo(technique).catch(e => setStatus(`Demo: ${e.message}`, 'error'));
   try {
     for (const name of DEMO) {
       const bytes = new Uint8Array(await (await fetch(`demo/${name}`)).arrayBuffer());
@@ -218,7 +237,7 @@ function useProject(p, v = {}, opened = false) {
   errorsOf.clear(); fitErrors.clear(); fitNotes.clear(); seriesErrors.clear();
   Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null, series: v.series ?? null });
   tab = TABS.includes(v.tab) ? v.tab : 'data';
-  studio.reset(v.suite); technique = studio.techs.some(t => t.id === v.technique) ? v.technique : 'eis';
+  studio.reset(v.suite); technique = studio.techs.some(t => t.id === v.technique) ? v.technique : 'eis'; home = !opened && !p.spectra.length && !p.datasets.length;
   plots.nyquist.equal = equalBox.checked = v.equalAxes !== false;
   showAllPoints();
   nameInput.value = project.name;
@@ -341,14 +360,17 @@ function renderPlots() {
     { selected: view.selected, curves: shown.filter(x => x.fitResult && !isEdited(project, `${x.id}.fitResult`, x.fitResult)).map(x => ({ id: x.id, name: `${x.name}: fit of ${x.fitResult.circuit}${isFitStale(project, x) ? ' (out of date)' : ''}`, stale: isFitStale(project, x), points: curvePoints(curveOf(x), kind) })), marks: kind === 'nyquist' ? shown.filter(x => x.result?.marker > 0).map(x => ({ slot: x.slot, x: x.result.marker, stale: isStale(project, x), name: `${x.name}: R = ${show(x.result.R)} Ω${isStale(project, x) ? ' (out of date)' : ''}` })) : [] });
 }
 const showAllPoints = () => Object.values(plots).forEach(p => { p.view = null; });
-studio = createStudio({ project: () => project, render: () => render(), setStatus, download, details: d => importDetails(project, techName, { only: d }) });
+studio = createStudio({ project: () => project, render: () => render(), setStatus, download, details: d => importDetails(project, techName, { only: d }), choose: () => fileInput.click(), example: () => loadDemo() });
 const techName = id => (id === 'eis' ? 'EIS' : studio.techs.find(t => t.id === id)?.name || id);
 const sessionFiles = [];                                  // what happened to the files of this session
 const nav = h('nav', { id: 'techs', 'aria-label': 'Techniques' });
-$('toolbar').after(nav);
+const homeButton = h('button', { type: 'button', id: 'home', onclick: () => { commitTyping(); setTimeout(() => { home = true; keepFocus(render); }); } }, icon('home'), h('span', {}, 'Home'));
+fill($('rail'), h('div', { class: 'brand', title: 'KPA Electrochemistry' }, 'KPA'), homeButton, nav);
+const openTechnique = id => { commitTyping(); setTimeout(() => { technique = id; home = false; keepFocus(render); }); };
 function renderNav() {
   const has = t => !!(t.id === 'eis' ? project.spectra.length : project.datasets.some(d => Object.hasOwn(d.techs, t.id)) || project.results.some(r => r.tech === t.id));
-  fill(nav, [{ id: 'eis', name: 'EIS' }, ...studio.techs].map(t => h('button', { type: 'button', id: `tech-${t.id}`, 'aria-pressed': String(technique === t.id), onclick: () => { commitTyping(); setTimeout(() => { technique = t.id; keepFocus(render); }); } }, t.name, has(t) && h('span', { class: 'dot', title: 'has data' }, ' •'))));
+  homeButton.setAttribute('aria-pressed', String(home)); document.body.classList.toggle('at-home', home);
+  fill(nav, [{ id: 'eis' }, ...studio.techs].map(t => h('button', { type: 'button', id: `tech-${t.id}`, class: t.id === 'sim' ? 'apart' : '', title: ABOUT[t.id].name, 'aria-pressed': String(!home && technique === t.id), onclick: () => openTechnique(t.id) }, icon(t.id), h('span', {}, ABOUT[t.id].short), has(t) && h('span', { class: 'dot', title: 'has data' }))));
 }
 /* the lower part of the page under the plots: brought into view when it is opened */
 function openTab(id) {
@@ -358,12 +380,16 @@ function openTab(id) {
 }
 function render() {
   showDirty(); renderNav(); renderFlow(); applyLarge();
+  if (home) {
+    const n = t => (t === 'eis' ? project.spectra.length : project.datasets.filter(d => Object.hasOwn(d.techs, t)).length);
+    return fill($('workspace'), homeScreen({ offers, busy, counts: Object.fromEntries(Object.keys(ABOUT).map(t => [t, n(t)])) }, { choose: () => fileInput.click(), open: () => projectInput.click(), paste, restore, drop: dropCopy, go: openTechnique, demo: id => { technique = id; loadDemo(); } }));
+  }
   if (technique !== 'eis') return studio.render($('workspace'), technique);
   const sel = view.selected && project.spectra.find(x => x.id === view.selected.id);
   if (view.selected && !sel?.rows.some(r => r.rowId === view.selected.rowId)) view.selected = null;
   if (!project.spectra.length) {
     view.activeId = null;
-    return fill($('workspace'), startScreen({ offers, busy }, { choose: () => fileInput.click(), open: () => projectInput.click(), paste, demo: loadDemo, restore, drop: dropCopy }));
+    return fill($('workspace'), emptyState('eis', ['impedance spectra: frequency, Re(Z), Im(Z)'], { choose: () => fileInput.click(), demo: loadDemo }));
   }
   if (!active()) view.activeId = project.spectra[0].id;
   if (!el.side.isConnected) fill($('workspace'), ...cols);
@@ -438,7 +464,7 @@ const currentGroup = () => { const g = groupsOf(project); return g.includes(view
 const editTemps = fn => { fn(); seriesErrors.clear(); afterPointer(render); };
 const temps = {
   group(id, name) { editTemps(() => { project.spectra.find(x => x.id === id).group = name.trim(); view.series = name.trim() || view.series; pruneSeries(project); }); },
-  temp(id, v) { editTemps(() => { const x = project.spectra.find(o => o.id === id); x.temp = { ...x.temp, ...v }; }); },
+  temp(id, v) { editTemps(() => { const x = project.spectra.find(o => o.id === id); x.temp = { ...x.temp, ...v, ...(v.value === undefined ? {} : { from: '' }) }; }); },
   async groupSeveral(name) {
     if (!name.trim()) return setStatus('Type a name for the series first.', 'error');
     const to = await targets('series', { title: `Samples of the series "${name.trim()}"`, about: 'One sample at several temperatures, under one set of conditions.', verb: n => `Put ${many(n)} in the series`, note: x => (x.group ? `now in series "${x.group}"` : '') });
@@ -451,6 +477,18 @@ const temps = {
     editTemps(() => { for (const x of project.spectra) if (!x.temp.value) { const C = Memb.tFromName(x.name); if (C !== null) { x.temp = { ...x.temp, value: String(+C.toFixed(2)), unit: 'C' }; n++; } } });
     setStatus(`${n} temperature${n === 1 ? '' : 's'} read from the sample names. Check them.`, n ? 'warn' : 'info');
   },
+  async program() {
+    commitTyping();
+    const p = project, ans = await programDialog(p, { group: currentGroup() || '', open: expandOne });
+    if (!ans || p !== project) return;
+    editTemps(() => {
+      for (const { id, C, at } of ans.spectra) { const x = project.spectra.find(o => o.id === id); x.group = ans.group; x.temp = { ...x.temp, value: C === null ? '' : String(+C.toFixed(2)), unit: 'C', use: C !== null, at, from: ans.from }; }
+      view.series = ans.group; pruneSeries(project);
+      const s = ensureSeries(project, ans.group).settings, l = project.spectra.filter(x => x.group === ans.group); s.steady = 'auto';
+      if (!s.source) s.source = l.some(x => x.fitSigma) && !l.some(x => x.result) ? 'fit' : l.some(x => x.result) && !l.some(x => x.fitSigma) ? 'graph' : '';
+    });
+    const n = ans.spectra.filter(q => q.C !== null).length; setStatus(`${many(n)} got a temperature${n < ans.spectra.length ? `; ${ans.spectra.length - n} lie outside and are not ticked` : ''}. Check them, then press "Calculate series".`, n < ans.spectra.length ? 'warn' : 'info');
+  },
   choose(g) { view.series = g; render(); },
   set(k, v) { const g = currentGroup(); editTemps(() => { ensureSeries(project, g).settings[k] = v; }); },
   calculate() {
@@ -459,6 +497,13 @@ const temps = {
     render(); setStatus(r.errors ? 'The series was not calculated.' : `Series "${g}" calculated.`, r.errors ? 'error' : r.result.warnings.length ? 'warn' : 'info');
   },
 };
+
+/* the text of one chosen table: a temperature log. -> {name, text, sheet} or null */
+async function expandOne(file) {
+  const { items, report } = await expandItems([{ name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }], chooseSheets);
+  if (!items.length) { if (report[0]?.state === 'refused') throw new Error(report[0].text); return null; }
+  return { name: file.name, text: decodeBytes(items[0].name, items[0].bytes, items[0].sheet), sheet: items[0].sheet };
+}
 
 const errorsOf = new Map();                              // spectrum id -> messages of its last failed calculation
 /* what is missing after a calculation, by name: a result without σ is not a complete one */
@@ -551,15 +596,16 @@ async function quit() {
 const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, hidden: true, accept: '.mpt,.mpr,.csv,.txt,.tsv,.dat,.dta,.xlsx,.xlsm', onchange: async e => { const f = [...e.target.files]; e.target.value = ''; await pickFiles(f); } });
 const button = (id, label, onclick, cls) => h('button', { type: 'button', id, onclick, class: cls }, label);
 const projectInput = h('input', { type: 'file', id: 'project-input', hidden: true, accept: '.json', onchange: e => { const f = e.target.files[0]; if (f) openFile(f).finally(() => { e.target.value = ''; }); } });
-$('toolbar').append(fileInput, projectInput, nameInput, mark, kept, button('new', 'New', startNew), button('open', 'Open…', () => projectInput.click()), h('span', { class: 'gap' }), startLayout($('workspace')), button('quit', 'Quit', quit));
+$('toolbar').append(fileInput, projectInput, nameInput, mark, kept, h('span', { class: 'gap' }), button('new', 'New', startNew, 'quiet'), button('open', 'Open…', () => projectInput.click(), 'quiet'), button('save', 'Save project', save), h('span', { class: 'rule' }), startLayout($('workspace')), detailSwitch(() => render()), themeButton(), button('quit', 'Quit', quit, 'quiet'));
 /* the same four steps in every technique */
 const importButton = button('import', '', () => fileInput.click(), 'primary'), compareButton = button('compare', '', () => { commitTyping(); setTimeout(() => (technique === 'eis' ? active() && openTab('results') : studio.open('compare'))); }), analyzeButton = button('analyze', 'Settings', () => { commitTyping(); setTimeout(analyze); });
 const step = (n, name, ...kids) => h('div', { class: 'step', role: 'group', 'aria-label': name }, h('span', { class: 'step-name' }, h('b', {}, n), name), kids);
+const title = h('h1', { id: 'tech-title' });
 const flow = h('nav', { id: 'flow', 'aria-label': 'Workflow' },
-  step(1, 'Import', importButton, button('paste', 'Paste…', paste), button('demo', 'Demo', loadDemo), button('sources-open', 'Details…', () => importDetails(project, techName, { log: sessionFiles }))),
+  title, step(1, 'Data', importButton, button('paste', 'Paste…', paste, 'quiet'), button('demo', 'Demo', loadDemo, 'quiet'), button('sources-open', 'Details…', () => importDetails(project, techName, { log: sessionFiles }), 'quiet')),
   step(2, 'Analyze', analyzeButton), step(3, 'Compare', compareButton),
-  step(4, 'Save', button('save', 'Save project', save)), step('', 'For publication', button('export-data', 'Data…', () => { commitTyping(); setTimeout(exportData); }), button('figure', 'Figure…', () => { commitTyping(); setTimeout(() => exportFigure()); })));
-nav.after(flow);
+  step(4, 'Export', button('export-data', 'Data…', () => { commitTyping(); setTimeout(exportData); }), button('figure', 'Figure…', () => { commitTyping(); setTimeout(() => exportFigure()); })));
+$('toolbar').after(flow);
 /* nothing is chosen here: it goes to the settings, or to the list of calculations */
 function analyze() {
   showSettings();
@@ -574,15 +620,17 @@ function eisCounts() {
 }
 function renderFlow() {
   const name = techName(technique), s = technique === 'eis' ? eisCounts() : studio.summary(technique), n = Object.values(s.counts).reduce((a, b) => a + b, 0);
-  importButton.textContent = `${technique === 'sim' ? 'Recordings' : name}…`; importButton.title = `Import files into ${name}`; importButton.setAttribute('aria-label', `Import files into ${name}`);
+  title.textContent = ABOUT[technique].name; importButton.textContent = technique === 'sim' ? 'Import recording…' : 'Import files…'; importButton.title = `Import files into ${name}`; importButton.setAttribute('aria-label', `Import files into ${name}`);
   compareButton.textContent = `Results (${n - s.counts.refused})`; compareButton.title = `All results of ${name}, side by side`;
   fill($('summary'), h('strong', {}, name), s.open && h('span', { class: 'sum-open' }, `open: ${s.open}`), h('span', {}, s.scope), Object.entries(s.counts).filter(([, k]) => k).map(([k, v]) => h('span', { class: `chip ${{ current: '', refused: 'bad' }[k] ?? 'old'}`, 'data-state': k }, `${v} ${k}`)), !n && h('span', {}, 'no results'), s.note && h('span', { class: 'chip' }, s.note));
 }
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && recovery.pending()) recovery.flush(); });
 window.addEventListener('beforeunload', e => { commitTyping(); if (dirty()) e.preventDefault(); });
-document.addEventListener('dragover', e => e.preventDefault());
-document.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files.length && !document.querySelector('dialog[open]')) pickFiles([...e.dataTransfer.files]); });
+const dropping = on => document.body.classList.toggle('dropping', on);
+document.addEventListener('dragover', e => { e.preventDefault(); dropping(!document.querySelector('dialog[open]')); });
+document.addEventListener('dragleave', e => { if (!e.relatedTarget) dropping(false); });
+document.addEventListener('drop', e => { e.preventDefault(); dropping(false); if (e.dataTransfer?.files.length && !document.querySelector('dialog[open]')) pickFiles([...e.dataTransfer.files]); });
 render();
 setStatus('Ready. Everything stays on this computer.');
 findOffers();
