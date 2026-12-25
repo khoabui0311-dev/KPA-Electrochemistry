@@ -1,20 +1,21 @@
 // Charge–discharge, cycling and redox flow battery. All science: KPA-GCD-01.
 import { GCD_COMMIT } from '../version.mjs';
 import { gcdSeries, rfbCycling, rfbTheoretical, polarizationSet, pseudoOCV, ocvFit, selfDischargeSet, RFB } from '../../lib/kpa_gcd.mjs';
+import { MATERIALS } from './materials.mjs';
 import { complete, increasing, basisOf, perSample, refuse } from './workflow.mjs';
 import { limitsOf, quantity, lineLimits, corners, levelChange, longestGap } from './switches.mjs';
 
 const TOOL = 'KPA-GCD-01', fin = Number.isFinite;
 const STATED = { mA: [1e-3, 'A'], A: [1, 'A'], uA: [1e-6, 'A'], 'A/g': [1, 'A/g'], 'mA/g': [1e-3, 'A/g'], 'mA/cm2': [1e-3, 'A/cm²'] };
 /* units of the results: factor from C, F, J, W (per cm² or per g) */
-const UNITS = { A: { Q: [1 / 3.6, 'mAh'], C: [1, 'F'], E: [1 / 3.6, 'mWh'], P: [1e3, 'mW'], I: [1e3, 'mA'] }, 'A/cm²': { Q: [1 / 3.6, 'mAh/cm²'], C: [1e3, 'mF/cm²'], E: [1 / 3.6, 'mWh/cm²'], P: [1e3, 'mW/cm²'], I: [1e3, 'mA/cm²'] }, 'A/g': { Q: [1 / 3.6, 'mAh/g'], C: [1, 'F/g'], E: [1 / 3.6, 'Wh/kg'], P: [1e3, 'W/kg'], I: [1, 'A/g'] } };
+const UNITS = { A: { Q: [1 / 3.6, 'mAh'], C: [1, 'F'], E: [1 / 3.6, 'mWh'], P: [1e3, 'mW'], I: [1e3, 'mA'] }, 'A/cm²': { Q: [1 / 3.6, 'mAh/cm²'], C: [1e3, 'mF/cm²'], E: [1 / 3.6, 'mWh/cm²'], P: [1e3, 'mW/cm²'], I: [1e3, 'mA/cm²'] }, 'A/g': { Q: [1 / 3.6, 'mAh/g'], C: [1, 'F/g'], E: [1 / 3.6, 'Wh/kg'], P: [1e3, 'W/kg'], I: [1, 'A/g'] }, 'A/cm³': { Q: [1 / 3.6, 'mAh/cm³'], C: [1, 'F/cm³'], E: [1 / 3.6, 'mWh/cm³'], P: [1e3, 'mW/cm³'], I: [1e3, 'mA/cm³'] } };
 const OHM = { A: 'Ω', 'A/cm²': 'Ω·cm²', 'A/g': 'Ω·g' };
 
 const CONV = [{ k: 'dir', label: 'During charge the voltage', type: 'select', req: true, def: 'up', options: [['up', 'rises'], ['down', 'falls']] }, { k: 'sign', label: 'Charging current in the file is', type: 'select', req: true, def: 'pos', options: [['pos', 'positive'], ['neg', 'negative']], help: 'Only used when the file has a current column.' },
   { k: 'rest', label: 'There are rests between the steps', type: 'bool', def: true }];
 const CHOICE = [{ k: 'cycle', label: 'Cycle', type: 'select', req: true, def: 'last', options: [['last', 'last complete cycle'], ['avg', 'average of all cycles'], ['n', 'cycle number…']] }, { k: 'cycleN', label: 'Cycle number', type: 'num', int: true, min: 1, req: true, show: f => f.cycle === 'n' }];
-const PER = [{ k: 'per', label: 'Give results per', type: 'select', req: true, def: '', options: [['none', 'as the current in the file'], ['mass', 'mass'], ['area', 'area']] }, { k: 'mass', label: 'Active mass', unit: 'mg', type: 'num', pos: true, show: f => f.per === 'mass' }, { k: 'area', label: 'Electrode area', unit: 'cm²', type: 'num', pos: true, show: f => f.per === 'area' }];
-const amount = p => [p.per === 'mass' ? (p.mass === null ? null : p.mass / 1000) : p.per === 'area' ? p.area : null, p.per === 'mass' ? 'active mass' : 'electrode area'];
+const PER = [{ k: 'per', label: 'Give results per', type: 'select', req: true, def: '', options: [['none', 'as the current in the file'], ['mass', 'mass'], ['area', 'area'], ['volume', 'volume']] }, { k: 'mass', label: 'Active mass', unit: 'mg', type: 'num', pos: true, show: f => f.per === 'mass' }, { k: 'area', label: 'Electrode area', unit: 'cm²', type: 'num', pos: true, show: f => f.per === 'area' }, { k: 'volume', label: 'Electrode volume', unit: 'cm³', type: 'num', pos: true, show: f => f.per === 'volume', help: 'Thickness × area of the active layer; 1 mm³ = 0.001 cm³.' }];
+const amount = p => [p.per === 'mass' ? (p.mass === null ? null : p.mass / 1000) : p.per === 'area' ? p.area : p.per === 'volume' ? p.volume : null, p.per === 'mass' ? 'active mass' : p.per === 'volume' ? 'electrode volume' : 'electrode area'];
 const cyc = p => (p.cycle === 'n' ? p.cycleN : p.cycle);
 
 /* the ticked files with their current: from the column, or the applied current stated by the user */
@@ -116,13 +117,45 @@ function profiles(R, r, U, S, every) {
 }
 const pickSome = n => [...new Set([0, 1, Math.floor(n / 4), Math.floor(n / 2), Math.floor(3 * n / 4), n - 1])].filter(k => k >= 0 && k < n).sort((a, b) => a - b);
 
+/* ---------- theoretical capacity and C-rate of a battery ---------- */
+const NF = 96485.33212 / 3600, BY_FORMULA = f => f.type === 'bat' && f.theory === 'nM';      // F in A·h/mol
+const THEORY = [{ k: 'theory', label: 'Theoretical capacity', type: 'select', def: '', options: [['value', 'given value'], ['nM', 'from electrons and molar mass']], show: f => f.type === 'bat', help: 'For the utilization, and for 1C.' },
+  { k: 'capth', label: 'Its value', unit: 'mAh/g', type: 'num', pos: true, req: true, show: f => f.type === 'bat' && f.theory === 'value' },
+  { type: 'presets', label: 'Material', title: 'Values of', options: MATERIALS.map(m => [m.k, m.name, { nth: String(m.x), Mth: String(m.M) }, `n = ${m.x}, M = ${m.M} g/mol`]), show: BY_FORMULA },
+  { k: 'nth', label: 'Electrons per formula', type: 'num', pos: true, req: true, show: BY_FORMULA }, { k: 'Mth', label: 'Molar mass', unit: 'g/mol', type: 'num', pos: true, req: true, show: BY_FORMULA },
+  { k: 'mact', label: 'Active mass', unit: 'mg', type: 'num', pos: true, show: f => f.type === 'bat' && !!f.theory && f.per !== 'mass', help: 'Leave empty when the file gives the current per gram.' },
+  { k: 'oneC', label: '1C is the current for', type: 'select', req: true, def: 'auto', options: [['auto', 'the theoretical capacity, if given'], ['low', 'the capacity at the lowest current']], show: f => f.type === 'bat' }];
+/* I: current, Q: discharge capacity (C) of every row, both on the basis of the file */
+function cRates(R, r, z, p, basis) {
+  const per = p.theory === 'value' ? p.capth : p.theory === 'nM' ? 1000 * p.nth * NF / p.Mth : null, m = p.per === 'mass' ? p.mass : p.mact;      // mAh/g, mg
+  let full = null;
+  if (per) {
+    if (basis === 'A/cm²') refuse('The theoretical capacity is per gram, and the current in the file is per area. Import the current itself, or leave the theoretical capacity empty.');
+    if (basis === 'A' && !(m > 0)) refuse('Enter the active mass: the theoretical capacity is per gram.');
+    if (basis === 'A/g' && m > 0) refuse('The current is already per gram; leave the active mass empty, or it would be counted twice.');
+    full = per * 3.6 * (basis === 'A' ? m / 1000 : 1);
+    R.value('Theoretical capacity', per, 'mAh/g', { note: p.theory === 'nM' ? 'n·F/(3.6·M)' : 'given by you' });
+  }
+  const low = r.rows.reduce((a, x, i) => (a < 0 || x.I < r.rows[a].I ? i : a), -1), ref = z[low]?.Q ?? NONE, near = ref.v === null && ref.lo > 0 && ref.hi / ref.lo < 1.02, measured = ref.v ?? (near ? (ref.lo + ref.hi) / 2 : null), byTheory = p.oneC === 'auto' && full !== null, one = byTheory ? full : measured, u = basis === 'A' ? [1e3, 'mA'] : basis === 'A/g' ? [1e3, 'mA/g'] : [1e3, 'mA/cm²'];
+  if (!(one > 0)) R.warn('No C-rate is given: the capacity at the lowest current is not known well enough (the limits are more than 2 % apart).');
+  if (near && one === measured) R.warn(`The capacity at the lowest current is known within ${(100 * (ref.hi / ref.lo - 1)).toPrecision(2)} %, because the switch times are not in the file; its middle is used for the C-rate.`);
+  else R.value('Current at 1C', one / 3600 * u[0], u[1], { note: byTheory ? 'empties the theoretical capacity in one hour' : `empties the capacity of ${r.rows[low].label} in one hour` });
+  if (!(one > 0) && !full) return;
+  const rate = r.rows.map(x => (one > 0 ? x.I * 3600 / one : null)), loose = z.some(x => x.Q.v === null && fin(x.Q.lo)), part = by => ['v', 'lo', 'hi'].map(k => z.map(x => (by > 0 && x.Q[k] !== null && fin(x.Q[k]) ? 100 * x.Q[k] / by : null))), used = part(full), kept = part(measured), cols = (name, q) => (loose ? [[`${name}, lowest (%)`, q[1]], [`${name}, highest (%)`, q[2]]] : [[`${name} (%)`, q[0]]]);
+  const list = [...(full ? cols('Utilization', used) : []), ...(measured > 0 ? cols('Capacity against the lowest current', kept) : [])];
+  R.table('C-rate and utilization', ['Dataset', `Current (${u[1]})`, 'C-rate (1/h)', ...list.map(q => q[0])], r.rows.map((x, i) => [x.label, x.I * u[0], rate[i], ...list.map(q => q[1][i])]), full ? 'Utilization: discharge capacity as a part of the theoretical one.' : '');
+  if (full && used[1].some(v => v > 100.5)) R.warn(`The measured capacity is above the theoretical one (up to ${Math.max(...used[1]).toFixed(0)} %). Check the active mass, the material and side reactions.`);
+  if (one > 0 && r.rows.length > 1) R.figure('Capacity against C-rate', { x: { label: 'C-rate (1/h)', scale: 'log' }, y: { label: full ? 'Utilization (% of theoretical)' : 'Capacity (% of that at the lowest current)' }, zero: true, series: spread(full ? 'utilization' : 'capacity', 0, rate, z.map(x => x.Q), v => 100 * v / (full ?? measured)) });
+  R.method('C-rate = current / current at 1C. 1C empties the reference capacity in one hour; at a high rate the discharge ends earlier, because less capacity is reached.');
+}
+
 /* ---------- rate series ---------- */
 const TYPE = { k: 'type', label: 'Type of cell', type: 'select', req: true, def: '', options: [['cap', 'capacitor (linear discharge)'], ['bat', 'battery (plateaus)']], help: 'A battery is described by its capacity; no capacitance is given.' };
 const TWO = { k: 'setup', label: 'Electrodes', type: 'select', req: true, def: '', options: [['2E', 'full cell (two electrodes)'], ['3E', 'three electrodes']], help: 'Energy, power and energy efficiency belong to a full cell.' };
 const rate = {
   id: 'gcd-rate', version: 7, title: 'Capacity, capacitance, ESR, Ragone', tool: TOOL, kinds: ['gcd'], meta: ['current', 'currentUnit'],
   about: 'One cycle (or the average) of each ticked file: charge and discharge capacity, capacitance, IR drop, ESR, energy, power and efficiencies against the current.',
-  fields: [TYPE, TWO, ...CONV, ...CHOICE, ...PER, { k: 'cmode', label: 'Capacitance from', type: 'select', req: true, def: 'slope', options: [['slope', 'I·Δt/ΔV after the IR drop'], ['int', 'the energy integral']], show: f => f.type === 'cap' }, { k: 'emode', label: 'Energy', type: 'select', req: true, def: 'int', options: [['int', '∫U·I dt of the discharge'], ['half', '½·C·ΔV²']], show: f => f.type === 'cap' && f.setup === '2E' }],
+  fields: [TYPE, TWO, ...CONV, ...CHOICE, ...PER, { k: 'cmode', label: 'Capacitance from', type: 'select', req: true, def: 'slope', options: [['slope', 'I·Δt/ΔV after the IR drop'], ['int', 'the energy integral']], show: f => f.type === 'cap' }, { k: 'emode', label: 'Energy', type: 'select', req: true, def: 'int', options: [['int', '∫U·I dt of the discharge'], ['half', '½·C·ΔV²']], show: f => f.type === 'cap' && f.setup === '2E' }, ...THEORY],
   run({ data }, p, R) {
     const { pairs, basis } = pairsOf(data, p, R), S = perSample(basis, p.per, ...amount(p)), U = UNITS[S.basis], bat = p.type === 'bat', two = p.setup === '2E', q = x => x * S.f;
     const r = calculate(gcdSeries, pairs, { ...engine(p), battery: bat, two, twoElectrode: two, int: p.cmode === 'int', half: !bat && two && p.emode === 'half', capacitance: p.cmode ?? 'slope', energy: p.emode ?? 'int' }, p, R);
@@ -141,6 +174,7 @@ const rate = {
       r.rows.map((x, i) => { const y = z[i], n = (k, u) => (y[k].v === null ? null : q(y[k].v) * U[u][0]); return [x.label, q(x.I) * U.I[0], x.cycleUsed, n('Q', 'Q'), n('Qch', 'Q'), y.CE.v, ...(bat ? [] : [q(y.C) * U.C[0]]), y.dVir.v, y.ESR.v, y.dV.v, y.tdis.v, ...(two ? [n('E', 'E'), n('P', 'P'), y.EE.v] : []), y.Vc.v, y.Vd.v, x.Vtop, x.Vend]; }));
     if (r.loose) { const cols = [['Q', c('Discharge capacity', 'Q'), 'Q'], ['Qch', c('Charge capacity', 'Q'), 'Q'], ['CE', 'Coulombic efficiency (%)'], ['dVir', 'IR drop (V)'], ['ESR', `ESR (${OHM[basis]})`], ['dV', 'ΔV after the drop (V)'], ['tdis', 'Discharge time (s)'], ...(two ? [['E', c('Energy', 'E'), 'E'], ['P', c('Mean power', 'P'), 'P'], ['EE', 'Energy efficiency (%)']] : []), ['Vc', 'Mean charge voltage (V)'], ['Vd', 'Mean discharge voltage (V)']];
       limitTable(R, ['Dataset', 'Cycle'], cols.map(k => [k[1]]), r.rows.map(x => [x.label, x.cycleUsed]), z.map(y => cols.map(([k, , u]) => (u ? scaled(y[k], S.f * U[u][0]) : y[k])))); }
+    if (bat) cRates(R, r, z, p, basis);
     profiles(R, r, U, S);
     if (r.rows.length > 1) {
       const X = r.rows.map(x => q(x.I) * U.I[0]), k = bat ? 'Q' : 'C';

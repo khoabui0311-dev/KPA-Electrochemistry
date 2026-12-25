@@ -130,6 +130,15 @@ Q1 to Q3, Q6 and Q8 were accepted on #35 (265ac68). The mesh warning in the volt
 | U5 | Circuit fit in a large view, batch that says beforehand what it will give, batch from circuit fits, result marked for reporting, CV peak markers drawn. Screens only; the mark is an optional field of the project file | L | U4 | Same numbers and exports as U4 where nothing is marked; `app/e2e/fitting.mjs` passes | **built**; both required findings of the review at af8dc40 are fixed, accepted on #39 (0a6c3f5) |
 | U6 | Closure of the known defects: one chosen definition for CV peaks, whole cycles in figures, current steps, series against ★, j₀ and D that the points do not determine, Library #68 for four files, labels 1.1 and 1.10, save state | L | U5, Library #68 | Each defect has a test or is refused; docs/BETA-1.2.md lists what stays restricted | **built** as 1.2.0-beta.2; an independent delta review is open |
 
+### V — Version 2.0: easier to use
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| V1 | New screens: home, techniques on the left, one line of steps, short names of calculations, main numbers on top of a result, dark screen | L | U6 | Same numbers and exports; all e2e suites pass; everything in reach at 911 × 512 | **built** as 2.0.0-beta.1 |
+| V2 | Simple and Advanced settings; folded settings name what was changed | M | V1 | No setting is lost; `version2.test.mjs` | **built** |
+| V3 | Temperatures from an oven program or a log, stable points found automatically | L | G2 | Ea of synthetic spectra; series without it unchanged | **built** |
+| V4 | C-rate and theoretical capacity, results per volume, values of insertion materials | M | S2, S3 | Agree with n·F/(3.6·M) and known synthetic cells | **built** |
+| V5 | Owner test with real data | L | V1–V4 | Checklist in docs/BETA-1.2.md | open |
+
 ### R — Findings of the independent EIS review (comments on #24)
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|

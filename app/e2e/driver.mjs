@@ -26,19 +26,21 @@ export async function startApp() {
 /* on Windows killing the command window would leave the program running: ask it to stop first */
 export async function stopApp({ server, url }) { await fetch(`${url}quit`, { method: 'POST', headers: { 'X-KPA-Quit': '1' } }).catch(() => {}); server.kill(); }
 /* run named steps against the app; steps get an object with the page and helpers */
-export async function check(title, body) {
+export async function check(title, body, { home = false } = {}) {
   if (process.env.E2E_ONLY && !new RegExp(process.env.E2E_ONLY).test(title)) return;      // one part of a suite, to run the parts side by side
   const { server, stopped, url } = await startApp();
   const browser = await pw.chromium.launch(process.env.BROWSER_CHANNEL ? { channel: process.env.BROWSER_CHANNEL } : {});
   const problems = [], outside = [];
   let n = 0;
   const t = { stopped, url, p: null,
-    async open() {
+    /* first: stay on the home screen */
+    async open(first = false) {
       const page = await (await browser.newContext({ viewport: { width: 1500, height: 1100 }, acceptDownloads: true })).newPage();
       page.setDefaultTimeout(10000); t.p = page;
       page.on('pageerror', e => problems.push(e.message)); page.on('console', m => { if (m.type() === 'error') problems.push(m.text()); });
       page.on('request', r => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
-      await page.goto(url); await page.waitForSelector('#import');
+      await page.addInitScript(() => localStorage.setItem('kpa-detail', 'advanced'));                          // every setting in the form; e2e/version2.mjs looks at the simple view
+      await page.goto(url); await page.waitForSelector('#start'); if (!first) { await page.click('#tech-eis'); await page.waitForSelector('#import'); }
       return page;
     },
     step: async (name, fn) => { await fn(); console.log(`ok ${++n} - ${name}`); },
@@ -64,7 +66,7 @@ export async function check(title, body) {
     /* import files; every dialog is accepted as suggested */
     load: async files => { const before = await t.p.locator('#datasets li').count(); await t.p.setInputFiles('#file-input', files); for (const f of files) { await t.p.locator('dialog h2', { hasText: path.basename(f) }).waitFor(); await t.p.click('#im-ok:enabled'); } await t.p.locator('#datasets li').nth(before + files.length - 1).waitFor(); } };
   try {
-    await t.open(); await body(t);
+    await t.open(home); await body(t);
     assert.deepEqual(problems, [], 'errors in the page'); assert.deepEqual(outside, [], 'requests that leave this computer');
     console.log(`# ${title}: all ${n} steps passed (${browser.browserType().name()} ${browser.version()}, ${process.platform}); no page errors, no outside requests`);
   } catch (e) {

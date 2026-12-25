@@ -61,6 +61,8 @@ jobs:
         run: node app/e2e/fitting.mjs
       - name: First screen, recovery of unsaved work, files of another technique
         run: node app/e2e/start.mjs
+      - name: Home, simple view, temperature program, C-rate
+        run: node app/e2e/version2.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -120,6 +122,7 @@ jobs:
           node app/e2e/ux.mjs
           node app/e2e/fitting.mjs
           node app/e2e/start.mjs
+          node app/e2e/version2.mjs
       - name: Keep the candidate for the owner's test
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4

@@ -21,6 +21,10 @@ import { compareView } from './compare_view.mjs';
 import { PARTS, grouped, partOfTab, partsOfForm, partOfTable } from './groups.mjs';
 import { chooseTargets, plotToggle } from '../ui/targets.mjs';
 import { columns } from '../ui/layout.mjs';
+import { emptyState } from '../ui/start.mjs';
+import { more, isSimple } from '../ui/prefs.mjs';
+import { splitForm, saysOf, tabName } from '../ui/simple.mjs';
+import { headline } from '../ui/headline.mjs';
 import { replaced } from '../ui/examples.mjs';
 import { ranges, parseRanges } from '../ranges.mjs';
 
@@ -31,7 +35,7 @@ const BIG = { V: [[1e-3, 'mV'], [1e-6, 'µV']], A: [[1e-3, 'mA'], [1e-6, 'µA'],
 /* a unit prefix that keeps the axis numbers readable */
 function prefix(u, max) { let best = [1, u]; for (const o of BIG[u] || []) if (max < 0.5 * best[0]) best = o; return best; }
 
-export function createStudio({ project, render, setStatus, download, details }) {
+export function createStudio({ project, render, setStatus, download, details, choose, example: tryExample }) {
   const el = { side: h('nav', { id: 'side', 'aria-label': 'Datasets' }), center: h('section', { id: 'center' }), panel: h('aside', { id: 'panel', 'aria-label': 'Settings' }) }, cols = columns(el.side, el.center, el.panel);
   // plot: {technique: {dataset: shown}}, only where it differs from "used in calculations"; heads: opened groups of settings
   const v = { tab: {}, active: {}, selected: null, page: 0, shown: {}, plot: {} }, heads = new Set(), errors = new Map(), plots = new Map();
@@ -85,8 +89,9 @@ export function createStudio({ project, render, setStatus, download, details }) 
         b('result-csv', 'CSV', () => save('csv', resultCsv(r, stale), 'text/csv'), 'Commas between cells, decimal points'), b('result-csv-semi', 'CSV (1,5 ;)', () => save('csv', resultCsv(r, stale, ';'), 'text/csv'), 'Semicolons and decimal commas'), b('result-xlsx', 'Excel', async () => { const f = await bookOf([{ name: r.title, rows: resultRowsOf(r, stale, x => x) }], name); save('xlsx', f.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }, 'One Excel sheet; numbers are not rounded'), b('result-json', 'Record', () => save('result.json', resultRecord(r, stale), 'application/json'), 'The complete record: inputs, settings, values, tables, figures')),
       h('p', { class: 'meta' }, `${r.tool} · ${r.computedAt.slice(0, 19).replace('T', ' ')} UTC${r.inputs.datasets.length ? ` · ${r.inputs.datasets.map(d => r.names[d.id] || d.id).join(', ')}` : ''}`),
       stale && h('p', { class: 'msg warn' }, 'Data or settings have changed since this was calculated. The values below are the old ones; press Calculate for new ones.'),
+      headline(wf.id, r, stale),
       r.warnings.map(w => h('p', { class: 'msg warn' }, w)),
-      r.values.length > 0 && h('div', { class: 'scroll-x' }, h('table', { id: 'result-values' }, h('thead', {}, h('tr', {}, r.values.some(q => q.of) && h('th', {}, 'Of'), ['Quantity', 'Value', '± (standard error)', 'Unit', 'Remark'].map(t => h('th', {}, t)))), h('tbody', {}, r.values.map(q => h('tr', {}, r.values.some(z => z.of) && h('td', { class: 'left' }, q.of), h('td', { class: 'left' }, q.name), h('td', { class: 'wrap' }, cell(q.value) || '–'), h('td', {}, cell(q.se)), h('td', { class: 'left' }, q.unit), h('td', { class: 'left wrap' }, q.note)))))),
+      r.values.length > 0 && h('div', { class: 'scroll-x values' }, h('table', { id: 'result-values' }, h('thead', {}, h('tr', {}, r.values.some(q => q.of) && h('th', {}, 'Of'), ['Quantity', 'Value', '± (standard error)', 'Unit', 'Remark'].map(t => h('th', {}, t)))), h('tbody', {}, r.values.map(q => h('tr', {}, r.values.some(z => z.of) && h('td', { class: 'left' }, q.of), h('td', { class: 'left' }, q.name), h('td', { class: 'wrap' }, cell(q.value) || '–'), h('td', {}, cell(q.se)), h('td', { class: 'left' }, q.unit), h('td', { class: 'left wrap' }, q.note)))))),
       h('div', { class: 'figs' }, r.figures.flatMap((f, i) => panelsOf(f).map((p, k) => { const o = plotOf(`res-${wf.id}-${i}-${k}`, { title: `${f.title}${f.panels.length > 1 ? ` (${k + 1})` : ''}`, x: p.x.scale, y: p.y.scale, xl: p.x.label, yl: p.y.label, zero: p.zero }, id => f.panels[k].series[+id.slice(1)].ds), key = r.id;
         if (o.owner !== key) { o.view = null; o.owner = key; }
         queueMicrotask(() => o.update(p.series.map((s, j) => (f.panels[k].series[j].ds ? s : { ...s, points: s.points.map(({ rowId, ...q }) => q) })), { selected: v.selected && { id: `s${f.panels[k].series.findIndex(s => s.ds === v.selected.id)}`, rowId: v.selected.rowId } }));
@@ -156,7 +161,7 @@ export function createStudio({ project, render, setStatus, download, details }) 
   function field(wf, f, form) {
     const id = `f-${f.k}`, set = x => edit(() => { (P().forms[formKey(wf)] ||= {})[f.k] = x; errors.delete(wf.id); });
     if (f.type === 'head') return h('h3', {}, f.label);
-    if (f.type === 'presets') return h('p', { class: 'actions' }, f.options.map(([k, t, values, note]) => h('button', { type: 'button', class: 'mini', title: note, id: `preset-${k}`, onclick: () => example(wf, f, t, values) }, t)));
+    if (f.type === 'presets') return h('p', { class: 'actions' }, f.title && h('span', { class: 'meta' }, f.title), f.options.map(([k, t, values, note]) => h('button', { type: 'button', class: 'mini', title: note, id: `preset-${k}`, onclick: () => example(wf, f, t, values) }, t)));
     if (f.type === 'note') return h('p', { class: 'help' }, f.label);
     if (f.type === 'bool') return [h('label', { class: 'tick' }, h('input', { type: 'checkbox', id, checked: !!form[f.k], onchange: e => set(e.target.checked) }), f.label), f.help && h('p', { class: 'help' }, f.help)];
     if (f.type === 'grid') { const rows = form[f.k] || []; return [h('h3', {}, f.label), f.help && h('p', { class: 'help' }, f.help), rows.length > 0 && h('table', { class: 'grid-field' }, h('thead', {}, h('tr', {}, f.cols.map(c => h('th', {}, c.label + (c.unit ? ` (${c.unit})` : ''))), h('th', {}))), h('tbody', {}, rows.map((r, i) => { const put = (k, x) => set(rows.map((q, j) => (j === i ? { ...q, [k]: x } : q))); return h('tr', {}, f.cols.map(c => h('td', {}, c.type === 'select' ? h('select', { id: `${id}-${i}-${c.k}`, value: r[c.k] ?? c.def ?? '', onchange: e => put(c.k, e.target.value) }, h('option', { value: '' }, '…'), c.options.map(([a, t]) => h('option', { value: a }, t))) : c.type === 'bool' ? h('input', { type: 'checkbox', id: `${id}-${i}-${c.k}`, checked: !!r[c.k], onchange: e => put(c.k, e.target.checked) }) : h('input', { id: `${id}-${i}-${c.k}`, class: 'num', value: r[c.k] ?? '', onchange: e => put(c.k, e.target.value.trim()) }))), h('td', {}, h('button', { type: 'button', class: 'mini', title: 'Remove this row', 'aria-label': `Remove row ${i + 1}`, onclick: () => set(rows.filter((_, j) => j !== i)) }, '×'))); }))),
@@ -170,13 +175,19 @@ export function createStudio({ project, render, setStatus, download, details }) 
     const form = formOf(P(), wf), sel = selection(P(), wf), keys = wf.meta || [], r = resultsOf(wf).find(q => !q.kept);
     return [h('h2', {}, wf.title), h('p', { class: 'help' }, wf.about),
       wf.kinds && h('p', { class: 'meta', id: 'uses' }, sel.length ? `Uses: ${sel.map(d => d.name).join(', ')}` : `Tick a dataset on the left: ${wf.kinds.map(k => KINDS[k].name.toLowerCase()).join(' or ')}.`),
-      keys.length > 0 && sel.length > 0 && h('details', { open: sel.some(d => (wf.metaReq || []).some(k => !d.meta[k])) || sel.length <= 6 }, h('summary', {}, 'Stated for each dataset'), h('div', { class: 'scroll-x' }, h('table', { class: 'grid-field' }, h('thead', {}, h('tr', {}, h('th', {}, ''), keys.map(k => h('th', {}, META[k].label, META[k].unit && h('small', {}, META[k].unit))))), h('tbody', {}, sel.map(d => h('tr', {}, h('td', { class: 'left' }, d.name), keys.map(k => { const id = `m-${d.id}-${k}`, set = x => edit(() => { d.meta[k] = x; errors.delete(wf.id); }), need = (wf.metaReq || []).includes(k) && !d.meta[k]; return h('td', {}, META[k].type === 'select' ? h('select', { id, class: need ? 'bad' : '', value: d.meta[k] ?? '', onchange: e => set(e.target.value) }, h('option', { value: '' }, '…'), META[k].options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, class: `num${need || checkField(META[k], d.meta[k]).bad ? ' bad' : ''}`, value: d.meta[k] ?? '', onchange: e => set(e.target.value.trim()) })); }))))))),
-      grouped(now) ? partsPanel(wf, form) : shownFields(wf, form, P()).map(f => field(wf, f, form)),
+      keys.length > 0 && sel.length > 0 && h('details', { open: sel.some(d => (wf.metaReq || []).some(k => !d.meta[k])) || (sel.length <= 6 && !(isSimple() && sel.every(d => keys.some(k => d.meta[k])))) }, h('summary', {}, 'Stated for each dataset'), h('div', { class: 'scroll-x' }, h('table', { class: 'grid-field' }, h('thead', {}, h('tr', {}, h('th', {}, ''), keys.map(k => h('th', {}, META[k].label, META[k].unit && h('small', {}, META[k].unit))))), h('tbody', {}, sel.map(d => h('tr', {}, h('td', { class: 'left' }, d.name), keys.map(k => { const id = `m-${d.id}-${k}`, set = x => edit(() => { d.meta[k] = x; errors.delete(wf.id); }), need = (wf.metaReq || []).includes(k) && !d.meta[k]; return h('td', {}, META[k].type === 'select' ? h('select', { id, class: need ? 'bad' : '', value: d.meta[k] ?? '', onchange: e => set(e.target.value) }, h('option', { value: '' }, '…'), META[k].options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, class: `num${need || checkField(META[k], d.meta[k]).bad ? ' bad' : ''}`, value: d.meta[k] ?? '', onchange: e => set(e.target.value.trim()) })); }))))))),
+      wf.max === 1 && sel.length > 1 && h('div', { class: 'one-only', id: 'one-only' }, 'This calculation takes one dataset. Use only:', h('div', { class: 'actions' }, sel.slice(0, 8).map(d => h('button', { type: 'button', class: 'mini', id: `only-${d.id}`, onclick: () => edit(() => { sel.forEach(q => { if (q !== d) use(q, false); }); errors.delete(wf.id); }) }, d.name)))),
+      grouped(now) ? partsPanel(wf, form) : splitPanel(wf, form),
       (errors.get(wf.id) || []).map(t => h('p', { class: 'msg error' }, t)),
       h('div', { class: 'run' }, wf.kinds && h('p', { class: 'meta', id: 'scope' }, sel.length ? `Uses ${sel.length} dataset${sel.length === 1 ? '' : 's'}: ${sel.map(d => d.name).join(', ')}` : 'No dataset is ticked for this calculation.'), h('p', { class: 'actions' }, h('button', { type: 'button', class: 'primary', id: 'run', disabled: runner.busy > 0, onclick: () => start(wf) }, wf.verb || 'Calculate'), runner.busy > 0 && h('button', { type: 'button', id: 'stop', onclick: () => { runner.cancel(); progress = ''; render(); setStatus('Stopped; nothing changed.'); } }, 'Stop'), runner.busy > 0 && h('span', { id: 'progress' }, progress || 'calculating…'))),
       r && isStale(P(), wf, r) && h('p', { class: 'help' }, 'The result shown is out of date.')];
   }
 
+  /* what the user has to give, then the settings that have usual values */
+  function splitPanel(wf, form) {
+    const q = splitForm(wf, shownFields(wf, form, P())), says = saysOf(q.more, form), draw = l => l.map(f => field(wf, f, form));
+    return [q.main.length ? draw(q.main) : q.more.length > 0 && h('p', { class: 'help' }, 'Nothing has to be set: you can calculate at once.'), more(`more-${wf.id}`, says.text, draw(q.more), { open: says.bad })];
+  }
   /* the form of a simulation: Input in groups that say what they hold, Run / compare, Validation */
   function partsPanel(wf, form) {
     const q = partsOfForm(wf, shownFields(wf, form, P())), one = f => field(wf, f, form), text = f => { const x = form[f.k], o = (f.options || []).find(z => z[0] === x); return f.type === 'dataset' ? P().datasets.find(d => d.id === x)?.name || 'nothing chosen' : o ? o[1] : f.type === 'bool' ? (x ? f.label : '') : String(x ?? '') === '' ? '' : `${x}${f.unit ? ` ${f.unit}` : ''}`; };
@@ -212,8 +223,8 @@ export function createStudio({ project, render, setStatus, download, details }) 
     if (!await ask('Remove dataset?', `Remove "${d.name}" from this project? The file on your disk is not touched. Results made from it stay and are marked out of date.`, [{ label: 'Cancel', value: false }, { label: 'Remove', value: true, primary: true }])) return;
     removeDataset(P(), d.id); render();
   }
-  async function importFiles(items, bad = []) {
-    const T = tech(now), added = [], report = []; let shared = null, cancelled = 0;
+  async function importFiles(items, bad = [], technique = now) {
+    now = technique; const T = tech(now), added = [], report = []; let shared = null, cancelled = 0;
     if (!T.kinds.length) return void setStatus(`${T.name} needs no files. Choose the technique of your data above.`, 'error');
     for (const [i, it] of items.entries()) {
       try {
@@ -233,8 +244,8 @@ export function createStudio({ project, render, setStatus, download, details }) 
     setStatus([added.length && `Imported ${added.length} dataset${added.length > 1 ? 's' : ''}.`, cancelled && `${cancelled} cancelled, nothing changed.`, ...bad].filter(Boolean).join(' '), bad.length ? 'error' : 'info');
     return report;
   }
-  async function demo() {
-    const T = tech(now), { suggestMapping } = await import('./columns.mjs'), mixed = list().some(d => fileOf(P(), d).source !== 'demo');
+  async function demo(technique = now) {
+    now = technique; const T = tech(now), { suggestMapping } = await import('./columns.mjs'), mixed = list().some(d => fileOf(P(), d).source !== 'demo');
     // beside own data of this technique the demo is only plotted: no calculation uses it, no example setting is filled in
     for (const f of T.demo()) for (const d of await addDatasets(P(), { name: f.name, bytes: new TextEncoder().encode(f.text), source: 'demo', mapping: suggestMapping(f.text, f.kind), tech: now, meta: f.meta || {} })) if (mixed) { d.techs[now] = false; (v.plot[now] ||= {})[d.id] = true; }
     if (!mixed) for (const [id, form] of Object.entries(T.demoForms || {})) P().forms[workflow(id) ? formKey(workflow(id)) : id] ||= structuredClone(form);
@@ -242,18 +253,18 @@ export function createStudio({ project, render, setStatus, download, details }) 
   }
 
   function renderAll(ws, t) {
-    now = t; const T = tech(t), p = P(); v.tab[t] ||= T.kinds.length ? 'data' : T.workflows[0].id;
+    now = t; const T = tech(t), p = P(); v.tab[t] ||= t === 'sim' && !datasetsFor(p, t).length ? 'sim-run' : T.kinds.length ? 'data' : T.workflows[0].id;       // a simulation needs no data
     if (v.selected && !p.datasets.some(d => d.id === v.selected.id)) v.selected = null;
     if (!el.side.isConnected) fill(ws, ...cols);
-    const top = [el.center.scrollTop, el.panel.scrollTop], wf = wfNow(), tab = (id, label, n) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, 'aria-selected': String(v.tab[t] === id), onclick: () => { v.tab[t] = id; el.center.scrollTop = 0; keepFocus(render); } }, label, n > 0 && h('small', {}, ' ✓'));
+    const top = [el.center.scrollTop, el.panel.scrollTop], wf = wfNow(), tab = (id, label, n) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, title: T.workflows.find(w => w.id === id)?.title, 'aria-selected': String(v.tab[t] === id), onclick: () => { v.tab[t] = id; el.center.scrollTop = 0; keepFocus(render); } }, label, n > 0 && h('small', {}, ' ✓'));
     keepFocus(() => {
       sidebar();
-      const sel = datasetsFor(p, t).filter(d => plotted(d, t)), all = [...(T.kinds.length ? [['data', 'Data', 0]] : []), ...T.workflows.map(w => [w.id, w.title, resultsOf(w).length]), ['compare', `Results (${T.workflows.reduce((n, w) => n + resultsOf(w).length, 0)})`, 0]];
+      const sel = datasetsFor(p, t).filter(d => plotted(d, t)), all = [...(T.kinds.length ? [['data', 'Data', 0]] : []), ...T.workflows.map(w => [w.id, tabName(w), resultsOf(w).length]), ['compare', `Results (${T.workflows.reduce((n, w) => n + resultsOf(w).length, 0)})`, 0]];
       const bar = grouped(t) ? PARTS.map((name, k) => h('span', { class: 'tab-group' }, h('small', {}, name), all.filter(([id]) => id !== 'compare' && partOfTab(t, id) === k).map(q => tab(...q)), k === 1 && tab(...all.at(-1)))) : all.map(q => tab(...q));
       const option = ([id, label, n]) => h('option', { value: id }, `${label}${n ? ' ✓' : ''}`);
       fill(el.center, h('div', { id: 'tabs', role: 'tablist', 'aria-label': `Calculations of ${T.name}` }, bar),
         h('label', { id: 'tab-pick-box' }, 'Show ', h('select', { id: 'tab-pick', value: v.tab[t], onchange: e => { v.tab[t] = e.target.value; el.center.scrollTop = 0; keepFocus(render); } }, grouped(t) ? PARTS.map((name, k) => h('optgroup', { label: name }, all.filter(([id]) => partOfTab(t, id) === k).map(option))) : all.map(option))),
-        v.tab[t] === 'compare' ? compareView(resultGroups(t), (id, r) => { if (!id) return; v.tab[t] = id; if (r) v.shown[id] = r; render(); }) : wf ? resultView(wf) || before(selection(p, wf)) : [drawRaw(sel), active() && dataTable(active())]);
+        v.tab[t] === 'compare' ? compareView(resultGroups(t), (id, r) => { if (!id) return; v.tab[t] = id; if (r) v.shown[id] = r; render(); }) : wf && (resultView(wf) || !wf.kinds || list().length > 0) ? resultView(wf) || before(selection(p, wf)) : T.kinds.length && !list().length ? emptyState(t, T.kinds.map(k => KINDS[k].name.toLowerCase()), { choose, demo: tryExample }) : [drawRaw(sel), active() && dataTable(active())]);
       fill(el.panel, wf ? formPanel(wf) : dataPanel(active()));
     });
     [el.center.scrollTop, el.panel.scrollTop] = top;

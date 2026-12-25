@@ -11,10 +11,13 @@ const kept = p => p.waitForFunction(() => /^copy kept/.test(document.querySelect
 
 await check('start: files of another technique', async t => {
   const { p, step, text } = t, pressed = () => p.locator('#techs [aria-pressed=true]').innerText();
+  await step('files dropped on the home screen go to their technique without a question', async () => {
+    await p.click('#home'); await p.setInputFiles('#file-input', CV); await p.waitForSelector('#ds-ok:enabled'); await p.keyboard.press('Escape'); await p.waitForSelector('dialog', { state: 'detached' }); assert.equal(await p.locator('#start').count(), 1);
+  });
   await step('the first screen offers what can be done; the kinds of files are named', async () => {
     assert.match(await text('#start'), /Open your measurements[\s\S]*\.mpr and \.mpt/); assert.equal(await p.locator('#left-behind').count(), 0); await t.shot('start-1');
     const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click('#start-import')]); assert.equal(c.isMultiple(), true); assert.match(await p.getAttribute('#file-input', 'accept'), /\.mpr/);
-    await p.click('#start-paste'); await p.waitForSelector('dialog'); await p.keyboard.press('Escape'); await p.waitForSelector('dialog', { state: 'detached' });
+    await p.click('#start-paste'); await p.waitForSelector('dialog'); await p.keyboard.press('Escape'); await p.waitForSelector('dialog', { state: 'detached' }); await p.click('#tech-eis');
   });
   await step('a CV dropped on EIS: Cancel changes nothing', async () => { await p.setInputFiles('#file-input', CV); await p.locator('dialog.ask', { hasText: 'this is CV data' }).waitFor(); await t.shot('start-2'); await p.locator('dialog button', { hasText: 'Cancel' }).click(); await status(t, /Cancelled/); assert.match(await pressed(), /EIS/); });
   await step('or it opens in CV, with the scan rate measured from its time column', async () => {
@@ -31,7 +34,7 @@ await check('start: files of another technique', async t => {
 
 await check('start: unsaved work after a crash', async t => {
   let { p } = t; const { step, text } = t, ctx = p.context();
-  const again = async old => { const q = await ctx.newPage(); q.setDefaultTimeout(10000); await q.goto(t.url); await q.waitForSelector('#import'); if (old) await old.close({ runBeforeUnload: false }); t.p = p = q; return q; };
+  const again = async old => { const q = await ctx.newPage(); q.setDefaultTimeout(10000); await q.goto(t.url); await q.waitForSelector('#start'); if (old) await old.close({ runBeforeUnload: false }); t.p = p = q; return q; };
   await step('a copy is kept a moment after a change', async () => { await t.load([EIS]); await t.set('#project-name', 'Gel 1'); await kept(p); assert.equal(await text('#unsaved'), '● not saved'); });
   await step('a second window does not offer the work of a living one', async () => { const first = p, q = await again(); await q.waitForTimeout(400); assert.equal(await q.locator('#left-behind').count(), 0); await q.close(); t.p = p = first; });
   await step('the window dies: the next start offers the work', async () => { await p.close({ runBeforeUnload: false }); await again(); await p.waitForSelector('#left-behind'); assert.match(await text('#left-behind'), /Gel 1[\s\S]*1 spectrum/); await t.shot('start-3'); });

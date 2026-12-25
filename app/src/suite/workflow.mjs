@@ -167,7 +167,7 @@ export function increasing(d, c, strict = true) { for (let i = 1; i < c.t.length
 export function basisOf(data, col = 'I') { const b = [...new Set(data.map(d => d.basis[col]))]; if (b.length > 1) refuse(`The ticked datasets have currents on different bases (${b.join(', ')}). Use one basis.`); return b[0]; }
 /* total current or a density -> per area or mass; refuses a second division */
 export function perSample(basis, per, amount, what) {
-  const target = { area: 'A/cm²', mass: 'A/g', none: basis }[per];
+  const target = { area: 'A/cm²', mass: 'A/g', volume: 'A/cm³', none: basis }[per];
   if (per === 'none' || basis === target) { if (amount !== null && amount !== undefined && basis !== 'A') refuse(`The current is already per ${basis === 'A/g' ? 'mass' : 'area'} (${basis}); leave the ${what} empty, or it would be divided twice.`); return { f: 1, basis }; }
   if (basis !== 'A') refuse(`The current is in ${basis}; it cannot be given per ${per}.`);
   if (!(amount > 0)) refuse(`Enter the ${what}.`);

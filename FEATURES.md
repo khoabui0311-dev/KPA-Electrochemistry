@@ -10,14 +10,14 @@
 | `dunn` (`fitAll`, `bValue`, `contributions`, `autoRange`, `linearityScore`) | Dunn: k₁, k₂, b-value | integrated |
 | `trasatti` (`charges`, `autoLinear`) | Trasatti | integrated |
 | `kinetics` (`Kin.analyze`, all 7 models) | Kinetics: Randles–Ševčík, Nicholson, irreversible, Laviron, thin film, semi-infinite, finite diffusion | integrated |
-| `storagePerformance` | Capacitance, capacity, Ragone | integrated for current, per area, per mass; per volume not offered |
+| `storagePerformance` | Capacitance, capacity, Ragone | integrated for current, per area, per mass and per volume |
 | `Dunn.parseText`, `analyzeSheet`, `harmonizeUnits` | the app's own importer does this | not used, to avoid a second parser |
 | `forwardDir` | helper inside the calculations above | integrated through them |
 
 ## KPA-GCD-01 (`app/lib/kpa_gcd.mjs`): techniques Charge–discharge and Flow battery
 | Library function | In the app | State |
 |---|---|---|
-| `gcdSeries` | Capacity, capacitance, ESR, energy, power, efficiencies, Ragone; mass or area once | integrated |
+| `gcdSeries` | Capacity, capacitance, ESR, energy, power, efficiencies, Ragone; per mass, area or volume; C-rate and utilization against a stated theoretical capacity | integrated; C-rate and utilization are arithmetic of the app (`cRates`), tested against n·F/(3.6·M) |
 | `rfbCycling` | Cycling, retention, fade (both techniques); CE, VE, EE, utilization, energy per volume, flow factor | integrated |
 | `polarizationSet` | ASR, peak power, losses, voltage efficiency, ASR against SOC | integrated |
 | `ocvFit`, `pseudoOCV` | OCV/Nernst; pseudo-OCV from slow cycling | integrated |

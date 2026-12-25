@@ -1,6 +1,7 @@
 // CV Studio: cycles and peaks, Dunn (k1, k2, b), Trasatti, kinetics, capacitance and Ragone. All science: KPA-CV-01.
 import { CV_COMMIT } from '../version.mjs';
 import { Dunn, Kin, prepareCurves, dunn, trasatti, kinetics, detectSign, forwardDir, storagePerformance } from '../../lib/kpa_cv.mjs';
+import { MATERIALS } from './materials.mjs';
 import { complete, basisOf, perSample, refuse } from './workflow.mjs';
 import { PEAK_FIELDS, peakOf, peakTable } from './cv_peaks.mjs';
 import { simplify } from '../simplify.mjs';
@@ -189,6 +190,7 @@ const kineticsWf = {
     { k: 'n', label: 'Electrons n', type: 'num', pos: true, req: true, def: '1' }, { k: 'A', label: 'Electrode area', unit: 'cm²', type: 'num', pos: true }, { k: 'C', label: 'Concentration', unit: 'mM', type: 'num', pos: true, show: f => f.system === 'solution' },
     { k: 'T', label: 'Temperature', unit: '°C', type: 'num', min: -273, req: true, def: '25' }, { k: 'Ru', label: 'Uncompensated resistance', unit: 'Ω', type: 'num', min: 0, help: 'Moves the peak potentials by i·R. Leave empty if the data are already corrected.' },
     { k: 'alpha', label: 'α (fixed)', type: 'num', min: 0.01, max: 0.99, ph: 'from the data or 0.5' }, { k: 'D', label: 'D (known)', unit: 'cm²/s', type: 'num', pos: true, ph: 'from the peaks' }, { k: 'E0', label: 'E⁰′ (known)', unit: 'V', type: 'num', ph: 'mean of the peaks' },
+    { type: 'presets', label: 'Material', title: 'Values of', options: MATERIALS.map(m => [m.k, m.name, { rho: String(m.rho), M: String(m.M), x: String(m.x) }, `${m.rho} g/cm³, ${m.M} g/mol, ${m.x} per formula. Density of the crystal: a porous layer has less.`]), show: f => f.system === 'insertion' },
     { k: 'L', label: 'Film thickness', unit: 'nm', type: 'num', pos: true, show: f => ['insertion', 'film'].includes(f.system) }, { k: 'rho', label: 'Density', unit: 'g/cm³', type: 'num', pos: true, show: f => ['insertion', 'film'].includes(f.system) }, { k: 'M', label: 'Molar mass per site formula', unit: 'g/mol', type: 'num', pos: true, show: f => ['insertion', 'film'].includes(f.system) }, { k: 'x', label: 'Sites per formula', type: 'num', pos: true, show: f => ['insertion', 'film'].includes(f.system) }],
   run({ data }, p, R) {
     const b = basisOf(data); if (b === 'A/g') refuse('Kinetics needs a current or a current density per area, not per mass.');
@@ -237,14 +239,14 @@ const storage = {
   id: 'cv-storage', version: 2, title: 'Capacitance, capacity, Ragone', tool: TOOL, kinds: ['cv'], ...rateMeta,
   about: 'Capacitance and capacity from the CV area at each scan rate; for a two-electrode cell also energy and power.',
   fields: [...CYCLE, ...WINDOW, ...GRID, { k: 'setup', label: 'Cell', type: 'select', req: true, def: '', options: [['3E', 'three electrodes'], ['2E', 'two electrodes (full cell)']] },
-    { k: 'per', label: 'Give results per', type: 'select', req: true, def: '', options: [['none', 'as the current in the file'], ['mass', 'mass'], ['area', 'area']] }, { k: 'mass', label: 'Active mass', unit: 'mg', type: 'num', pos: true, show: f => f.per === 'mass' }, { k: 'area', label: 'Electrode area', unit: 'cm²', type: 'num', pos: true, show: f => f.per === 'area' },
-    { k: 'scope', label: 'That mass or area is of', type: 'select', req: true, def: '', options: [['both', 'both electrodes together'], ['one', 'one electrode']], show: f => f.setup === '2E' && f.per !== 'none' },
+    { k: 'per', label: 'Give results per', type: 'select', req: true, def: '', options: [['none', 'as the current in the file'], ['mass', 'mass'], ['area', 'area'], ['volume', 'volume']] }, { k: 'mass', label: 'Active mass', unit: 'mg', type: 'num', pos: true, show: f => f.per === 'mass' }, { k: 'area', label: 'Electrode area', unit: 'cm²', type: 'num', pos: true, show: f => f.per === 'area' }, { k: 'volume', label: 'Electrode volume', unit: 'cm³', type: 'num', pos: true, show: f => f.per === 'volume', help: 'Thickness × area of the active layer; 1 mm³ = 0.001 cm³.' },
+    { k: 'scope', label: 'That mass, area or volume is of', type: 'select', req: true, def: '', options: [['both', 'both electrodes together'], ['one', 'one electrode']], show: f => f.setup === '2E' && f.per !== 'none' },
     { k: 'scope', label: 'A mass or area in the file is of', type: 'select', def: '', options: [['both', 'both electrodes together'], ['one', 'one electrode']], show: f => f.setup === '2E' && f.per === 'none', help: 'Needed when the file gives the current per mass or per area.' },
     { k: 'mode', label: 'Charge from', type: 'select', req: true, def: 'avg', options: [['avg', 'mean of both sweeps'], ['pos', 'sweep up'], ['neg', 'sweep down']] }, { k: 'energy', label: 'Energy', type: 'select', req: true, def: 'half', options: [['half', '½·C·ΔU²'], ['int', '∫U·i dt of the discharge']], show: f => f.setup === '2E' }],
   run({ data }, p, R) {
-    const S = perSample(basisOf(data), p.per, p.per === 'mass' ? (p.mass === null ? null : p.mass / 1000) : p.per === 'area' ? p.area : null, p.per === 'mass' ? 'active mass' : 'electrode area');
+    const S = perSample(basisOf(data), p.per, p.per === 'mass' ? (p.mass === null ? null : p.mass / 1000) : p.per === 'area' ? p.area : p.per === 'volume' ? p.volume : null, p.per === 'mass' ? 'active mass' : p.per === 'volume' ? 'electrode volume' : 'electrode area'), vol = S.basis === 'A/cm³';
     if (p.setup === '2E' && S.basis !== 'A' && !p.scope) refuse(`The file gives the current per ${S.basis === 'A/g' ? 'mass' : 'area'}. Choose whether that is of both electrodes together or of one: the capacitance of one electrode differs by a factor of 2.`);
-    const prep = prepare(data, p, R, true), r = storagePerformance({ ...prep, items: prep.items.map(it => ({ ...it, pos: it.pos.map(v => v * S.f), neg: it.neg.map(v => v * S.f) })) }, { unit: { A: 'A', 'A/cm²': 'A cm⁻²', 'A/g': 'A g⁻¹' }[S.basis], setup: p.setup, mode: p.mode, scope: p.scope ?? 'both', energy: p.energy ?? 'half' });
+    const prep = prepare(data, p, R, true), r = storagePerformance({ ...prep, items: prep.items.map(it => ({ ...it, pos: it.pos.map(v => v * S.f), neg: it.neg.map(v => v * S.f) })) }, { ...(vol ? { unit: 'A cm⁻³', normalized: true, sample: 'volume' } : { unit: { A: 'A', 'A/cm²': 'A cm⁻²', 'A/g': 'A g⁻¹' }[S.basis] }), setup: p.setup, mode: p.mode, scope: p.scope ?? 'both', energy: p.energy ?? 'half' });
     if (!r || r.error) refuse(r?.error || 'No result.');
     const U = r.U, two = r.two, col = (n, k) => `${n} (${U[k][0]})`;
     R.value('Potential window ΔU', r.dU, 'V');
