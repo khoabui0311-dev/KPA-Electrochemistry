@@ -153,3 +153,21 @@ export function corners(q, l) {
   }
   return out;
 }
+
+/* Does the recorded current change its level inside a discharge? The change counts from 2 % of the largest current of that
+   discharge (the part that the tool calls zero current) and must stand clear of the scatter of the readings.
+   -> null, or {from, to: mean size on both sides, a, b: the lines around the change} */
+export function levelChange(q, i, j) {
+  if (!q.Iarr || j - i < 3) return null;
+  const A = Array.from({ length: j - i + 1 }, (_, k) => Math.abs(q.Iarr[i + k])), n = A.length, all = A.reduce((s, v) => s + v, 0), top = A.reduce((m, v) => Math.max(m, v), 0); let sum = 0, best = { w: -1 };
+  for (let k = 1; k < n; k++) { sum += A[k - 1]; if (k < 2 || n - k < 2) continue; const m1 = sum / k, m2 = (all - sum) / (n - k), w = Math.abs(m1 - m2) * Math.sqrt(k * (n - k) / n); if (w > best.w) best = { w, k, m1, m2 }; }
+  if (best.w < 0) return null;
+  const { k, m1, m2 } = best, d = Math.abs(m1 - m2), sd = Math.sqrt(A.reduce((s, v, x) => s + (v - (x < k ? m1 : m2)) ** 2, 0) / Math.max(1, n - 2));
+  return d > 0.02 * top && d > 4 * sd * Math.sqrt(1 / k + 1 / (n - k)) ? { from: m1, to: m2, a: i + k - 1, b: i + k } : null;
+}
+/* the longest time between two lines inside a step, against the usual one: what happened there is not in the file */
+export function longestGap(q, i, j) {
+  const d = []; for (let k = i + 1; k <= j; k++) if (q.t[k] > q.t[k - 1]) d.push([q.t[k] - q.t[k - 1], k]); if (d.length < 4) return null;
+  const [w, k] = d.reduce((m, x) => (x[0] > m[0] ? x : m)), mid = d.map(x => x[0]).sort((a, b) => a - b)[d.length >> 1]; let Q = 0; for (let x = i + 1; x <= j; x++) Q += (q.Iarr ? Math.abs(q.Iarr[x] + q.Iarr[x - 1]) / 2 : q.I) * (q.t[x] - q.t[x - 1]);
+  return { w, usual: mid, a: k - 1, b: k, share: 100 * (q.Iarr ? Math.abs(q.Iarr[k] + q.Iarr[k - 1]) / 2 : q.I) * w / Q };
+}

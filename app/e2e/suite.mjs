@@ -24,12 +24,12 @@ await check('suite: CV', async t => {
     await bring(files, async () => { assert.match(await text('dialog .meta-fields'), /from the file name/); });
     assert.equal(await p.locator('#datasets li').count(), 6); assert.match(await text('#datasets'), /100 mV\/s/); await shot('cv-data');
   });
-  await step('cycles and peaks', async () => { await p.click('#tab-cv-cycles'); await run(); assert.equal((await cells('Cycles and peaks', 'Cycle')).length, 12); near(+(await cells('Cycles and peaks', 'E_pa'))[1], 0.4, 1e-3); });
+  await step('cycles and peaks', async () => { await p.click('#tab-cv-cycles'); await form({ def: 'top', base: 'none' }); await run(); assert.equal((await cells('Cycles and peaks', 'Cycle')).length, 12); near(+(await cells('Cycles and peaks', 'E_pa'))[1], 0.4, 1e-3); });
   await step('Dunn gives the k₁ the data were made with', async () => { await p.click('#tab-cv-dunn'); await run(); assert.equal((await text('#result-values')).includes('yes'), true); const s = +(await cells('Contributions', 'Surface part'))[5]; near(s, 100 * 2 * 0.02 * 0.79, 1e-4); await shot('cv-dunn'); });
   await step('Trasatti, kinetics, storage', async () => {
     await p.click('#tab-cv-trasatti'); await run(); near(await value('Outer charge q*_outer'), 1000 * 0.02 * 0.79, 1e-3);
     await p.click('#tab-cv-kinetics'); await p.click('#run'); await p.waitForSelector('#panel .msg.error'); assert.match(await text('#panel'), /Choose: System/);
-    await form({ system: 'solution', model: 'rev', A: '1', C: '1' }); await run(); near(await value('b-value of the peak currents'), 0.5, 1e-3); await shot('cv-kinetics');
+    await form({ def: 'base', system: 'solution', model: 'rev', A: '1', C: '1' }); await run(); near(await value('b-value of the peak currents'), 0.5, 1e-3); await shot('cv-kinetics');
     await p.click('#tab-cv-storage'); await form({ setup: '3E', per: 'none' }); await run(); assert.equal((await cells('Storage', 'Capacitance')).length, 6);
   });
   await step('leaving out a dataset makes the result out of date; nothing is recalculated', async () => {

@@ -7,7 +7,7 @@ import { SIM, demoSim, demoSimForm } from './simulation.mjs';
 import { LAB, demoLabForm } from './simulation_lab.mjs';
 
 export const TECHS = [
-  { id: 'cv', name: 'CV', kinds: ['cv'], workflows: CV, demo: demoCv, demoForms: { 'cv-kinetics': { system: 'solution', A: '1', C: '1' }, 'cv-storage': { setup: '3E', per: 'none' } } },
+  { id: 'cv', name: 'CV', kinds: ['cv'], workflows: CV, demo: demoCv, demoForms: { 'cv-cycles': { def: 'base' }, 'cv-kinetics': { def: 'base', system: 'solution', A: '1', C: '1' }, 'cv-storage': { setup: '3E', per: 'none' } } },
   { id: 'gcd', name: 'Charge–discharge', kinds: ['gcd', 'timeE'], workflows: GCDW, demo: demoGcd, demoForms: { 'gcd-rate': { type: 'cap', setup: '2E', per: 'mass', mass: '10' }, 'gcd-cycling': { type: 'cap', setup: '2E', per: 'mass', mass: '10' } } },
   { id: 'cat', name: 'Electrocatalysis', kinds: ['iv', 'cv', 'timeE', 'timeI'], workflows: CAT, demo: demoCat, demoForms: { 'cat-lsv': { rxn: 'HER', prod: 'H2', ir: 'take', lo: '1', hi: '10', eta: '50' }, 'cat-cdl': { Em: '0.15', cs: '40' }, 'cat-fe': { rows: [{ prod: 'CO', n: '2', amt: '45', q: '10' }, { prod: 'H₂', n: '2', amt: '5', q: '10' }] } } },
   { id: 'ely', name: 'Electrolyzer', kinds: ['iv', 'timeE'], workflows: ELY, demo: demoEly, demoForms: { 'ely-cell': { type: 'water', catP: 'H2', anP: 'O2', T: '80', feC: '100', feA: '100', jT: '1 2' } } },

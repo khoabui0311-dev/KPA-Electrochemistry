@@ -201,7 +201,7 @@ function simulate(v, k0, D = 1e-5) {
   return csv('E (V),I (mA)', E, I);
 }
 test('D8 the bias of the quasi-reversible model is stated', async () => {
-  const go = async (rates, k0, form) => { const p = newProject(); for (const r of rates) await add(p, 'cv', 'cv', `${r}.csv`, simulate(r / 1e3, k0), { rate: String(r) }); return run(p, 'cv-kinetics', { system: 'solution', A: '1', C: '1', ...form }); };
+  const go = async (rates, k0, form) => { const p = newProject(); for (const r of rates) await add(p, 'cv', 'cv', `${r}.csv`, simulate(r / 1e3, k0), { rate: String(r) }); return run(p, 'cv-kinetics', { def: 'top', base: 'none', system: 'solution', A: '1', C: '1', ...form }); };
   const r = await go([100, 200, 300, 400, 500], 3e-3, { model: 'quasi' }); near(val(r, 'D').value, 0.75e-5, 0.03, 'D, 25 % low'); assert.match(val(r, 'D').note, /lower bound/); assert.ok(warned(r, /D is a lower bound.*Fewer than 3 scan rates/));
   const wide = await go([5, 20, 100, 600], 3e-3, { model: 'quasi' }); assert.ok(!warned(wide, /most likely/i)); assert.ok(warned(wide, /k⁰ falls by 37 %.*do not show the cause.*in no order.*interpolation.*uncompensated resistance \(no R_u was entered.*film.*bandwidth/)); assert.equal(val(wide, 'Model').note, 'chosen by you');
   assert.ok(!warned(await go([100, 200, 300, 400, 500], 3e-3, { model: 'quasi', D: '1e-5' }), /lower bound/));

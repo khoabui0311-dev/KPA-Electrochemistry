@@ -1,6 +1,9 @@
 // CV Studio: cycles and peaks, Dunn (k1, k2, b), Trasatti, kinetics, capacitance and Ragone. All science: KPA-CV-01.
-import { Dunn, Kin, prepareCurves, dunn, trasatti, kinetics, detectSign, storagePerformance } from '../../lib/kpa_cv.mjs';
-import { MAX, complete, basisOf, perSample, refuse } from './workflow.mjs';
+import { Dunn, Kin, prepareCurves, dunn, trasatti, kinetics, detectSign, forwardDir, storagePerformance } from '../../lib/kpa_cv.mjs';
+import { complete, basisOf, perSample, refuse } from './workflow.mjs';
+import { PEAK_FIELDS, peakOf, peakTable } from './cv_peaks.mjs';
+import { simplify } from '../simplify.mjs';
+import { ranges, parseRanges } from '../ranges.mjs';
 
 const TOOL = 'KPA-CV-01';
 export const curDisp = b => (b === 'A/g' ? { f: 1, u: 'A/g', q: 1, qu: 'C/g' } : b === 'A/cm²' ? { f: 1e3, u: 'mA/cm²', q: 1e3, qu: 'mC/cm²' } : { f: 1e3, u: 'mA', q: 1e3, qu: 'mC' });
@@ -44,52 +47,67 @@ function used(it) {
 export const cycleTable = (R, prep) => R.table('Cycles used', ['Dataset', 'Scan rate (mV/s)', 'Used', 'Complete cycles found', 'Lines in the file', 'Cycle number in the file'], prep.items.map(it => { const u = used(it); return [it.label, it.v, it.pb.pick.label, it.pb.nCycles, u.lines, u.file]; }));
 
 /* ---------- cycles, peaks, area ---------- */
-/* the figure marks at most this many cycles, spread evenly with the first and the last, and says so; the table has all */
-const DRAWN = 200, POINTS = MAX, evenly = (l, n) => (l.length <= n ? l : Array.from({ length: n }, (_, i) => l[Math.round(i * (l.length - 1) / (n - 1))]));
+/* a figure holds whole cycles with all their points; when a file has more than this, it holds fewer cycles and names them */
+const POINTS = 24000, evenly = (l, n) => (l.length <= n ? l : Array.from({ length: n }, (_, i) => l[n === 1 ? l.length - 1 : Math.round(i * (l.length - 1) / (n - 1))]));
 const cycles = {
-  id: 'cv-cycles', title: 'Cycles, peaks and area', tool: TOOL, kinds: ['cv'], meta: ['rate'],
+  id: 'cv-cycles', version: 2, title: 'Cycles, peaks and area', tool: TOOL, kinds: ['cv'], meta: ['rate'],
   about: 'Finds the cycles and sweeps of each ticked CV, the oxidation and reduction peak of every cycle, their separation and the area inside the curve.',
-  fields: [{ k: 'lo', label: 'Search peaks from', unit: 'V', type: 'num', ph: 'whole sweep' }, { k: 'hi', label: 'Search peaks to', unit: 'V', type: 'num', ph: 'whole sweep' },
-    { k: 'base', label: 'Baseline', type: 'select', req: true, def: 'linear', options: [['linear', 'line through the first 10 % of the searched range'], ['none', 'zero current']], help: 'The line is extended under the peak; i_p is the height above it. It must start before the peak begins: the searched range decides where it lies.' },
-    { k: 'peaks', label: 'Peak positions', type: 'select', req: true, def: 'auto', options: [['auto', 'found above the baseline, read at the top of the curve'], ['hand', 'near the potentials I give']], help: 'On a sloping background the top of the curve and the highest point above the baseline are at different potentials. The first choice gives the top of the curve where there is one nearby, the second the highest point above the baseline.' },
+  fields: [...PEAK_FIELDS(f => f.peaks !== 'hand' || String(f.snap).trim() !== '0'),
+    { k: 'peaks', label: 'Peak positions', type: 'select', req: true, def: 'auto', options: [['auto', 'found in the search range'], ['hand', 'near the potentials I give']] },
     { k: 'Ea', label: 'Oxidation peak near', unit: 'V', type: 'num', req: true, show: f => f.peaks === 'hand' }, { k: 'Ec', label: 'Reduction peak near', unit: 'V', type: 'num', req: true, show: f => f.peaks === 'hand' },
-    { k: 'snap', label: 'Move to a maximum within', unit: 'mV', type: 'num', min: 0, def: '20', show: f => f.peaks === 'hand', help: '0 = exactly at the given potential (shoulders).' },
-    { k: 'smooth', label: 'Smoothing (points)', type: 'num', int: true, min: 1, def: '1' }],
+    { k: 'snap', label: 'Move to a maximum within', unit: 'mV', type: 'num', min: 0, req: true, def: '20', show: f => f.peaks === 'hand', help: '0 = exactly at the given potential (shoulders).' },
+    { k: 'smooth', label: 'Smoothing (points)', type: 'num', int: true, min: 1, def: '1' },
+    { k: 'draw', label: 'Cycles in the figure', type: 'text', def: '', ph: 'as many as fit', help: 'Numbers, e.g. 1 2 50-55. Every cycle drawn is complete. The tables always have all cycles.' }],
   run({ data }, p, R) {
-    const D = curDisp(basisOf(data)), rows = [], series = [], marks = [], heights = [];
-    if (p.lo !== null && p.hi !== null && !(p.hi > p.lo)) refuse('The peak search range is empty.');
+    const D = curDisp(basisOf(data)), rows = [], series = [], marks = [], heights = [], found = [], asked = [], hand = p.peaks === 'hand', at = E => (hand ? { E, snap: (p.snap ?? 0) / 1000 } : null);
+    if (p.lo !== null && p.hi !== null && !(p.hi > p.lo) || p.own && p.loC !== null && p.hiC !== null && !(p.hiC > p.loC)) refuse('The peak search range is empty.');
     for (const d of data) {
       const c = complete(d, ['E', 'I']); if (c.E.length < 10) refuse(`${d.name}: fewer than 10 usable points.`);
-      const info = Dunn.cycleInfo(c.E), n = info.cycles.length;
-      series.push({ name: d.name, slot: d.slot, ds: d.id, x: c.E, y: c.I.map(v => v * D.f), row: c.line, markers: false });
+      const info = Dunn.cycleInfo(c.E), n = info.cycles.length, seg = info.seg.segs;
       if (!n) R.warn(`${d.name}: no complete cycle (two full sweeps in opposite directions); the sweeps are joined.`);
-      const incomplete = info.seg.segs.length - 2 * n; if (n && incomplete > 0) R.warn(`${d.name}: ${incomplete} incomplete sweep${incomplete > 1 ? 's' : ''} at the start or end not used.`);
-      const drawn = [];                                  // per cycle: [peaks, baselines and heights]
+      const incomplete = seg.length - 2 * n; if (n && incomplete > 0) R.warn(`${d.name}: ${incomplete} incomplete sweep${incomplete > 1 ? 's' : ''} at the start or end not used.`);
+      const all = [];                                    // per cycle: its lines, peaks, baselines and heights
       for (let k = 1; k <= Math.max(1, n); k++) {
         const pb = Dunn.prepare({ E: c.E, I: c.I, cycInfo: info }, { smooth: p.smooth ?? 1 }, n ? { mode: 'n', n: k } : { mode: 'last' });
         if (!pb.pos || !pb.neg) { R.warn(`${d.name}: only one sweep direction, no peak pair or area.`); break; }
-        const l = Math.max(p.lo ?? -Infinity, pb.pos.lo, pb.neg.lo), h = Math.min(p.hi ?? Infinity, pb.pos.hi, pb.neg.hi);
-        if (!(h > l)) refuse(`${d.name}: the peak search range lies outside the data.`);
         const fp = e => Dunn.interpBranch(pb.pos, e), fn = e => Dunn.interpBranch(pb.neg, e);
         const E0 = Math.max(pb.pos.lo, pb.neg.lo), E1 = Math.min(pb.pos.hi, pb.neg.hi), grid = Float64Array.from({ length: 2001 }, (_, i) => E0 + (E1 - E0) * i / 2000);
         const item = { pos: Float64Array.from(grid, fp), neg: Float64Array.from(grid, fn) }, int = Dunn.sweepIntegrals(grid, [item])[0], sg = detectSign({ items: [item] }).sign;
-        const get = (f, dir, at) => (p.peaks === 'hand' ? Kin.peakAt(f, l, h, dir, sg, p.base, 0.1, at, (p.snap ?? 0) / 1000) : Kin.findPeak(f, l, h, dir, sg, p.base, 0.1));
-        const a = get(fp, 1, p.Ea), r = get(fn, -1, p.Ec), ok = a.valid && r.valid, seg = info.seg.segs, idx = [...pb.pick.pos, ...pb.pick.neg], i0 = Math.min(...idx.map(q => seg[q].a)), i1 = Math.max(...idx.map(q => seg[q].b));
+        const a = peakOf(pb.pos, fp, 1, sg, p, at(p.Ea)), r = peakOf(pb.neg, fn, -1, sg, p, at(p.Ec)), ok = a.valid && r.valid, idx = [...pb.pick.pos, ...pb.pick.neg], i0 = Math.min(...idx.map(q => seg[q].a)), i1 = Math.max(...idx.map(q => seg[q].b));
         // drawn as they were used: the marker on the curve, the baseline from its start to the peak, and i_p upright between them
-        const at = { peaks: [], lines: [] }; for (const [q, f, from] of [[a, fp, l], [r, fn, h]]) if (q.valid) { const under = e => (q.base[0] * e + q.base[1]) * D.f, top = [q.E, f(q.E) * D.f]; at.peaks.push(top); at.lines.push(...(p.base === 'none' ? [] : [[from, under(from)]]), [q.E, under(q.E)], top, [null, null]); }
-        drawn.push(at);
+        const o = { k, i0: Math.max(0, i0 - 1), i1, peaks: [], lines: [] }; for (const [q, f] of [[a, fp], [r, fn]]) if (q.valid) { const under = e => (q.base[0] * e + q.base[1]) * D.f, top = [q.E, f(q.E) * D.f], from = q.line && (q === r ? q.line[1] : q.line[0]); o.peaks.push(top); o.lines.push(...(q.line ? [[from, under(from)]] : []), [q.E, under(q.E)], top, [null, null]); }
+        all.push(o); found.push({ id: [d.name, n ? k : 'joined'], pa: a, pc: r });
         rows.push([d.name, n ? k : 'joined', `${c.line[i0]} to ${c.line[i1]}`, seg[Math.min(...idx)].dir > 0 ? 'up first' : 'down first', sg > 0 ? 'oxidation positive' : 'oxidation negative', a.valid ? a.E : null, a.valid ? a.h * D.f : null, r.valid ? r.E : null, r.valid ? r.h * D.f : null,
           ok ? (a.E - r.E) * 1000 : null, ok ? (a.E + r.E) / 2 : null, ok ? a.h / r.h : null, Math.abs(int.pos - int.neg) * D.f, d.m.rate ? Math.abs(int.pos - int.neg) / (d.m.rate / 1000) * D.q : null, [!a.valid && `oxidation: ${a.why}`, !r.valid && `reduction: ${r.why}`].filter(Boolean).join('; ')]);
       }
-      const few = evenly(drawn, DRAWN), all = drawn.length, each = Math.round(POINTS / all), rough = c.E.length > POINTS && each < 40, part = few.length < all ? `${few.length} of ${all} cycles` : '', xy = (key, k) => few.flatMap(q => q[key].map(v => v[k])), tail = l => (l.some(Boolean) ? ` (${l.filter(Boolean).join('; ')})` : '');
-      if (rough || part) R.warn(`${d.name}, figure only: ${[part && `peaks and baselines are drawn for ${part}, spread evenly`, rough && `the curve holds only about ${each} points of each cycle, so it does not have its measured shape between them`].filter(Boolean).join('; ')}. The table has every cycle, calculated from all points.`);
-      heights.push({ name: part ? `baseline and i_p (${part})` : 'baseline and height i_p', slot: d.slot, x: xy('lines', 0), y: xy('lines', 1), gaps: true, line: true, markers: false, dash: '3 2', kind: 'fit' });
-      marks.push({ name: `${d.name}: peaks${tail([p.smooth > 1 && 'on the smoothed curve', part])}`, slot: d.slot, x: xy('peaks', 0), y: xy('peaks', 1), line: false, markers: true, kind: 'fit' });
+      /* which cycles the figure holds: those you name, else all, else whole cycles spread evenly with the first and the last */
+      let drawn = all, part = '', idx = c.E.map((_, i) => i);
+      const share = Math.floor(POINTS / data.length), each = all.length ? all.reduce((m, q) => m + q.i1 - q.i0, 0) / all.length : 0, numbers = all.map(q => q.k);
+      if (n && all.length) {
+        if (p.draw) { const v = parseRanges(p.draw, numbers, 'cycle'); if (v.bad && !v.bad.startsWith('There is no')) refuse(v.bad); asked.push(!v.bad); drawn = v.bad ? [] : all.filter(q => v.v.includes(q.k)); if (v.bad) R.warn(`${d.name}, figure only: ${v.bad} Nothing of this file is drawn.`); } else if (c.E.length > share) drawn = evenly(all, Math.max(1, Math.min(all.length, Math.floor(share / each))));
+        if (p.draw || drawn.length < all.length) {
+          part = `cycle${drawn.length === 1 ? '' : 's'} ${ranges(drawn.map(q => q.k))} of ${all.length}`; if (part.length > 60) part = `${drawn.length} of ${all.length} cycles`;
+          idx = drawn.flatMap((q, j) => [...(j && drawn[j - 1].k !== q.k - 1 ? [-1] : []), ...Array.from({ length: q.i1 - q.i0 + 1 }, (_, i) => q.i0 + i).filter(i => !j || i > drawn[j - 1].i1 || drawn[j - 1].k !== q.k - 1)]);
+        }
+      }
+      /* a file with too many points in the cycles to draw: points on the line drawn are left out, to 1/4000 of the axes */
+      if (idx.length > Math.max(share, POINTS / 2) * 1.05) {
+        const X = idx.map(i => (i < 0 ? NaN : c.E[i])), Y = idx.map(i => (i < 0 ? NaN : c.I[i])), size = v => { let a = Infinity, b = -Infinity; for (const q of v) { if (q < a) a = q; if (q > b) b = q; } return (b - a || 1) / 4000; }, sx = size(X), sy = size(Y);
+        const cut = []; for (let from = 0, i = 0; i <= idx.length; i++) if (i === idx.length || idx[i] < 0) { const l = simplify(X.slice(from, i).map(v => v / sx), Y.slice(from, i).map(v => v / sy), 1).map(q => idx[from + q]); cut.push(...(cut.length ? [-1] : []), ...l); from = i + 1; }
+        R.warn(`${d.name}, figure only: ${cut.filter(i => i >= 0).length} of ${idx.filter(i => i >= 0).length} points are drawn; those left out lie on the drawn line to about 1/4000 of the axes.`); idx = cut;
+      }
+      const tail = l => (l.some(Boolean) ? ` (${l.filter(Boolean).join('; ')})` : ''), xy = (key, k) => drawn.flatMap(q => q[key].map(v => v[k])), pick = (l, f = 1) => idx.map(i => (i < 0 ? null : l[i] * f));
+      if (part) R.warn(`${d.name}, figure only: ${drawn.length} of ${all.length} cycles are drawn, complete, with their own peaks and baselines (${ranges(drawn.map(q => q.k)) || 'none'}). ${p.draw ? 'You chose them.' : 'All would be too many points; choose others under "Cycles in the figure".'} The tables have every cycle, calculated from all points.`);
+      series.push({ name: `${d.name}${tail([part])}`, slot: d.slot, ds: d.id, x: pick(c.E), y: pick(c.I, D.f), row: idx.map(i => (i < 0 ? null : c.line[i])), markers: false, line: true, whole: true, gaps: idx.includes(-1) });
+      heights.push({ name: `${p.base === 'none' ? 'height i_p from zero' : 'baseline and height i_p'}${tail([part])}`, slot: d.slot, x: xy('lines', 0), y: xy('lines', 1), gaps: true, whole: true, line: true, markers: false, dash: '3 2', kind: 'fit' });
+      marks.push({ name: `${d.name}: peaks${tail([p.smooth > 1 && 'on the smoothed curve', part])}`, slot: d.slot, x: xy('peaks', 0), y: xy('peaks', 1), whole: true, line: false, markers: true, kind: 'fit' });
       if (!d.m.rate) R.warn(`${d.name}: no scan rate given, so no charge.`);
     }
+    if (asked.length && !asked.some(Boolean)) refuse(`No ticked CV has a cycle ${p.draw}.`);
     R.table('Cycles and peaks', ['Dataset', 'Cycle', 'Lines', 'First sweep', 'Sign convention (detected)', 'E_pa (V)', `i_pa (${D.u})`, 'E_pc (V)', `i_pc (${D.u})`, 'ΔE_p (mV)', 'E_½ (V)', 'i_pa / i_pc', `Area inside (V·${D.u})`, `Charge both sweeps (${D.qu})`, 'Remark'], rows, 'Peak currents are heights above the baseline. A marker in the figure lies on the curve: its current is the baseline there plus i_p (minus, for the lower peak). The area is ∮ i dE.');
+    peakTable(R, p, D, ['Dataset', 'Cycle'], found);
     R.figure('CV with peaks', { x: { label: 'E (V)' }, y: { label: `i (${D.u})` }, series: [...series, ...heights, ...marks] });
-    R.method('Sweeps change direction where the potential turns by more than 2 % of its range; a cycle is two full sweeps in opposite directions.', p.peaks === 'hand' ? 'Peak: point nearest the given potential, or the highest point above the baseline within the given distance.' : 'Peak: found where the current is highest above the baseline; E_p is the top of the measured curve within 3 % of the searched range of it, refined by a parabola, or that point itself where the curve has no top. i_p is the height above the baseline at E_p.', p.base === 'none' ? 'Baseline: zero current.' : 'Baseline: straight line through the first 10 % of the searched range of each sweep, extended under the peak.', 'E_½ = (E_pa + E_pc)/2.');
+    R.method('Sweeps change direction where the potential turns by more than 2 % of its range; a cycle is two full sweeps in opposite directions.', 'E_½ = (E_pa + E_pc)/2.');
   },
 };
 
@@ -162,10 +180,9 @@ const fix = v => (Number.isFinite(v) ? v.toFixed(4) : 'none');
 /* ---------- kinetics ---------- */
 const NAMES = { D: ['D', 'cm²/s'], Dox: ['D, oxidation', 'cm²/s'], Dred: ['D, reduction', 'cm²/s'], k0: ['k⁰', 'cm/s'], kMin: ['k⁰, lower limit', 'cm/s'], ks: ['k_s', '1/s'], ksMin: ['k_s, lower limit', '1/s'], alpha: ['α', ''], E0: ['E⁰′', 'V'], GammaQ: ['Γ from the charge', 'mol/cm²'], GammaI: ['Γ from the peak current', 'mol/cm²'], GammaTot: ['Γ of all sites', 'mol/cm²'], fwhm: ['Peak width at half height', 'V'], fwhmIdeal: ['Ideal width 3.53RT/nF', 'V'], vStar: ['Crossover scan rate', 'mV/s'], Dcross: ['D from the crossover', 'cm²/s'], Dmin: ['D, lower limit', 'cm²/s'], C: ['Site concentration', 'mol/cm³'], nNic: ['Rates used by Nicholson', ''], anA: ['(1−α)n, oxidation', ''], anC: ['αn, reduction', ''] };
 const kineticsWf = {
-  id: 'cv-kinetics', version: 3, title: 'Kinetics: Randles–Ševčík, Nicholson, Laviron…', tool: TOOL, kinds: ['cv'], min: 3, ...rateMeta,
+  id: 'cv-kinetics', version: 4, title: 'Kinetics: Randles–Ševčík, Nicholson, Laviron…', tool: TOOL, kinds: ['cv'], min: 3, ...rateMeta,
   about: 'Peak positions and heights of a scan-rate series, and the diffusion coefficient or rate constant of the model you choose.',
-  fields: [...CYCLE, { k: 'lo', label: 'Search peaks from', unit: 'V', type: 'num', ph: 'common range' }, { k: 'hi', label: 'Search peaks to', unit: 'V', type: 'num', ph: 'common range' }, { k: 'smooth', label: 'Smoothing (points)', type: 'num', int: true, min: 1, def: '1' },
-    { k: 'base', label: 'Baseline', type: 'select', req: true, def: 'auto', options: [['auto', 'line; zero where the line moves the peak (reported)'], ['linear', 'line through the first 10 % of the searched range'], ['none', 'zero current']] },
+  fields: [...CYCLE, ...PEAK_FIELDS(), { k: 'smooth', label: 'Smoothing (points)', type: 'num', int: true, min: 1, def: '1' },
     { k: 'system', label: 'System', type: 'select', req: true, def: '', options: [['solution', 'dissolved species'], ['insertion', 'insertion material'], ['film', 'film on the electrode']] },
     { k: 'model', label: 'Model', type: 'select', req: true, def: '', options: f => (Kin.MODEL_SETS[f.system] || []).map(m => [m, Kin.MODELS[m]]), show: f => !!f.system, help: 'You choose; the tool\'s own diagnosis is shown with the result.' },
     { k: 'n', label: 'Electrons n', type: 'num', pos: true, req: true, def: '1' }, { k: 'A', label: 'Electrode area', unit: 'cm²', type: 'num', pos: true }, { k: 'C', label: 'Concentration', unit: 'mM', type: 'num', pos: true, show: f => f.system === 'solution' },
@@ -177,7 +194,13 @@ const kineticsWf = {
     if (b === 'A/cm²' && p.A !== null && p.A !== undefined && p.A !== 1) refuse('The current is already per cm²: leave the electrode area empty, or it would be divided twice.');
     if (b === 'A/cm²' && p.Ru) refuse('With a current density the ohmic drop i·R cannot be calculated from Ω. Import the current itself, or leave the resistance empty.');
     const D = curDisp(b), A = b === 'A/cm²' ? 1 : p.A, prep = prepare(data, p, R), { items } = prep;
-    const r = kinetics(prep, { ...(p.base === 'auto' ? {} : { base: p.base }), lo: p.lo ?? undefined, hi: p.hi ?? undefined, n: p.n, A, C: p.C ?? null, T: p.T, Ru: p.Ru ?? 0, alpha: p.alpha ?? undefined, D: p.D ?? undefined, E0: p.E0 ?? undefined, system: p.system, model: p.model, minPts: 3, mat: { L: p.L, rho: p.rho, M: p.M, x: p.x } });
+    /* the peaks by the chosen definition, then the analysis of the tool (Kin.analyze, as its own kinetics() calls it) */
+    const { sign, ...det } = detectSign(prep), glo = prep.grid.E[0], ghi = prep.grid.E.at(-1), q = { ...p, lo: Math.max(p.lo ?? glo, glo), hi: Math.min(p.hi ?? ghi, ghi), ...(p.own ? { loC: Math.max(p.loC ?? glo, glo), hiC: Math.min(p.hiC ?? ghi, ghi) } : {}) };
+    const peaks = items.map(it => { const b = it.pb, fp = e => Dunn.interpBranch(b.pos, e), fn = e => Dunn.interpBranch(b.neg, e), fwd = forwardDir(it), pa = peakOf(b.pos, fp, 1, sign, q), pc = peakOf(b.neg, fn, -1, sign, q); return { it, pa, pc, fwd, isp: fwd > 0 ? sign * fp(b.pos.hi) : -sign * fn(b.neg.lo), ok: pa.valid && pc.valid }; });
+    const own = { n: p.n, A, C: p.C ?? null, T: p.T, Ru: p.Ru ?? 0, alpha: p.alpha ?? null, E0: p.E0 ?? null, system: p.system, model: p.model, minPts: 3, mat: { L: p.L, rho: p.rho, M: p.M, x: p.x } };
+    const r = { ...Kin.analyze({ ...own, Duser: p.D ?? null, baseMode: p.base === 'none' ? 'none' : 'linear', pts: peaks.flatMap(({ it, pa, pc, fwd, isp, ok }, k) => (ok ? [{ id: k, v: it.v, fwd, isp, fwhma: pa.fwhm, fwhmc: pc.fwhm, Epa: pa.E, Epc: pc.E, ipa: pa.h, ipc: pc.h, ipa0: pa.h0, ipc0: pc.h0, qa: pa.area, qc: pc.area, srcA: 'auto', srcC: 'auto' }] : [])) }), peaks, sign, det, base: p.base };
+    /* the tool can tell when a line is misled by the current left from the peak before; it is said, and nothing is changed */
+    if (p.base !== 'none') { const own2 = kinetics(prep, { ...own, lo: p.lo ?? undefined, hi: p.hi ?? undefined, D: p.D ?? undefined }); if (own2.base === 'none') R.warn('The start of a sweep still carries the decaying current of the peak before it, and a line through it misplaces the next peak. Your baseline was kept. Compare with "zero current", or give a range where the current is a straight line.'); }
     r.peaks?.forEach((q, i) => { if (!q.ok) R.warn(`${items[i].label}: no peak pair (${[!q.pa.valid && `oxidation: ${q.pa.why}`, !q.pc.valid && `reduction: ${q.pc.why}`].filter(Boolean).join('; ')}).`); });
     if (r.error) refuse(r.error);
     /* the tool names one cause of a falling k⁰ as the most likely; the data do not tell, so the causes are listed without a rank */
@@ -193,7 +216,8 @@ const kineticsWf = {
     if (r.auto && r.auto !== p.model) R.warn(`The tool's diagnosis is another model: ${Kin.MODELS[r.auto]}. Values of "${Kin.MODELS[p.model]}" are exploratory.`);
     if (!res) R.warn('The chosen model gives no result for these data.'); else for (const [k, [name, unit]] of Object.entries(NAMES)) if (Number.isFinite(res[k])) R.value(name, res[k], unit, { note: p.D && k === 'D' ? 'given by you' : p.alpha && k === 'alpha' ? 'fixed by you' : low ? bound[k] || '' : '' });
     if (res?.hy) R.value('Peak hysteresis ΔE at v → 0', res.hy.dE0, 'V').value('Apparent resistance from ΔE against i', res.hy.Rapp, 'Ω');
-    R.value('b-value of the peak currents', r.diag.b, '', { note: '1: surface, 0.5: diffusion' }).value('Median reverse/forward peak ratio', r.diag.ratio).value('Sign convention', r.sign > 0 ? 'oxidation positive' : 'oxidation negative', '', { note: 'detected' }).value('Baseline used', r.base === 'none' ? 'zero' : 'line');
+    R.value('b-value of the peak currents', r.diag.b, '', { note: '1: surface, 0.5: diffusion' }).value('Median reverse/forward peak ratio', r.diag.ratio).value('Sign convention', r.sign > 0 ? 'oxidation positive' : 'oxidation negative', '', { note: 'detected' }).value('Baseline used', p.base === 'none' ? 'zero' : 'line', '', { note: 'chosen by you' });
+    peakTable(R, p, D, ['Dataset', 'Scan rate (mV/s)'], peaks.map(({ it, pa, pc }) => ({ id: [it.label, it.v], pa, pc })));
     if (r.RuMax > 1e-6) R.value('Resistance at which ΔE_p would vanish', r.RuMax, 'Ω', { note: 'R_u must be below this' });
     const pt = r.pts, per = r.perPoint, vals = per?.vals || [];
     R.table('Peaks', ['Dataset', 'Scan rate (mV/s)', 'E_pa (V)', 'E_pc (V)', `i_pa (${D.u})`, `i_pc (${D.u})`, 'ΔE_p (mV)', 'E_½ (V)', 'reverse/forward', ...(per?.label ? [`${per.label}${per.unit ? ` (${per.unit})` : ''}`] : [])], pt.map((q, i) => [items[q.id].label, q.v, q.Epa, q.Epc, q.ipa * D.f, q.ipc * D.f, q.dEp * 1000, q.Ehalf, q.ratio, ...(per?.label ? [typeof vals[i] === 'object' ? vals[i]?.v ?? vals[i]?.k0 ?? null : vals[i]] : [])]), p.Ru ? 'Peak potentials are corrected for i·R_u.' : '');

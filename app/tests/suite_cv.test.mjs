@@ -34,10 +34,10 @@ test('a missing scan rate is asked for, never guessed; two different bases are r
 test('kinetics: a surface film gives E0, coverage and b = 1, for both sign conventions; density with area is refused', async () => {
   const F = 96485.332, f = F / (8.314462618 * 298.15), G = 1e-9, ip = (e, v) => { const x = Math.exp(f * (e - 0.4)); return F * f * (v / 1000) * G * x / (1 + x) ** 2; };
   for (const sg of [1, -1]) {
-    const p = await series({}, v => cv(v, (e, s) => sg * s * ip(e, v), 2, ['E (V)', 'I (A)'], 1, 1)), r = await run(p, 'cv-kinetics', { system: 'film', model: 'surf', A: '1' });
+    const p = await series({}, v => cv(v, (e, s) => sg * s * ip(e, v), 2, ['E (V)', 'I (A)'], 1, 1)), r = await run(p, 'cv-kinetics', { def: 'base', system: 'film', model: 'surf', A: '1' });
     assert.equal(r.errors, undefined, r.errors); near(val(r, 'b-value of the peak currents'), 1, 1e-3); near(val(r, 'Γ from the charge'), G, 0.02); near(val(r, 'E⁰′'), 0.4, 1e-3); assert.equal(val(r, 'Sign convention'), sg > 0 ? 'oxidation positive' : 'oxidation negative');
   }
-  const q = await series({}, v => cv(v, undefined, 2, ['E (V)', 'j (mA/cm2)'], 1, 1)); assert.match((await run(q, 'cv-kinetics', { system: 'solution', model: 'rev', A: '0.5' })).errors[0], /divided twice/);
+  const q = await series({}, v => cv(v, undefined, 2, ['E (V)', 'j (mA/cm2)'], 1, 1)); assert.match((await run(q, 'cv-kinetics', { def: 'base', system: 'solution', model: 'rev', A: '0.5' })).errors[0], /divided twice/);
 });
 test('capacitance of an ideal capacitor, per mass and for a two-electrode cell; also for one curve', async () => {
   const p = newProject(); await add(p, 'cv', 'cv', 'c.csv', cv(10, (e, s) => s * 1, 2, ['E (V)', 'I (mA)'], 1, 1), { rate: '10' });   // 1 mA at 10 mV/s: 0.1 F
@@ -47,7 +47,7 @@ test('capacitance of an ideal capacitor, per mass and for a two-electrode cell; 
 });
 test('peaks: positions, separation, cycle identity and an incomplete last sweep', async () => {
   const shift = 0.03, peak = (e, c) => Math.exp(-(((e - c) / 0.05) ** 2)), p = newProject(), full = cv(50, (e, s) => (s > 0 ? peak(e, 0.4 + shift) : -0.5 * peak(e, 0.4 - shift)), 3, ['E (V)', 'I (mA)'], 1, 1).trimEnd().split('\n');
-  await add(p, 'cv', 'cv', 'p.csv', full.slice(0, 1 + 800 * 2 + 150).join('\n'), { rate: '50' }); const r = await run(p, 'cv-cycles', { base: 'none' });
+  await add(p, 'cv', 'cv', 'p.csv', full.slice(0, 1 + 800 * 2 + 150).join('\n'), { rate: '50' }); const r = await run(p, 'cv-cycles', { def: 'top', base: 'none' });
   assert.equal(col(r, 'Cycles and peaks', 'Cycle').length, 2); for (const x of col(r, 'Cycles and peaks', 'ΔE_p')) near(x, 60, 0.02); near(col(r, 'Cycles and peaks', 'i_pa / i_pc')[0], 2, 1e-3); assert.match(r.warnings.join(), /incomplete sweep/);
 });
 test('project: v3 round trip keeps results and state; old results become out of date; changed results are refused', async () => {

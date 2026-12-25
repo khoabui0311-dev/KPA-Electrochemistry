@@ -22,6 +22,7 @@ import { PARTS, grouped, partOfTab, partsOfForm, partOfTable } from './groups.mj
 import { chooseTargets, plotToggle } from '../ui/targets.mjs';
 import { columns } from '../ui/layout.mjs';
 import { replaced } from '../ui/examples.mjs';
+import { ranges, parseRanges } from '../ranges.mjs';
 
 const PAGE = 200, TABLE_MAX = 200;
 /* what a raw plot shows, per kind: [title, x role, y role, x label, y label] */
@@ -280,9 +281,4 @@ export function createStudio({ project, render, setStatus, download, details }) 
       return all.length ? figureSource(all) : null;
     } };
 }
-export const ranges = l => { const out = []; for (let i = 0; i < l.length; i++) { let j = i; while (l[j + 1] === l[j] + 1) j++; out.push(j > i ? `${l[i]}-${l[j]}` : `${l[i]}`); i = j; } return out.join(' '); };
-export function parseRanges(text, lines) {
-  const out = new Set();
-  for (const part of String(text).split(/[\s,;]+/).filter(Boolean)) { const m = part.match(/^(\d+)(?:[-–](\d+))?$/); if (!m || (m[2] && +m[2] < +m[1])) return { bad: `"${part}" is not a line number or a range like 40-55.` }; let hit = false; for (const l of lines) if (l >= +m[1] && l <= +(m[2] ?? m[1])) { out.add(l); hit = true; } if (!hit) return { bad: `There is no data line ${part}.` }; }
-  return { v: [...out].sort((a, b) => a - b) };
-}
+export { ranges, parseRanges };

@@ -33,7 +33,7 @@ const tag = { measured: '', fit: '', simulated: ' (simulated)' };
 /* a stored figure -> panels of the shared renderer. A series without a line always has markers: results of earlier versions
    held the peaks of a CV without either, so they were never drawn */
 /* the draft of 1.2 (ux.2) thinned interrupted lines without their gaps: such a saved line is one zigzag through all cycles and is not drawn */
-const joined = s => s.gaps && s.y.length > 1000 && s.y.filter(v => v === null).length < s.y.length / 10;
+const joined = s => s.gaps && !s.whole && s.y.length > 1000 && s.y.filter(v => v === null).length < s.y.length / 10;
 export const panelsOf = f => f.panels.map(p => ({ x: { ...p.x }, y: { ...p.y }, zero: p.zero, series: p.series.map((s, i) => { const calc = s.kind !== 'measured';
   return { id: `s${i}`, name: `${s.name}${joined(s) ? ' (not drawn: saved without its gaps, calculate again)' : ''}${/simulat/i.test(s.name) ? '' : tag[s.kind] || ''}`, slot: s.slot, line: s.line ?? true, markers: s.markers ?? (s.line === false || (!calc && s.x.length <= 200)), ...(calc && s.line !== false ? { dash: s.dash ?? null } : s.dash ? { dash: s.dash } : {}), ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), ...(calc && s.line === false && s.x.length > 100 ? { plain: true } : {}), points: joined(s) ? [] : s.x.map((x, k) => ({ x, y: s.y[k], rowId: s.row ? s.row[k] : undefined, ...(s.err ? { err: s.err[k] } : {}), ...(s.open ? { open: true } : {}), ...(s.gaps && k && s.y[k - 1] === null ? { breakBefore: true } : {}) })).filter(q => q.x !== null && q.y !== null) }; }) }));
 

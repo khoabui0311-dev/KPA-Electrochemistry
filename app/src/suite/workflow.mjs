@@ -138,12 +138,12 @@ export class Result {
   /* a value that cannot be given keeps its reason in `note` */
   value(name, value, unit = '', { se = null, note = '', of = '' } = {}) { this.values.push({ of, name, value: clean(value), unit, se: clean(se), note }); return this; }
   table(title, columns, rows, note = '') { this.tables.push({ title, columns, rows: clean(rows), note }); return this; }
-  /* series: {name, slot, x, y, line?, markers?, gaps? (null = the line is interrupted), dash?, open?, color?, row? (file lines), ds? (dataset id), err?, kind: 'measured'|'fit'|'simulated'} */
+  /* series: {name, slot, x, y, line?, markers?, gaps? (null = the line is interrupted), whole? (every point is kept), dash?, open?, color?, row? (file lines), ds? (dataset id), err?, kind: 'measured'|'fit'|'simulated'} */
   figure(title, ...panels) {
     this.figures.push({ title, panels: panels.map(p => ({ x: { scale: 'linear', ...p.x }, y: { scale: 'linear', ...p.y }, zero: !!p.zero, series: p.series.filter(s => s && s.x.length).map(s => {
-      const at = thin(s.x, s.y); if (at.length < s.x.length) this.thinned = true;
+      const at = s.whole ? s.x.map((_, i) => i) : thin(s.x, s.y); if (at.length < s.x.length) this.thinned = true;
       const get = a => (a ? at.map(i => r7(a[i])) : undefined);
-      return { name: s.name, slot: s.slot ?? 0, kind: s.kind || 'measured', ...(s.line === undefined ? {} : { line: s.line }), ...(s.markers === undefined ? {} : { markers: s.markers }), ...(s.gaps ? { gaps: true } : {}), ...(s.dash ? { dash: s.dash } : {}), ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), ...(s.ds ? { ds: s.ds } : {}), x: get(s.x), y: get(s.y), ...(s.row ? { row: at.map(i => s.row[i]) } : {}), ...(s.err ? { err: get(s.err) } : {}) };
+      return { name: s.name, slot: s.slot ?? 0, kind: s.kind || 'measured', ...(s.line === undefined ? {} : { line: s.line }), ...(s.markers === undefined ? {} : { markers: s.markers }), ...(s.gaps ? { gaps: true } : {}), ...(s.whole ? { whole: true } : {}), ...(s.dash ? { dash: s.dash } : {}), ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), ...(s.ds ? { ds: s.ds } : {}), x: get(s.x), y: get(s.y), ...(s.row ? { row: at.map(i => s.row[i]) } : {}), ...(s.err ? { err: get(s.err) } : {}) };
     }) })) });
     return this;
   }

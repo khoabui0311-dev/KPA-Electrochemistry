@@ -115,11 +115,17 @@ await check('fitting', async t => {
     await t.tech('cv'); await t.demo(); await p.click('#tab-cv-cycles'); await t.run();
     const n = await p.evaluate(() => [...document.querySelectorAll('#suite-result .figs svg.plot g[data-series]')].filter(g => /peaks$/.test(g.querySelector('title')?.textContent)).map(g => g.querySelectorAll('path').length)); assert.deepEqual(n, [4, 4, 4, 4, 4, 4]);
   });
-  await step('CV with 260 cycles: peaks and separate baselines are drawn, the screen says for how many cycles and that the curve is thinned', async () => {
-    const L = ['E (V),I (mA)'], b = (e, c) => Math.exp(-(((e - c) / 0.05) ** 2)); for (let k = 0; k < 260; k++) for (const d of [1, -1]) for (let j = 0; j < 40; j++) { const e = d > 0 ? 0.02 * j : 0.8 - 0.02 * j; L.push(`${e.toFixed(3)},${(d > 0 ? 0.1 + b(e, 0.46) : -0.1 - b(e, 0.38)).toFixed(6)}`); } L.push('0,-0.1');
-    p = await t.open(); await t.tech('cv'); await t.bring([file('many.csv', L.join('\n'))]); await p.click('#tab-cv-cycles'); await t.run();
-    const q = await p.evaluate(() => [...document.querySelectorAll('#suite-result .figs svg.plot g[data-series]')].map(g => [g.querySelector('title').textContent, g.querySelectorAll('path').length, (g.querySelector('path').getAttribute('d').match(/M/g) || []).length]));
-    assert.deepEqual(q.slice(1).map(x => x[0]), ['baseline and i_p (200 of 260 cycles)', 'many: peaks (200 of 260 cycles)']); assert.equal(q[1][2], 400); assert.equal(q[2][1], 400);
-    assert.match(await p.innerText('#suite-result'), /drawn for 200 of 260 cycles/); assert.ok(await p.isVisible('#result-thinned')); assert.match(await p.innerText('#suite-result .keys'), /200 of 260/);
+  await step('many CV cycles: 45 equal ones are drawn as one curve, of 400 whole ones are drawn and named, own numbers count', async () => {
+    const many = (n, N) => { const L = ['E (V),I (mA)'], b = (e, c) => Math.exp(-(((e - c) / 0.05) ** 2)); for (let k = 0; k < n; k++) for (const d of [1, -1]) for (let j = 0; j < N; j++) { const e = 0.8 * (d > 0 ? j / N : 1 - j / N); L.push(`${e.toFixed(5)},${(d > 0 ? 0.1 + b(e, 0.46) : -0.1 - b(e, 0.38)).toFixed(6)}`); } L.push('0,-0.1'); return L.join('\n'); };
+    const drawn = () => p.evaluate(() => [...document.querySelectorAll('#suite-result .figs svg.plot g[data-series]')].map(g => ({ name: g.querySelector('title').textContent, marks: g.querySelectorAll('path').length, d: g.querySelector('path').getAttribute('d') })));
+    p = await t.open(); await t.tech('cv'); await t.bring([file('equal.csv', many(45, 400))]); await p.click('#tab-cv-cycles');
+    await p.click('#run'); await p.waitForSelector('#panel .msg.error'); assert.match(await p.innerText('#panel'), /Choose: E_p is the/); await t.form({ def: 'base', draw: '1-45' }); await t.run();
+    let q = await drawn(); assert.equal(q[2].marks, 90); assert.match(q[0].name, /45 of 45|1-45 of 45/); await t.shot('cv-45-equal');
+    // every corner of the drawn line lies on the one true curve, on the screen to half a pixel (scale taken from the markers of the peaks)
+    const pts = q[0].d.match(/-?[\d.]+ -?[\d.]+/g).map(x => x.split(' ').map(Number)), xs = pts.map(x => x[0]), ys = pts.map(x => x[1]), x0 = Math.min(...xs), kx = (Math.max(...xs) - x0) / 0.8, y1 = Math.min(...ys), ky = (Math.max(...ys) - y1) / 2.2, Y = v => y1 + (1.1 - v) * ky;
+    const off = pts.map(([x, y]) => { const e = (x - x0) / kx, f = (c, s) => s * (0.1 + Math.exp(-(((e - c) / 0.05) ** 2))), slope = 0.6 * ky * 17 / kx + 0.6; return Math.min(Math.abs(y - Y(f(0.46, 1))), Math.abs(y - Y(f(0.38, -1))), x > x0 + 0.795 * kx || x < x0 + 0.005 * kx ? 0 : 99) / slope; }); assert.ok(Math.max(...off) < 1, `${Math.max(...off)}`);
+    await t.bring([file('many.csv', many(400, 100))]); await p.locator('#datasets li', { hasText: 'equal' }).locator('input[type=checkbox]').first().uncheck(); await t.form({ draw: '' }); await t.run();
+    q = await drawn(); assert.equal(q[2].marks, 240); assert.match(q[1].name, /120 of 400 cycles/); assert.equal((q[0].d.match(/M/g) || []).length, 120); assert.match(await p.innerText('#suite-result'), /120 of 400 cycles are drawn, complete/); assert.match(await p.innerText('#suite-result .keys'), /120 of 400/);
+    await t.form({ draw: '3 50-51' }); await t.run(); q = await drawn(); assert.equal(q[2].marks, 6); assert.match(q[0].name, /cycles 3 50-51 of 400/);
   });
 });
