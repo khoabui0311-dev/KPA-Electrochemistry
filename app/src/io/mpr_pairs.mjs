@@ -3,7 +3,7 @@
 // turns records of real pairs into an entry of QUALIFIED (../mpr.mjs). Nothing here switches the import on.
 import { Mpr } from '../../lib/kpa_instrument_io.mjs';
 import { linesOf, isMpt, declaredHeader, readTable, detectDecimal, toNumber } from '../importer.mjs';
-import { APP_VERSION, LIBRARY_COMMIT } from '../version.mjs';
+import { APP_VERSION, IO_COMMIT } from '../version.mjs';
 
 export const RECORD = 'kpa-mpr-comparison', PAIRS_NEEDED = 3, DIGITS_NEEDED = 6;
 const COUNTERS = /^(cycle number|z cycle|half cycle|Ns|mode|ox\/red|error|control changes|Ns changes|counter inc\.|I Range|Acir\/Dcir Control)$/;
@@ -64,7 +64,7 @@ const digest = async data => hex(await crypto.subtle.digest('SHA-256', data));
 /* the record of one comparison. real: the user states that EC-Lab wrote both files from one measurement */
 export async function makeRecord(mprBytes, mptBytes, { info = null, problems, columns = null, cycles = null, real = false, mptText = '', now = new Date() }) {
   let modules = []; try { modules = Mpr.modules(mprBytes).map(m => ({ name: m.name, version: m.ver })); } catch { /* not a .mpr file */ }
-  return { format: RECORD, v: 1, app: APP_VERSION, library: LIBRARY_COMMIT, compared: now.toISOString(), result: !info ? 'not read' : problems.length ? 'differ' : 'agree', kind: info?.kind ?? null, data: info?.version ?? modules.find(m => /^VMP data/i.test(m.name))?.version ?? null, modules,
+  return { format: RECORD, v: 1, app: APP_VERSION, library: IO_COMMIT, compared: now.toISOString(), result: !info ? 'not read' : problems.length ? 'differ' : 'agree', kind: info?.kind ?? null, data: info?.version ?? modules.find(m => /^VMP data/i.test(m.name))?.version ?? null, modules,
     ecLab: (mptText.slice(0, 20000).match(/EC-?LAB[^\r\n]{0,40}?\bv(\d+(?:\.\d+)*)/i) || [])[1] || null, realFiles: real === true, problems, cycles,
     records: columns?.records ?? null, columns: columns?.columns ?? {}, onlyMpr: columns?.onlyMpr ?? [], onlyMpt: columns?.onlyMpt ?? [], sha256: { mpr: await digest(mprBytes), mpt: await digest(mptBytes) } };
 }
@@ -74,17 +74,17 @@ export function qualify(records) {
   const groups = new Map(), bad = records.filter(r => !isRecord(r)).length;
   for (const r of records.filter(isRecord)) { const k = `${r.data}|${r.kind}`; groups.set(k, [...(groups.get(k) || []), r]); }
   const list = [...groups.values()].map(all => {
-    const { data, kind } = all[0], now = all.filter(r => r.library === LIBRARY_COMMIT), good = new Map(now.filter(r => r.result === 'agree' && r.realFiles).map(r => [r.sha256.mpr, r])), pairs = [...good.values()], missing = [];
+    const { data, kind } = all[0], now = all.filter(r => r.library === IO_COMMIT), good = new Map(now.filter(r => r.result === 'agree' && r.realFiles).map(r => [r.sha256.mpr, r])), pairs = [...good.values()], missing = [];
     const columns = pairs.length ? Object.keys(pairs[0].columns).filter(h => pairs.every(r => r.columns[h]?.agree)) : [];
     const wrong = now.filter(r => r.result !== 'agree').length, old = all.length - now.length, unstated = now.filter(r => r.result === 'agree' && !r.realFiles).length;
     if (data === null || !kind) missing.push('the .mpr files cannot be read');
-    if (wrong) missing.push(`${wrong} comparison${wrong > 1 ? 's do' : ' does'} not agree: find out why; the version stays off`);
+    if (wrong) missing.push(`${wrong} comparison${wrong > 1 ? 's do' : ' does'} not agree: find out why; the warning stays`);
     if (pairs.length < PAIRS_NEEDED) missing.push(`${PAIRS_NEEDED - pairs.length} more agreeing pair${PAIRS_NEEDED - pairs.length > 1 ? 's' : ''} of different measurements`);
     if (kind === 'eis' && !pairs.some(r => r.cycles > 1)) missing.push('a pair with more than one cycle');
     if (kind === 'eis' && pairs.length && !['cycle number', 'z cycle'].some(c => columns.includes(c))) missing.push('a cycle column that all pairs have');
     if (unstated) missing.push(`${unstated} pair${unstated > 1 ? 's are' : ' is'} not stated to be real EC-Lab files and ${unstated > 1 ? 'do' : 'does'} not count`);
     if (old) missing.push(`${old} record${old > 1 ? 's were' : ' was'} made with another version of the reader: compare again`);
-    return { data, kind, pairs: pairs.length, columns, missing, entry: missing.length ? null : { data, kind, library: LIBRARY_COMMIT, columns, pairs: pairs.map(r => r.sha256) } };
+    return { data, kind, pairs: pairs.length, columns, missing, entry: missing.length ? null : { data, kind, library: IO_COMMIT, columns, pairs: pairs.map(r => r.sha256) } };
   });
   return { list, bad };
 }
@@ -92,7 +92,7 @@ export function qualify(records) {
 export function entryProblem(q) {
   const name = v => typeof v === 'string' && v.trim();
   if (!q || !Number.isInteger(q.data) || !['eis', 'table'].includes(q.kind)) return 'no data version or kind';
-  if (q.library !== LIBRARY_COMMIT) return 'made for another version of the reader';
+  if (q.library !== IO_COMMIT) return 'made for another version of the reader';
   if (!Array.isArray(q.columns) || !(q.kind === 'eis' ? essential([], 'eis').every(c => q.columns.includes(c)) : kindOf(q.columns) === 'table')) return 'needed columns are missing';
   if (!Array.isArray(q.pairs) || new Set(q.pairs.map(x => x?.mpr).filter(h => /^[\da-f]{64}$/.test(h))).size < PAIRS_NEEDED) return `fewer than ${PAIRS_NEEDED} pairs`;
   if (!name(q.owner) || !name(q.checkedBy) || q.owner.trim().toLowerCase() === q.checkedBy.trim().toLowerCase()) return 'the owner of the files and an independent checker must be named';

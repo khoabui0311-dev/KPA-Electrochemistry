@@ -4,7 +4,7 @@
 set -e
 REF="${1:-main}"
 URL="https://raw.githubusercontent.com/khoabui0311-dev/Library/$REF/toolbox"
-FILES="kpa_instrument_io.mjs kpa_eis.mjs kpa_plot_geometry.mjs kpa_curve_picking.mjs
+FILES="kpa_eis.mjs kpa_plot_geometry.mjs kpa_curve_picking.mjs
   kpa_echem_basic.mjs kpa_pzsim.mjs"
 cd "$(dirname "$0")/.."
 # the files under "pins" in library.lock.json have commits of their own and are copied one by one:

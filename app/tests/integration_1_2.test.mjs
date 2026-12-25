@@ -85,7 +85,7 @@ test('each result names the Library commit of its own tool, in every file', asyn
   // the engine that the simulation calls beside the pinned file is the copy of the common commit
   const lock = JSON.parse(readFileSync(new URL('../../library.lock.json', import.meta.url), 'utf8')); assert.equal(lock.blobs['toolbox/kpa_pzsim.mjs'], '0c8985bfeadc2b81bfc2a2c90030abd0e9e3634f'); assert.deepEqual(Object.fromEntries(Object.entries(LIBRARY_PINS).map(([f, v]) => [f, v.commit])), lock.pins); for (const [f, v] of Object.entries(LIBRARY_PINS)) assert.equal(lock.blobs[f], v.blob);
 });
-test('every saved project of an earlier version opens with its values, is saved as version 3 again, and .mpr stays off', async () => {
+test('every saved project of an earlier version opens with its values, is saved as version 3 again, and no .mpr version counts as compared', async () => {
   for (const v of ['m1', 'rc1', 'rc2', 'rc3', 'rc4', 'pz_eis_1']) {
     let t; try { t = readFileSync(new URL(`../../fixtures/synthetic/project/saved_by_${v}.kpa.json`, import.meta.url), 'utf8'); } catch { continue; }
     const o = JSON.parse(t), { project: p } = await openProject(t), n = JSON.parse(saveProject(p)); assert.equal(n.version, 3, v); assert.deepEqual(n.files, o.files); assert.deepEqual(n.results, o.results ?? []);

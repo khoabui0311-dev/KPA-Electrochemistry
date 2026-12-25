@@ -6,8 +6,8 @@
   "tiers": {
     "quick": ["lib-copies", "unit"],
     "numeric": ["numeric"],
-    "browser": ["e2e-acceptance", "e2e-v1", "e2e-suite", "e2e-fitting", "e2e-io", "e2e-simulation", "e2e-integration", "e2e-ux"],
-    "full": ["lib-online", "unit", "e2e-acceptance", "e2e-v1", "e2e-suite", "e2e-fitting", "e2e-io", "e2e-simulation", "e2e-integration", "e2e-ux", "package", "windows"]
+    "browser": ["e2e-acceptance", "e2e-v1", "e2e-suite", "e2e-fitting", "e2e-io", "e2e-simulation", "e2e-integration", "e2e-ux", "e2e-start"],
+    "full": ["lib-online", "unit", "e2e-acceptance", "e2e-v1", "e2e-suite", "e2e-fitting", "e2e-io", "e2e-simulation", "e2e-integration", "e2e-ux", "e2e-start", "package", "windows"]
   },
   "checks": {
     "lib-copies": { "run": "node tools/check_lib.mjs --offline", "exists": "tools/check_lib.mjs", "about": "app/lib/ matches the hashes in library.lock.json" },
@@ -24,6 +24,7 @@
     "e2e-simulation": { "run": "node app/e2e/simulation.mjs", "exists": "app/e2e/simulation.mjs", "needs": "node:chromium", "lane": "e2e", "steps": "all (\\d+) steps passed" },
     "e2e-integration": { "run": "node app/e2e/integration.mjs", "exists": "app/e2e/integration.mjs", "needs": "node:chromium", "lane": "e2e", "steps": "all (\\d+) steps passed" },
     "e2e-ux": { "run": "node app/e2e/ux.mjs", "exists": "app/e2e/ux.mjs", "needs": "node:chromium", "lane": "e2e", "steps": "all (\\d+) steps passed" },
+    "e2e-start": { "run": "node app/e2e/start.mjs", "exists": "app/e2e/start.mjs", "needs": "node:chromium", "lane": "e2e", "steps": "all (\\d+) steps passed" },
     "package": { "run": "{python} tools/build_windows.py --out {out}", "exists": "tools/build_windows.py", "about": "builds the portable zip; does not start it" },
     "windows": { "external": "Windows tests and the packaged app run only in CI (app.yml)", "ci": [{ "workflow": "app.yml", "job": "^test \\(windows-latest\\)$" }, { "workflow": "app.yml", "job": "^package \\(windows-latest\\)$" }], "ciHead": true }
   },

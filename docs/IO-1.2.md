@@ -10,7 +10,7 @@
 | Autolab Nova text | yes | – | two potential columns: you choose |
 | Neware CSV | partly | – | a clock time (`00:00:10`) is not read as seconds: export the time as a number |
 | Excel `.xlsx`, `.xlsm` | yes | `.xlsx` | macros and formulas are never run |
-| EC-Lab binary `.mpr` | **off** | – | see below; export as text instead |
+| EC-Lab binary `.mpr` | yes, with a warning | – | every column; not yet compared with EC-Lab, see below. Cut files and unknown columns are refused |
 | `.xls`, `.xlsb`, `.ods`, workbook with a password | no | – | refused by name; save as `.xlsx` |
 | Project `.kpa.json` | yes | yes | version 3 as before; version 4 when it holds a workbook, which rc.8 refuses as "newer" |
 
@@ -31,15 +31,15 @@ Excel works for every technique: EIS, CV, charge–discharge, polarization/LSV, 
 
 One workbook, CSV files, or CSV for French Excel; the shown technique or the whole project; data, results or both. Data are the values as used, not rounded, with the row of the original file and the state of each row. Cells of rows that are not used are kept as text. *Provenance* lists source file, SHA-256, sheet, columns with their letter or number, units, signs, confirmed choices with their rows, and for each result the tool and its Library commit. In CSV files an apostrophe stands in front of text that a spreadsheet could run as a formula (`=`, `+`, `-`, `@` at the start, or after a comma, semicolon, tab or line break inside the text); numbers stay numbers. Workbooks need no apostrophe: there text is stored as text. An export can be imported again; to keep settings and results, use **Save**.
 
-## `.mpr`: what the owner has to do
+## `.mpr`: how the warning goes away
 
-Import stays off: `QUALIFIED` in `app/src/mpr.mjs` is empty, and no real pair has been compared.
+Import is on since 1.2.0-beta.3 (owner's decision), with a warning on every file: `QUALIFIED` in `app/src/mpr.mjs` is empty, and no real pair has been compared. Four real files of data version 11 (two CV, one OCV, one with current steps) give the same values in the reader and in a separate decoding. No real impedance `.mpr` was available.
 
 1. In EC-Lab export each `.mpr` with "Export as text" and at least 6 digits. For each file version and kind (impedance or other): three different measurements, and for impedance one with several cycles.
 2. Start the app, open `/mpr_check.html`, choose all files, tick "real measurements", press **Compare**. The table says what is missing. A difference is named by column; send the report, it holds no values and no file names.
 3. **Save records** and keep them private: they hold checksums of your files.
 4. A second person repeats steps 2–3 on another computer.
-5. A developer runs `node tools/mpr_qualify.mjs --owner NAME --checked-by NAME records.json`. It prints an entry only when nothing is missing. Put that entry into `QUALIFIED` in a reviewed pull request. Only columns that agreed are imported. A new version of the Library reader makes the entry invalid.
+5. A developer runs `node tools/mpr_qualify.mjs --owner NAME --checked-by NAME records.json`. It prints an entry only when nothing is missing. Put that entry into `QUALIFIED` in a reviewed pull request. The warning goes when all columns the technique needs agreed. A new version of the Library reader makes the entry invalid.
 
 The app cannot tell whether a pair is real. The tick and the second person are the proof, so step 4 must not be skipped.
 
@@ -55,7 +55,7 @@ Use private files and do not commit them.
 ## Not tested, not done
 
 - No workbook saved by Microsoft Excel itself has been tested; the test files come from openpyxl, LibreOffice and hand-written XML.
-- No real `.mpr`, `.mpt`, Gamry, CHI, Arbin, Neware or Nova file was available.
+- Real `.mpr` files: only the four named above. No real `.mpt`, Gamry, CHI, Arbin, Neware or Nova file was available.
 - Clock times are not converted to seconds.
 
 ## Integration

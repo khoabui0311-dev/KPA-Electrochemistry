@@ -28,6 +28,9 @@ import { chooseTargets, renewTargets } from './src/ui/targets.mjs';
 import { columns, startLayout, showSettings, largeFit } from './src/ui/layout.mjs';
 import { importDetails } from './src/ui/import_details.mjs';
 import { hasOwn } from './src/ui/examples.mjs';
+import { sortFiles } from './src/ui/route.mjs';
+import { startScreen, when } from './src/ui/start.mjs';
+import { createRecovery } from './src/recovery.mjs';
 import { saveProject, openProject, stateText, EXTENSION } from './src/project_file.mjs';
 
 const $ = id => document.getElementById(id);
@@ -49,11 +52,29 @@ async function importFiles(files) {
   busy = true;
   try {
     const { items, report } = await expandItems(files, (name, sheets) => chooseSheets(name, sheets, techName(technique))), refused = report.filter(r => r.state === 'refused').map(r => r.text);
-    if (items.length) report.push(...await (technique === 'eis' ? importSpectra(items, refused) : studio.importFiles(items, refused)) || []);
-    else setStatus(refused.join(' ') || 'Cancelled, nothing changed.', refused.length ? 'error' : 'info');
+    const groups = items.length ? await whereTo(items) : [], said = []; let landed = null;
+    if (!groups) report.push(...items.map(it => ({ label: labelOf(it), state: 'cancelled', text: '' })));
+    if (!groups) setStatus('Cancelled, nothing changed.');
+    else if (groups.length) for (const [i, g] of groups.entries()) {
+      if (g.id !== technique) { technique = g.id; render(); }
+      const rows = await (technique === 'eis' ? importSpectra(g.items, i ? [] : refused) : studio.importFiles(g.items, i ? [] : refused)) || [];
+      report.push(...rows); if (rows.some(r => r.state.startsWith('imported'))) landed = g.id;
+      // where something arrived is where the user continues
+      if (i === groups.length - 1 && landed && landed !== technique) { technique = landed; render(); }
+      if (groups.length > 1) { const s = $('status'); said.push({ text: `${techName(g.id)}: ${s.textContent}`, kind: s.className }); if (i === groups.length - 1) setStatus(said.map(x => x.text).join(' '), ['error', 'warn', 'info'].find(k => said.some(x => x.kind === k))); }
+    } else setStatus(refused.join(' ') || 'Cancelled, nothing changed.', refused.length ? 'error' : 'info');
     if (report.length) sessionFiles.push({ at: new Date().toLocaleTimeString(), tech: techName(technique), rows: report });
     offerReport(report);
   } finally { busy = false; }
+}
+/* files of another technique: where they go is asked once for all of them. -> [{id, items}] or null */
+async function whereTo(items) {
+  const groups = sortFiles(items, technique, it => decodeBytes(it.name, it.bytes, it.sheet)), other = groups.filter(g => g.id !== technique);
+  if (!other.length) return groups;
+  const names = l => `${l.slice(0, 4).map(labelOf).join(', ')}${l.length > 4 ? ` and ${l.length - 4} more` : ''}`, one = groups.length === 1, here = techName(technique);
+  const ans = await ask(one ? `Open in ${techName(other[0].id)}?` : 'Open each file in its own technique?', [...other.map(g => `${names(g.items)}: ${g.items.length > 1 ? 'these are' : 'this is'} ${techName(g.id)} data. ${here} is open now.`), ...(one ? [] : groups.filter(g => g.id === technique).map(g => `${names(g.items)}: into ${here}.`))],
+    [{ label: 'Cancel', value: null }, { label: one ? `Stay in ${here}` : `All into ${here}`, value: 'here' }, { label: one ? `Open in ${techName(other[0].id)}` : 'Each in its own', value: 'own', primary: true }]);
+  return ans === 'own' ? groups : ans === 'here' ? [{ id: technique, items }] : null;
 }
 async function importSpectra(items, errors) {
   const added = [], report = [];
@@ -142,16 +163,49 @@ const dirty = () => stateNow() !== savedText;
 const commitTyping = () => { if (document.activeElement?.matches('input, textarea') && !document.querySelector('dialog[open]')) document.activeElement.blur(); };
 const nameInput = h('input', { id: 'project-name', value: project.name, 'aria-label': 'Project name', onchange: e => { project.name = e.target.value.trim() || 'Untitled'; e.target.value = project.name; showDirty(); } });
 const mark = h('span', { id: 'unsaved' });
-function showDirty() { mark.textContent = dirty() ? '● not saved' : wasSaved ? '✓ saved' : ''; mark.title = dirty() ? 'Changes since the last Save project are only in this window' : ''; document.title = `${dirty() ? '● ' : ''}${project.name} – KPA Electrochemistry`; }
+function showDirty() { const open = dirty(); if (open && hasOwn(project, studio.demoForms)) recovery.touch(); mark.textContent = open ? '● not saved' : wasSaved ? '✓ saved' : ''; mark.title = open ? 'Changes since the last Save project are not in a project file yet' : ''; if (!open) kept.textContent = ''; document.title = `${open ? '● ' : ''}${project.name} – KPA Electrochemistry`; }
 
 function save() {
   if (document.querySelector('dialog[open]')) return;
   commitTyping();
   const file = `${project.name.replace(/[^\p{L}\p{N} ._-]+/gu, '_')}${EXTENSION}`;
-  download(file, saveProject(project, { activeId: view.activeId, selected: view.selected, series: view.series ?? null, tab, technique, suite: studio.view(), equalAxes: plots.nyquist.equal }), 'application/json');
-  savedText = stateNow(); wasSaved = true;
+  download(file, saveProject(project, viewNow()), 'application/json');
+  savedText = stateNow(); wasSaved = true; recovery.clear();
   showDirty();
   setStatus(`Project saved to your download folder as ${file}.`);
+}
+/* a copy of unsaved work for a crash or a closed window */
+const kept = h('small', { id: 'kept' });
+const viewNow = () => ({ activeId: view.activeId, selected: view.selected, series: view.series ?? null, tab, technique, suite: studio.view(), equalAxes: plots.nyquist.equal });
+const aboutProject = p => [p.spectra.length && `${p.spectra.length} spectr${p.spectra.length === 1 ? 'um' : 'a'}`, p.datasets.length && `${p.datasets.length} other dataset${p.datasets.length === 1 ? '' : 's'}`].filter(Boolean).join(', ') || 'no data, settings only';
+const recovery = createRecovery({
+  make: () => ({ name: project.name, about: aboutProject(project), text: saveProject(project, viewNow()) }),
+  changed({ at, error }) {
+    kept.classList.toggle('bad', !!error);
+    kept.textContent = error ? 'no recovery copy: save often' : at && dirty() ? `copy kept ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '';
+    kept.title = error ? `The browser could not keep a copy of unsaved work (${error.message || error.name}).` : at ? 'A copy of your unsaved work is on this computer. After a crash it is offered when the app starts.' : '';
+  },
+});
+let offers = [];
+const findOffers = () => recovery.offers().then(l => { offers = l; if (l.length) render(); }).catch(() => {});
+async function restore(o) {
+  if (busy) return;
+  busy = true;
+  try {
+    const c = await recovery.get(o.id);
+    if (!c) throw new Error('The copy no longer exists.');
+    const { project: p, view: v, notes } = await openProject(c.text);
+    if (!await mayLeave('Restore the copy')) return;
+    useProject(p, v); savedText = null; offers = offers.filter(x => x.id !== o.id);
+    render(); await recovery.flush();
+    // the old copy goes only when this window has written its own
+    if (kept.textContent && !kept.classList.contains('bad')) await recovery.remove(o.id);
+    setStatus([`Restored "${p.name}" as it was on ${when(o.at)}. Save the project to keep it.`, ...notes].join(' '), 'warn');
+  } catch (e) { setStatus(`"${o.name}" was not restored; the copy is still there. ${e.message}`, 'error'); } finally { busy = false; }
+}
+async function dropCopy(o) {
+  if (!await ask('Delete the unsaved work?', `"${o.name}" of ${when(o.at)} (${o.about}) cannot be brought back after this.`, [{ label: 'Keep it', value: false, primary: true }, { label: 'Delete', value: true }])) return;
+  try { await recovery.remove(o.id); offers = offers.filter(x => x.id !== o.id); render(); } catch (e) { setStatus(`The copy was not deleted. ${e.message}`, 'error'); }
 }
 /* true when it is fine to leave the present project */
 async function mayLeave(what) {
@@ -159,7 +213,7 @@ async function mayLeave(what) {
   return !dirty() || !!await ask('Unsaved changes', `"${project.name}" has changes that are not saved. ${what} anyway?`, [{ label: 'Cancel', value: false, primary: true }, { label: `${what} without saving`, value: true }]);
 }
 function useProject(p, v = {}, opened = false) {
-  runner.cancel(); lastTargets = {}; sessionFiles.length = 0;
+  runner.cancel(); lastTargets = {}; sessionFiles.length = 0; recovery.clear();
   project = p;
   errorsOf.clear(); fitErrors.clear(); fitNotes.clear(); seriesErrors.clear();
   Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null, series: v.series ?? null });
@@ -309,7 +363,7 @@ function render() {
   if (view.selected && !sel?.rows.some(r => r.rowId === view.selected.rowId)) view.selected = null;
   if (!project.spectra.length) {
     view.activeId = null;
-    return fill($('workspace'), h('p', { class: 'empty' }, 'Import EC-Lab .mpt, CSV/TXT or Excel .xlsx files (or drop them here), paste cells, or load the demo.'));
+    return fill($('workspace'), startScreen({ offers, busy }, { choose: () => fileInput.click(), open: () => projectInput.click(), paste, demo: loadDemo, restore, drop: dropCopy }));
   }
   if (!active()) view.activeId = project.spectra[0].id;
   if (!el.side.isConnected) fill($('workspace'), ...cols);
@@ -489,15 +543,15 @@ async function quit() {
   try {
     const r = await fetch('/quit', { method: 'POST', headers: { 'X-KPA-Quit': '1' } });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    savedText = stateNow();
+    savedText = stateNow(); await recovery.clear();
     document.body.replaceChildren(h('main', { class: 'stopped' }, h('h1', {}, 'KPA Electrochemistry has stopped'), h('p', {}, 'You can close this tab.')));
   } catch (e) { setStatus(`Could not stop the app: ${e.message}. Close its console window instead.`, 'error'); }
 }
 
-const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, hidden: true, accept: '.mpt,.csv,.txt,.tsv,.dat,.dta,.xlsx,.xlsm', onchange: async e => { const f = [...e.target.files]; e.target.value = ''; await pickFiles(f); } });
+const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, hidden: true, accept: '.mpt,.mpr,.csv,.txt,.tsv,.dat,.dta,.xlsx,.xlsm', onchange: async e => { const f = [...e.target.files]; e.target.value = ''; await pickFiles(f); } });
 const button = (id, label, onclick, cls) => h('button', { type: 'button', id, onclick, class: cls }, label);
 const projectInput = h('input', { type: 'file', id: 'project-input', hidden: true, accept: '.json', onchange: e => { const f = e.target.files[0]; if (f) openFile(f).finally(() => { e.target.value = ''; }); } });
-$('toolbar').append(fileInput, projectInput, nameInput, mark, button('new', 'New', startNew), button('open', 'Open…', () => projectInput.click()), h('span', { class: 'gap' }), startLayout($('workspace')), button('quit', 'Quit', quit));
+$('toolbar').append(fileInput, projectInput, nameInput, mark, kept, button('new', 'New', startNew), button('open', 'Open…', () => projectInput.click()), h('span', { class: 'gap' }), startLayout($('workspace')), button('quit', 'Quit', quit));
 /* the same four steps in every technique */
 const importButton = button('import', '', () => fileInput.click(), 'primary'), compareButton = button('compare', '', () => { commitTyping(); setTimeout(() => (technique === 'eis' ? active() && openTab('results') : studio.open('compare'))); }), analyzeButton = button('analyze', 'Settings', () => { commitTyping(); setTimeout(analyze); });
 const step = (n, name, ...kids) => h('div', { class: 'step', role: 'group', 'aria-label': name }, h('span', { class: 'step-name' }, h('b', {}, n), name), kids);
@@ -525,8 +579,10 @@ function renderFlow() {
   fill($('summary'), h('strong', {}, name), s.open && h('span', { class: 'sum-open' }, `open: ${s.open}`), h('span', {}, s.scope), Object.entries(s.counts).filter(([, k]) => k).map(([k, v]) => h('span', { class: `chip ${{ current: '', refused: 'bad' }[k] ?? 'old'}`, 'data-state': k }, `${v} ${k}`)), !n && h('span', {}, 'no results'), s.note && h('span', { class: 'chip' }, s.note));
 }
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden && recovery.pending()) recovery.flush(); });
 window.addEventListener('beforeunload', e => { commitTyping(); if (dirty()) e.preventDefault(); });
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer?.files.length && !document.querySelector('dialog[open]')) pickFiles([...e.dataTransfer.files]); });
 render();
 setStatus('Ready. Everything stays on this computer.');
+findOffers();

@@ -12,6 +12,7 @@ import { isStale } from '../suite/workflow.mjs';
 import { resultRowsOf } from '../suite/output.mjs';
 import { resultRows, resultsOf, seriesRows } from '../results.mjs';
 import { APP_VERSION, LIBRARY_COMMIT, LIBRARY_PINS } from '../version.mjs';
+import { MPR_WARNING } from '../mpr.mjs';
 
 export const FORMATS = { book: 'One Excel workbook, one sheet for each dataset', files: 'One Excel workbook for each dataset (zip)', csv: 'CSV files, decimal points (zip)', csvfr: 'CSV files, 1,5 and ; (zip)' };
 export const MAX_ROWS = 1048576;
@@ -53,16 +54,16 @@ export const SOURCE_HEAD = ['Sheet', 'Name', 'Kind of data', 'File', 'File SHA-2
 const place = (header, col, sheet) => `${header[col] ? `${header[col]} ` : ''}[column ${sheet === undefined ? col + 1 : letters(col)}]`;
 /* what the user ticked, in words, and what the file asks now but was never ticked (a project of an earlier version) */
 const consent = list => [...list.filter(c => c.done).map(c => `confirmed: ${c.said || c.text}`), ...list.filter(c => !c.done).map(c => `NOT CONFIRMED: ${c.said || c.text}`)].join('; ') || null;
-const origin = f => ({ file: 'file', paste: 'pasted text', demo: 'SYNTHETIC demo data, not a measurement' })[f.source] || f.source;
+const origin = (f, warnings) => ({ file: warnings.includes(MPR_WARNING) ? 'binary .mpr file read by this app; this kind of file has not been compared with an EC-Lab text export' : 'file', paste: 'pasted text', demo: 'SYNTHETIC demo data, not a measurement' })[f.source] || f.source;
 export function spectrumSource(p, x, sheet) {
   const imp = p.imports.find(i => i.id === x.importId), f = p.files.find(q => q.id === imp.fileId), s = imp.settings, h = originalCells(p, imp.id).header, asked = review(decodeBytes(f.name, f.bytes, s.sheet), s).confirms, ok = x.rows.filter(r => r.status === 'ok').length;
   const cols = [['frequency', s.f], ['Re(Z)', s.re], ['Im(Z)', s.im], ['cycle number', s.cycle]].filter(([, c]) => c.col !== null).map(([n, c]) => `${n} = ${place(h, c.col, s.sheet)}${c.unit ? `, ${c.unit}` : ''}${c.sign === 'neg' ? ' (holds −Im(Z); sign changed)' : ''}`);
-  return [sheet, x.name, 'EIS spectrum', f.name, f.sha256, origin(f), s.sheet ?? null, s.headerLine, cols.join('; '), consent(asked), ok, x.rows.length - ok, 0, [x.group && `series ${x.group}`, x.temp?.value && `temperature ${x.temp.value} ${x.temp.unit}`].filter(Boolean).join('; ') || null];
+  return [sheet, x.name, 'EIS spectrum', f.name, f.sha256, origin(f, x.warnings), s.sheet ?? null, s.headerLine, cols.join('; '), consent(asked), ok, x.rows.length - ok, 0, [x.group && `series ${x.group}`, x.temp?.value && `temperature ${x.temp.value} ${x.temp.unit}`].filter(Boolean).join('; ') || null];
 }
 export function datasetSource(p, d, sheet) {
   const f = fileOf(p, d), r = dataOf(p, d), m = d.mapping, out = r.line.filter((l, i) => !r.reason[i] && d.exclude.includes(l)).length;
   const cols = Object.keys(r.cols).map(q => `${KINDS[d.kind].roles[q].label} = ${place(r.table.header, m.cols[q].col, m.sheet)}${m.cols[q].unit ? `, ${m.cols[q].unit}` : ''}${m.cols[q].flip ? ' (sign reversed by the user)' : ''}`);
-  return [sheet, d.name, KINDS[d.kind].name, f.name, f.sha256, origin(f), m.sheet ?? null, m.headerLine, [...cols, ...(m.group ? [`only rows with ${place(r.table.header, m.group.col, m.sheet)} = ${m.group.value}`] : [])].join('; '), consent(r.confirms), r.n.ok - out, r.n.bad, out, Object.entries(d.meta).filter(([, v]) => String(v ?? '') !== '').map(([k, v]) => `${k} = ${v}`).join('; ') || null];
+  return [sheet, d.name, KINDS[d.kind].name, f.name, f.sha256, origin(f, r.warnings), m.sheet ?? null, m.headerLine, [...cols, ...(m.group ? [`only rows with ${place(r.table.header, m.group.col, m.sheet)} = ${m.group.value}`] : [])].join('; '), consent(r.confirms), r.n.ok - out, r.n.bad, out, Object.entries(d.meta).filter(([, v]) => String(v ?? '') !== '').map(([k, v]) => `${k} = ${v}`).join('; ') || null];
 }
 
 /* tech: 'eis', the id of a technique, or null for the whole project; only: ticked data only.

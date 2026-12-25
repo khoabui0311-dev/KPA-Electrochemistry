@@ -4,6 +4,7 @@
 import { linesOf, readRecord, readTable, isMpt, declaredHeader, looksNumeric, decimalOf as decimalIn, numberOf, toNumber, badReason, DELIMITERS } from '../importer.mjs';
 import { sheetChecks, sheetLabel, isSheetTick, bare, bareText } from '../io/cells.mjs';
 import { Dunn } from '../../lib/kpa_cv.mjs';
+import { Instr } from '../../lib/kpa_instrument_io.mjs';
 
 /* quantity -> {unit: [factor to the working unit, pattern after normalising the text, basis]} */
 export const UNITS = {
@@ -175,12 +176,28 @@ export function readColumns(text, m) {
 const lines = (d, sel) => { const l = d.line.filter((_, i) => sel(d.reason[i])); return `line ${l.slice(0, 5).join(', ')}${l.length > 5 ? ', …' : ''}`; };
 
 /* ---------- what the file itself says about the measurement; shown to the user, never applied unseen ---------- */
+/* mV/s from the time column: the slope of the full sweeps. null when there is no such column with a unit, or when the sweeps
+   differ by more than 2 % (several rates in one file). The potential that the instrument was told is preferred: it has no noise */
+let lastRate = {};
+export function measuredRate(text, t, m) {
+  const key = JSON.stringify([m.delimiter, m.headerLine, m.sheet, m.decimal, m.cols.E]); if (lastRate.text === text && lastRate.key === key) return lastRate.v;
+  const find = re => { const l = t.header.flatMap((c, i) => (re.test(splitHeader(c).name) ? [i] : [])); return l.length === 1 ? l[0] : null; };
+  const unit = (q, c) => UNITS[q][statedUnit(q, t, c).key ?? '']?.[0], it = find(T.re), ctl = find(/^control$/i), told = ctl !== null && unit('volt', ctl), ie = told ? ctl : m.cols.E?.col ?? null;
+  const ut = it === null ? null : unit('time', it), ue = told || UNITS.volt[m.cols.E?.unit ?? '']?.[0]; let v = null;
+  if (ut && ue && ie !== null && (m.decimal === '.' || m.decimal === ',')) {
+    const x = [], y = []; for (const r of t.records) { const a = r.units ? NaN : numberOf(r.cells[it] ?? '', m).v, b = r.units ? NaN : numberOf(r.cells[ie] ?? '', m).v; if (Number.isFinite(a) && Number.isFinite(b)) { x.push(a * ut); y.push(b * ue); } }
+    const all = x.length > 20 && x.every((a, i) => !i || a >= x[i - 1]) ? Instr.sweepRates(x, y) : [], span = Math.max(0, ...all.map(q => q.span)), rates = all.filter(q => q.span > 0.9 * span && x[q.b] > x[q.a]).map(q => 1000 * q.span / (x[q.b] - x[q.a]));
+    if (rates.length && span > 0 && Math.max(...rates) <= 1.02 * Math.min(...rates)) v = +(rates.reduce((a, b) => a + b, 0) / rates.length).toPrecision(3);
+  }
+  lastRate = { text, key, v }; return v;
+}
 export function statedMeta(name, text, m) {
   const out = {}, from = {}, t = m.headerLine === null ? null : table(text, m);
   if (m.kind === 'cv') {
     const pre = (t?.preamble || []).join('\n'), v = pre.match(/^dE\/dt\s+([\d.,]+)\s*$/m), u = pre.match(/^dE\/dt unit\s+(\S+)\s*$/m);
     if (v && u && /^m?V\/s$/.test(u[1])) { out.rate = String(+v[1].replace(',', '.') * (u[1] === 'V/s' ? 1000 : 1)); from.rate = 'from the file header'; }
     else { const own = m.sheet === undefined ? null : Dunn.findScanRate(m.sheet), r = own || Dunn.findScanRate(name); if (r) { out.rate = String(+r.toPrecision(6)); from.rate = own ? 'from the sheet name' : 'from the file name'; } }
+    if (!out.rate && !m.group) { const v = t && measuredRate(text, t, m); if (v) { out.rate = String(v); from.rate = 'measured from the time column'; } }
   }
   const e = t && m.cols.E?.col !== null && m.cols.E ? `${t.header[m.cols.E.col]} ${t.units?.[m.cols.E.col] || ''}` : '';
   if (/\brhe\b/i.test(e)) { out.ref = 'rhe'; from.ref = 'from the column name'; } else if (/\b(she|nhe)\b/i.test(e)) { out.ref = 'she'; from.ref = 'from the column name'; }
