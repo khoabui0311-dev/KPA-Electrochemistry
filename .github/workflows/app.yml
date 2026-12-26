@@ -1,8 +1,7 @@
 name: app
 on:
   pull_request:
-    # the second one is the M1 branch, so the stacked v1.0 candidate is tested too
-    branches: [main, claude/optimistic-bohr-lbg4oj]
+    branches: [main]
   push:
     branches: [main]
   workflow_dispatch:
@@ -123,7 +122,7 @@ jobs:
           node app/e2e/fitting.mjs
           node app/e2e/start.mjs
           node app/e2e/version2.mjs
-      - name: Keep the candidate for the owner's test
+      - name: Keep the Windows zip
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4
         with:

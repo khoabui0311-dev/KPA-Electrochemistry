@@ -45,7 +45,7 @@ export function ohmic(V, I) {
 
 const PCT = (k, label) => ({ k, label, unit: '%', type: 'num', min: 0, max: 100, help: '' });
 const film = {
-  id: 'film-4band', title: 'Conductivity by 4 bands', tool: TOOL, kinds: ['film'], meta: ['filmL', 'filmW', 'filmD'],
+  id: 'film-4band', title: 'Conductivity by 4 bands', tool: TOOL, kinds: ['film'], meta: ['filmL', 'filmW', 'filmD'], metaHint: 'Type L, w and d of each film above to get σ. Without them you get the resistance only.',
   about: 'Four parallel metal bands across the film: current through the outer two, voltage between the inner two. Gives the resistance between the inner bands, the sheet resistance and the electronic conductivity σ of each ticked film. L is the bare film between the two inner bands.',
   fields: [{ k: 'keep', label: 'Use the last part of each current step', unit: '%', type: 'num', min: 1, max: 100, req: true, def: '50', help: 'The start of a step, while current and voltage settle, is left out. A swept current uses every point.' },
     { type: 'head', label: 'Uncertainty of the sizes (standard deviation)' }, PCT('uL', 'Distance of the inner bands'), PCT('uW', 'Film width'), PCT('uD', 'Film thickness')],

@@ -14,11 +14,13 @@ Local app for electrochemistry in eight techniques next to impedance, all in one
 | **Piezoionic** | Rise and decay times, sensitivity, lock-in, load-log alignment, Butler–Volmer, D and k⁰; time scales and transport from a circuit fit that you confirm |
 | **Piezoionic simulation** | Voltage of a gel under load (1D, 2D, 3D); E, permeability and up to five parameters from measurements; field maps, parts of the voltage, comparison with a recording, mesh and time-step study |
 
-Status: **version 2.0.0**. All calculations are tested with calculated data; comparison with real measurements is still open. The numbers of 2.0 come from the same tools as those of 1.2; what is qualified, known limits and the owner test: **[docs/BETA-1.2.md](docs/BETA-1.2.md)**. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
+Status: **version 2.0.1**. All calculations are tested with calculated data; comparison with real measurements is still open. The numbers of 2.0 come from the same tools as those of 1.2; what is qualified, known limits and the owner test: **[docs/BETA-1.2.md](docs/BETA-1.2.md)**. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
 
 ## Start
 
-Needs Python 3.8+ and a current browser (Edge, Chrome or Firefox). Nothing to install, no internet.
+**Windows, nothing to install:** download the zip from [Releases](https://github.com/khoabui0311-dev/KPA-Electrochemistry/releases/latest), extract all of it and double-click `KPA Electrochemistry.cmd`.
+
+From the source it needs Python 3.8+ and a current browser (Edge, Chrome or Firefox). Nothing to install, no internet.
 
 - Windows: double-click `run.cmd`
 - Linux/macOS: `python3 run.py`
@@ -60,7 +62,7 @@ Limits:
 
 ### Owner test with real files
 
-Not done yet; it decides whether the beta can be used for real work. Keep the files private and out of this repository.
+Still open. Until it is done, check the values you publish against EC-Lab or your usual evaluation. Keep the files private and out of this repository.
 
 1. **`.mpt` against EC-Lab Z Fit:** take 5 to 10 EIS files, also a leaking or cut-off one. Import each `.mpt`; compare the number of points, first and last frequency, and the sign of −Im(Z) with EC-Lab. Fit the same circuit over the same frequency range with the same weighting in both; the app weighs by |Z|. Compare each R, Q, n and its error, then σ with your old Excel value. Note every difference; no limit for "equal" is set in the app, you decide it.
 2. **`.mpr`:** import warns. In the running app open `/mpr_check.html` and choose an `.mpr` and the `.mpt` exported from it. The report holds no measured values and no file names; send it. The warning is taken away for a file version only after real pairs of that version agree.
