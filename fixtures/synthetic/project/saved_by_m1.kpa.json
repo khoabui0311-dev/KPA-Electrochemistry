@@ -1,0 +1,2840 @@
+{
+ "format": "kpa-electrochemistry-project",
+ "version": 1,
+ "savedAt": "2026-12-20T00:00:00.000Z",
+ "app": "0.1.0",
+ "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+ "name": "Saved by M1",
+ "nextId": 11,
+ "files": [
+  {
+   "id": "F1",
+   "name": "demo_A_blocking_2cycles.mpt",
+   "source": "file",
+   "sha256": "7a4f8c802fa77f2b8d2e41e8ab6e65ec97e9c5ad6d1c4fc635f8303df721c132",
+   "size": 8806,
+   "base64": "RUMtTGFiIEFTQ0lJIEZJTEUNCk5iIGhlYWRlciBsaW5lcyA6IDkNCg0KUG90ZW50aW8gRWxlY3Ryb2NoZW1pY2FsIEltcGVkYW5jZSBTcGVjdHJvc2NvcHkNCg0KU1lOVEhFVElDIERFTU8gREFUQSAtIGNhbGN1bGF0ZWQsIG5vdCBtZWFzdXJlZA0KWiA9IFIgLSBqLyh3Qyk7IGN5Y2xlIDE6IFIgPSAyNSBvaG0sIGN5Y2xlIDI6IFIgPSAyMCBvaG0sIEMgPSAxZS0zIEYNCg0KZnJlcS9IeglSZShaKS9PaG0JLUltKFopL09obQl8WnwvT2htCVBoYXNlKFopL2RlZwljeWNsZSBudW1iZXIJDQoxLjAwMDAwMDAwMEUrMDA1CTIuNTAwMDAwMDAwRSswMDEJMS41OTE1NDk0MzFFLTAwMwkyLjUwMDAwMDAwNUUrMDAxCS0zLjY0NzU2MjYwNkUtMDAzCTEuMDAwMDAwMDAwRSswMDANCjcuNDk4OTQyMDkzRSswMDQJMi41MDAwMDAwMDBFKzAwMQkyLjEyMjM2NTI3NkUtMDAzCTIuNTAwMDAwMDA5RSswMDEJLTQuODY0MTAyOTA1RS0wMDMJMS4wMDAwMDAwMDBFKzAwMA0KNS42MjM0MTMyNTJFKzAwNAkyLjUwMDAwMDAwMEUrMDAxCTIuODMwMjE5NTgzRS0wMDMJMi41MDAwMDAwMTZFKzAwMQktNi40ODYzODU0NjBFLTAwMwkxLjAwMDAwMDAwMEUrMDAwDQo0LjIxNjk2NTAzNEUrMDA0CTIuNTAwMDAwMDAwRSswMDEJMy43NzQxNTg0NzJFLTAwMwkyLjUwMDAwMDAyOEUrMDAxCS04LjY0OTczNDAwMEUtMDAzCTEuMDAwMDAwMDAwRSswMDANCjMuMTYyMjc3NjYwRSswMDQJMi41MDAwMDAwMDBFKzAwMQk1LjAzMjkyMTIxMEUtMDAzCTIuNTAwMDAwMDUxRSswMDEJLTEuMTUzNDYwNTYwRS0wMDIJMS4wMDAwMDAwMDBFKzAwMA0KMi4zNzEzNzM3MDZFKzAwNAkyLjUwMDAwMDAwMEUrMDAxCTYuNzExNTA4MzAxRS0wMDMJMi41MDAwMDAwOTBFKzAwMQktMS41MzgxNjQzNjJFLTAwMgkxLjAwMDAwMDAwMEUrMDAwDQoxLjc3ODI3OTQxMEUrMDA0CTIuNTAwMDAwMDAwRSswMDEJOC45NDk5NDAxNjFFLTAwMwkyLjUwMDAwMDE2MEUrMDAxCS0yLjA1MTE3NTEwNUUtMDAyCTEuMDAwMDAwMDAwRSswMDANCjEuMzMzNTIxNDMyRSswMDQJMi41MDAwMDAwMDBFKzAwMQkxLjE5MzQ5MzcwMkUtMDAyCTIuNTAwMDAwMjg1RSswMDEJLTIuNzM1Mjg1ODcyRS0wMDIJMS4wMDAwMDAwMDBFKzAwMA0KMS4wMDAwMDAwMDBFKzAwNAkyLjUwMDAwMDAwMEUrMDAxCTEuNTkxNTQ5NDMxRS0wMDIJMi41MDAwMDA1MDdFKzAwMQktMy42NDc1NjIxMThFLTAwMgkxLjAwMDAwMDAwMEUrMDAwDQo3LjQ5ODk0MjA5M0UrMDAzCTIuNTAwMDAwMDAwRSswMDEJMi4xMjIzNjUyNzZFLTAwMgkyLjUwMDAwMDkwMUUrMDAxCS00Ljg2NDEwMTc0OUUtMDAyCTEuMDAwMDAwMDAwRSswMDANCjUuNjIzNDEzMjUyRSswMDMJMi41MDAwMDAwMDBFKzAwMQkyLjgzMDIxOTU4M0UtMDAyCTIuNTAwMDAxNjAyRSswMDEJLTYuNDg2MzgyNzE3RS0wMDIJMS4wMDAwMDAwMDBFKzAwMA0KNC4yMTY5NjUwMzRFKzAwMwkyLjUwMDAwMDAwMEUrMDAxCTMuNzc0MTU4NDcyRS0wMDIJMi41MDAwMDI4NDlFKzAwMQktOC42NDk3Mjc0OTVFLTAwMgkxLjAwMDAwMDAwMEUrMDAwDQozLjE2MjI3NzY2MEUrMDAzCTIuNTAwMDAwMDAwRSswMDEJNS4wMzI5MjEyMTBFLTAwMgkyLjUwMDAwNTA2NkUrMDAxCS0xLjE1MzQ1OTAxOEUtMDAxCTEuMDAwMDAwMDAwRSswMDANCjIuMzcxMzczNzA2RSswMDMJMi41MDAwMDAwMDBFKzAwMQk2LjcxMTUwODMwMUUtMDAyCTIuNTAwMDA5MDA5RSswMDEJLTEuNTM4MTYwNzA0RS0wMDEJMS4wMDAwMDAwMDBFKzAwMA0KMS43NzgyNzk0MTBFKzAwMwkyLjUwMDAwMDAwMEUrMDAxCTguOTQ5OTQwMTYxRS0wMDIJMi41MDAwMTYwMjBFKzAwMQktMi4wNTExNjY0MzBFLTAwMQkxLjAwMDAwMDAwMEUrMDAwDQoxLjMzMzUyMTQzMkUrMDAzCTIuNTAwMDAwMDAwRSswMDEJMS4xOTM0OTM3MDJFLTAwMQkyLjUwMDAyODQ4OEUrMDAxCS0yLjczNTI2NTMwMUUtMDAxCTEuMDAwMDAwMDAwRSswMDANCjEuMDAwMDAwMDAwRSswMDMJMi41MDAwMDAwMDBFKzAwMQkxLjU5MTU0OTQzMUUtMDAxCTIuNTAwMDUwNjYwRSswMDEJLTMuNjQ3NTEzMzM2RS0wMDEJMS4wMDAwMDAwMDBFKzAwMA0KNy40OTg5NDIwOTNFKzAwMgkyLjUwMDAwMDAwMEUrMDAxCTIuMTIyMzY1Mjc2RS0wMDEJMi41MDAwOTAwODdFKzAwMQktNC44NjM5ODYwNjlFLTAwMQkxLjAwMDAwMDAwMEUrMDAwDQo1LjYyMzQxMzI1MkUrMDAyCTIuNTAwMDAwMDAwRSswMDEJMi44MzAyMTk1ODNFLTAwMQkyLjUwMDE2MDE5OEUrMDAxCS02LjQ4NjEwODQwNkUtMDAxCTEuMDAwMDAwMDAwRSswMDANCjQuMjE2OTY1MDM0RSswMDIJMi41MDAwMDAwMDBFKzAwMQkzLjc3NDE1ODQ3MkUtMDAxCTIuNTAwMjg0ODY5RSswMDEJLTguNjQ5MDc3MDQwRS0wMDEJMS4wMDAwMDAwMDBFKzAwMA0KMy4xNjIyNzc2NjBFKzAwMgkyLjUwMDAwMDAwMEUrMDAxCTUuMDMyOTIxMjEwRS0wMDEJMi41MDA1MDY1NTVFKzAwMQktMS4xNTMzMDQ3ODdFKzAwMAkxLjAwMDAwMDAwMEUrMDAwDQoyLjM3MTM3MzcwNkUrMDAyCTIuNTAwMDAwMDAwRSswMDEJNi43MTE1MDgzMDFFLTAwMQkyLjUwMDkwMDcyNUUrMDAxCS0xLjUzNzc5NTAzNkUrMDAwCTEuMDAwMDAwMDAwRSswMDANCjEuNzc4Mjc5NDEwRSswMDIJMi41MDAwMDAwMDBFKzAwMQk4Ljk0OTk0MDE2MUUtMDAxCTIuNTAxNjAxNTE2RSswMDEJLTIuMDUwMjk5NTg4RSswMDAJMS4wMDAwMDAwMDBFKzAwMA0KMS4zMzM1MjE0MzJFKzAwMgkyLjUwMDAwMDAwMEUrMDAxCTEuMTkzNDkzNzAyRSswMDAJMi41MDI4NDcyMzNFKzAwMQktMi43MzMyMTA5MzVFKzAwMAkxLjAwMDAwMDAwMEUrMDAwDQoxLjAwMDAwMDAwMEUrMDAyCTIuNTAwMDAwMDAwRSswMDEJMS41OTE1NDk0MzFFKzAwMAkyLjUwNTA2MDkzN0UrMDAxCS0zLjY0MjY0Njg4OEUrMDAwCTEuMDAwMDAwMDAwRSswMDANCjcuNDk4OTQyMDkzRSswMDEJMi41MDAwMDAwMDBFKzAwMQkyLjEyMjM2NTI3NkUrMDAwCTIuNTA4OTkyNjk1RSswMDEJLTQuODUyNDY3ODM4RSswMDAJMS4wMDAwMDAwMDBFKzAwMA0KNS42MjM0MTMyNTJFKzAwMQkyLjUwMDAwMDAwMEUrMDAxCTIuODMwMjE5NTgzRSswMDAJMi41MTU5NjkyODJFKzAwMQktNi40NTg4ODYzMDlFKzAwMAkxLjAwMDAwMDAwMEUrMDAwDQo0LjIxNjk2NTAzNEUrMDAxCTIuNTAwMDAwMDAwRSswMDEJMy43NzQxNTg0NzJFKzAwMAkyLjUyODMyODA0OUUrMDAxCS04LjU4NDkwNjcxMEUrMDAwCTEuMDAwMDAwMDAwRSswMDANCjMuMTYyMjc3NjYwRSswMDEJMi41MDAwMDAwMDBFKzAwMQk1LjAzMjkyMTIxMEUrMDAwCTIuNTUwMTU3NDM4RSswMDEJLTEuMTM4MjQ2MjAxRSswMDEJMS4wMDAwMDAwMDBFKzAwMA0KMi4zNzEzNzM3MDZFKzAwMQkyLjUwMDAwMDAwMEUrMDAxCTYuNzExNTA4MzAxRSswMDAJMi41ODg1MjE0NzdFKzAwMQktMS41MDI3MzIwODVFKzAwMQkxLjAwMDAwMDAwMEUrMDAwDQoxLjc3ODI3OTQxMEUrMDAxCTIuNTAwMDAwMDAwRSswMDEJOC45NDk5NDAxNjFFKzAwMAkyLjY1NTM3NDYwNEUrMDAxCS0xLjk2OTcyNDU4M0UrMDAxCTEuMDAwMDAwMDAwRSswMDANCjEuMzMzNTIxNDMyRSswMDEJMi41MDAwMDAwMDBFKzAwMQkxLjE5MzQ5MzcwMkUrMDAxCTIuNzcwMjc1NjU3RSswMDEJLTIuNTUxOTY5MTg3RSswMDEJMS4wMDAwMDAwMDBFKzAwMA0KMS4wMDAwMDAwMDBFKzAwMQkyLjUwMDAwMDAwMEUrMDAxCTEuNTkxNTQ5NDMxRSswMDEJMi45NjM2MTc2NTNFKzAwMQktMy4yNDgxNjM2NTlFKzAwMQkxLjAwMDAwMDAwMEUrMDAwDQo3LjQ5ODk0MjA5M0UrMDAwCTIuNTAwMDAwMDAwRSswMDEJMi4xMjIzNjUyNzZFKzAwMQkzLjI3OTM5NTQyN0UrMDAxCS00LjAzMjk0NjI2NUUrMDAxCTEuMDAwMDAwMDAwRSswMDANCjUuNjIzNDEzMjUyRSswMDAJMi41MDAwMDAwMDBFKzAwMQkyLjgzMDIxOTU4M0UrMDAxCTMuNzc2MjYwNDM3RSswMDEJLTQuODU0NTA3Njg4RSswMDEJMS4wMDAwMDAwMDBFKzAwMA0KNC4yMTY5NjUwMzRFKzAwMAkyLjUwMDAwMDAwMEUrMDAxCTMuNzc0MTU4NDcyRSswMDEJNC41MjcwNTk5OTJFKzAwMQktNS42NDc5NTM1OTdFKzAwMQkxLjAwMDAwMDAwMEUrMDAwDQozLjE2MjI3NzY2MEUrMDAwCTIuNTAwMDAwMDAwRSswMDEJNS4wMzI5MjEyMTBFKzAwMQk1LjYxOTYzNDg1NkUrMDAxCS02LjM1ODUwNTc1MUUrMDAxCTEuMDAwMDAwMDAwRSswMDANCjIuMzcxMzczNzA2RSswMDAJMi41MDAwMDAwMDBFKzAwMQk2LjcxMTUwODMwMUUrMDAxCTcuMTYyMDA2OTU4RSswMDEJLTYuOTU2OTkxMzg3RSswMDEJMS4wMDAwMDAwMDBFKzAwMA0KMS43NzgyNzk0MTBFKzAwMAkyLjUwMDAwMDAwMEUrMDAxCTguOTQ5OTQwMTYxRSswMDEJOS4yOTI1NDY5NTRFKzAwMQktNy40MzkzMjc4NjBFKzAwMQkxLjAwMDAwMDAwMEUrMDAwDQoxLjMzMzUyMTQzMkUrMDAwCTIuNTAwMDAwMDAwRSswMDEJMS4xOTM0OTM3MDJFKzAwMgkxLjIxOTM5NjI1MUUrMDAyCS03LjgxNjkzNTk5MEUrMDAxCTEuMDAwMDAwMDAwRSswMDANCjEuMDAwMDAwMDAwRSswMDAJMi41MDAwMDAwMDBFKzAwMQkxLjU5MTU0OTQzMUUrMDAyCTEuNjExMDY0NzM4RSswMDIJLTguMTA3Mjk0NTEzRSswMDEJMS4wMDAwMDAwMDBFKzAwMA0KMS4wMDAwMDAwMDBFKzAwNQkyLjAwMDAwMDAwMEUrMDAxCTEuNTkxNTQ5NDMxRS0wMDMJMi4wMDAwMDAwMDZFKzAwMQktNC41NTk0NTMyNTRFLTAwMwkyLjAwMDAwMDAwMEUrMDAwDQo3LjQ5ODk0MjA5M0UrMDA0CTIuMDAwMDAwMDAwRSswMDEJMi4xMjIzNjUyNzZFLTAwMwkyLjAwMDAwMDAxMUUrMDAxCS02LjA4MDEyODYyNEUtMDAzCTIuMDAwMDAwMDAwRSswMDANCjUuNjIzNDEzMjUyRSswMDQJMi4wMDAwMDAwMDBFKzAwMQkyLjgzMDIxOTU4M0UtMDAzCTIuMDAwMDAwMDIwRSswMDEJLTguMTA3OTgxODA2RS0wMDMJMi4wMDAwMDAwMDBFKzAwMA0KNC4yMTY5NjUwMzRFKzAwNAkyLjAwMDAwMDAwMEUrMDAxCTMuNzc0MTU4NDcyRS0wMDMJMi4wMDAwMDAwMzZFKzAwMQktMS4wODEyMTY3NDVFLTAwMgkyLjAwMDAwMDAwMEUrMDAwDQozLjE2MjI3NzY2MEUrMDA0CTIuMDAwMDAwMDAwRSswMDEJNS4wMzI5MjEyMTBFLTAwMwkyLjAwMDAwMDA2M0UrMDAxCS0xLjQ0MTgyNTY4OUUtMDAyCTIuMDAwMDAwMDAwRSswMDANCjIuMzcxMzczNzA2RSswMDQJMi4wMDAwMDAwMDBFKzAwMQk2LjcxMTUwODMwMUUtMDAzCTIuMDAwMDAwMTEzRSswMDEJLTEuOTIyNzA1NDI3RS0wMDIJMi4wMDAwMDAwMDBFKzAwMA0KMS43NzgyNzk0MTBFKzAwNAkyLjAwMDAwMDAwMEUrMDAxCTguOTQ5OTQwMTYxRS0wMDMJMi4wMDAwMDAyMDBFKzAwMQktMi41NjM5Njg4MTlFLTAwMgkyLjAwMDAwMDAwMEUrMDAwDQoxLjMzMzUyMTQzMkUrMDA0CTIuMDAwMDAwMDAwRSswMDEJMS4xOTM0OTM3MDJFLTAwMgkyLjAwMDAwMDM1NkUrMDAxCS0zLjQxOTEwNzE5NEUtMDAyCTIuMDAwMDAwMDAwRSswMDANCjEuMDAwMDAwMDAwRSswMDQJMi4wMDAwMDAwMDBFKzAwMQkxLjU5MTU0OTQzMUUtMDAyCTIuMDAwMDAwNjMzRSswMDEJLTQuNTU5NDUyMzAxRS0wMDIJMi4wMDAwMDAwMDBFKzAwMA0KNy40OTg5NDIwOTNFKzAwMwkyLjAwMDAwMDAwMEUrMDAxCTIuMTIyMzY1Mjc2RS0wMDIJMi4wMDAwMDExMjZFKzAwMQktNi4wODAxMjYzNjRFLTAwMgkyLjAwMDAwMDAwMEUrMDAwDQo1LjYyMzQxMzI1MkUrMDAzCTIuMDAwMDAwMDAwRSswMDEJMi44MzAyMTk1ODNFLTAwMgkyLjAwMDAwMjAwM0UrMDAxCS04LjEwNzk3NjQ0OEUtMDAyCTIuMDAwMDAwMDAwRSswMDANCjQuMjE2OTY1MDM0RSswMDMJMi4wMDAwMDAwMDBFKzAwMQkzLjc3NDE1ODQ3MkUtMDAyCTIuMDAwMDAzNTYxRSswMDEJLTEuMDgxMjE1NDc1RS0wMDEJMi4wMDAwMDAwMDBFKzAwMA0KMy4xNjIyNzc2NjBFKzAwMwkyLjAwMDAwMDAwMEUrMDAxCTUuMDMyOTIxMjEwRS0wMDIJMi4wMDAwMDYzMzNFKzAwMQktMS40NDE4MjI2NzZFLTAwMQkyLjAwMDAwMDAwMEUrMDAwDQoyLjM3MTM3MzcwNkUrMDAzCTIuMDAwMDAwMDAwRSswMDEJNi43MTE1MDgzMDFFLTAwMgkyLjAwMDAxMTI2MUUrMDAxCS0xLjkyMjY5ODI4MkUtMDAxCTIuMDAwMDAwMDAwRSswMDANCjEuNzc4Mjc5NDEwRSswMDMJMi4wMDAwMDAwMDBFKzAwMQk4Ljk0OTk0MDE2MUUtMDAyCTIuMDAwMDIwMDI1RSswMDEJLTIuNTYzOTUxODc2RS0wMDEJMi4wMDAwMDAwMDBFKzAwMA0KMS4zMzM1MjE0MzJFKzAwMwkyLjAwMDAwMDAwMEUrMDAxCTEuMTkzNDkzNzAyRS0wMDEJMi4wMDAwMzU2MTBFKzAwMQktMy40MTkwNjcwMTZFLTAwMQkyLjAwMDAwMDAwMEUrMDAwDQoxLjAwMDAwMDAwMEUrMDAzCTIuMDAwMDAwMDAwRSswMDEJMS41OTE1NDk0MzFFLTAwMQkyLjAwMDA2MzMyNUUrMDAxCS00LjU1OTM1NzAyNEUtMDAxCTIuMDAwMDAwMDAwRSswMDANCjcuNDk4OTQyMDkzRSswMDIJMi4wMDAwMDAwMDBFKzAwMQkyLjEyMjM2NTI3NkUtMDAxCTIuMDAwMTEyNjA4RSswMDEJLTYuMDc5OTAwNDMyRS0wMDEJMi4wMDAwMDAwMDBFKzAwMA0KNS42MjM0MTMyNTJFKzAwMgkyLjAwMDAwMDAwMEUrMDAxCTIuODMwMjE5NTgzRS0wMDEJMi4wMDAyMDAyNDRFKzAwMQktOC4xMDc0NDA3MDhFLTAwMQkyLjAwMDAwMDAwMEUrMDAwDQo0LjIxNjk2NTAzNEUrMDAyCTIuMDAwMDAwMDAwRSswMDEJMy43NzQxNTg0NzJFLTAwMQkyLjAwMDM1NjA3NUUrMDAxCS0xLjA4MTA4ODQ0M0UrMDAwCTIuMDAwMDAwMDAwRSswMDANCjMuMTYyMjc3NjYwRSswMDIJMi4wMDAwMDAwMDBFKzAwMQk1LjAzMjkyMTIxMEUtMDAxCTIuMDAwNjMzMTU3RSswMDEJLTEuNDQxNTIxNDg3RSswMDAJMi4wMDAwMDAwMDBFKzAwMA0KMi4zNzEzNzM3MDZFKzAwMgkyLjAwMDAwMDAwMEUrMDAxCTYuNzExNTA4MzAxRS0wMDEJMi4wMDExMjU3OTJFKzAwMQktMS45MjE5ODQyNjFFKzAwMAkyLjAwMDAwMDAwMEUrMDAwDQoxLjc3ODI3OTQxMEUrMDAyCTIuMDAwMDAwMDAwRSswMDEJOC45NDk5NDAxNjFFLTAwMQkyLjAwMjAwMTUzNEUrMDAxCS0yLjU2MjI1OTU2NEUrMDAwCTIuMDAwMDAwMDAwRSswMDANCjEuMzMzNTIxNDMyRSswMDIJMi4wMDAwMDAwMDBFKzAwMQkxLjE5MzQ5MzcwMkUrMDAwCTIuMDAzNTU3OTAzRSswMDEJLTMuNDE1MDU3NjkyRSswMDAJMi4wMDAwMDAwMDBFKzAwMA0KMS4wMDAwMDAwMDBFKzAwMgkyLjAwMDAwMDAwMEUrMDAxCTEuNTkxNTQ5NDMxRSswMDAJMi4wMDYzMjI1ODBFKzAwMQktNC41NDk4NjUzMDlFKzAwMAkyLjAwMDAwMDAwMEUrMDAwDQo3LjQ5ODk0MjA5M0UrMDAxCTIuMDAwMDAwMDAwRSswMDEJMi4xMjIzNjUyNzZFKzAwMAkyLjAxMTIyOTU2MEUrMDAxCS02LjA1NzQ1ODY3M0UrMDAwCTIuMDAwMDAwMDAwRSswMDANCjUuNjIzNDEzMjUyRSswMDEJMi4wMDAwMDAwMDBFKzAwMQkyLjgzMDIxOTU4M0UrMDAwCTIuMDE5OTI2MDk1RSswMDEJLTguMDU0NTAxMjQxRSswMDAJMi4wMDAwMDAwMDBFKzAwMA0KNC4yMTY5NjUwMzRFKzAwMQkyLjAwMDAwMDAwMEUrMDAxCTMuNzc0MTU4NDcyRSswMDAJMi4wMzUyOTkxNzNFKzAwMQktMS4wNjg2NDk5MDVFKzAwMQkyLjAwMDAwMDAwMEUrMDAwDQozLjE2MjI3NzY2MEUrMDAxCTIuMDAwMDAwMDAwRSswMDEJNS4wMzI5MjEyMTBFKzAwMAkyLjA2MjM1Mzc0MkUrMDAxCS0xLjQxMjQ5NzM1N0UrMDAxCTIuMDAwMDAwMDAwRSswMDANCjIuMzcxMzczNzA2RSswMDEJMi4wMDAwMDAwMDBFKzAwMQk2LjcxMTUwODMwMUUrMDAwCTIuMTA5NjA3NDEzRSswMDEJLTEuODU1MDQ4NjU5RSswMDEJMi4wMDAwMDAwMDBFKzAwMA0KMS43NzgyNzk0MTBFKzAwMQkyLjAwMDAwMDAwMEUrMDAxCTguOTQ5OTQwMTYxRSswMDAJMi4xOTExMjE2OTZFKzAwMQktMi40MTA4MzczMDdFKzAwMQkyLjAwMDAwMDAwMEUrMDAwDQoxLjMzMzUyMTQzMkUrMDAxCTIuMDAwMDAwMDAwRSswMDEJMS4xOTM0OTM3MDJFKzAwMQkyLjMyOTAzOTk3OEUrMDAxCS0zLjA4MjY1MDcwOUUrMDAxCTIuMDAwMDAwMDAwRSswMDANCjEuMDAwMDAwMDAwRSswMDEJMi4wMDAwMDAwMDBFKzAwMQkxLjU5MTU0OTQzMUUrMDAxCTIuNTU1OTc5MTg0RSswMDEJLTMuODUxMTg4NzI1RSswMDEJMi4wMDAwMDAwMDBFKzAwMA0KNy40OTg5NDIwOTNFKzAwMAkyLjAwMDAwMDAwMEUrMDAxCTIuMTIyMzY1Mjc2RSswMDEJMi45MTYyMzYzMzZFKzAwMQktNC42NzAwMjI2NzlFKzAwMQkyLjAwMDAwMDAwMEUrMDAwDQo1LjYyMzQxMzI1MkUrMDAwCTIuMDAwMDAwMDAwRSswMDEJMi44MzAyMTk1ODNFKzAwMQkzLjQ2NTU2NTMwNkUrMDAxCS01LjQ3NTI3MTk4MEUrMDAxCTIuMDAwMDAwMDAwRSswMDANCjQuMjE2OTY1MDM0RSswMDAJMi4wMDAwMDAwMDBFKzAwMQkzLjc3NDE1ODQ3MkUrMDAxCTQuMjcxMzMxNDI4RSswMDEJLTYuMjA4MDAxMzI2RSswMDEJMi4wMDAwMDAwMDBFKzAwMA0KMy4xNjIyNzc2NjBFKzAwMAkyLjAwMDAwMDAwMEUrMDAxCTUuMDMyOTIxMjEwRSswMDEJNS40MTU3NDUxODVFKzAwMQktNi44MzI3OTQyMDRFKzAwMQkyLjAwMDAwMDAwMEUrMDAwDQoyLjM3MTM3MzcwNkUrMDAwCTIuMDAwMDAwMDAwRSswMDEJNi43MTE1MDgzMDFFKzAwMQk3LjAwMzE2NjY4OUUrMDAxCS03LjM0MDYxNzQ1MUUrMDAxCTIuMDAwMDAwMDAwRSswMDANCjEuNzc4Mjc5NDEwRSswMDAJMi4wMDAwMDAwMDBFKzAwMQk4Ljk0OTk0MDE2MUUrMDAxCTkuMTcwNjgzMTIwRSswMDEJLTcuNzQwMzM0NTIzRSswMDEJMi4wMDAwMDAwMDBFKzAwMA0KMS4zMzM1MjE0MzJFKzAwMAkyLjAwMDAwMDAwMEUrMDAxCTEuMTkzNDkzNzAyRSswMDIJMS4yMTAxMzUyMDZFKzAwMgktOC4wNDg3MDM0NTFFKzAwMQkyLjAwMDAwMDAwMEUrMDAwDQoxLjAwMDAwMDAwMEUrMDAwCTIuMDAwMDAwMDAwRSswMDEJMS41OTE1NDk0MzFFKzAwMgkxLjYwNDA2NjU3OUUrMDAyCS04LjI4Mzc1NDQxOUUrMDAxCTIuMDAwMDAwMDAwRSswMDANCg=="
+  },
+  {
+   "id": "F5",
+   "name": "demo_B_arc.csv",
+   "source": "file",
+   "sha256": "0531daa9c044e95c76da6b0799afc3368aa364f8c600c6ba86aa55da77c15848",
+   "size": 2298,
+   "base64": "RnJlcXVlbmN5IChIeik7UmUoWikgKG9obSk7LUltKFopIChvaG0pDQoxMDAwMDAwMCwwMDs1LDAyNTMyMzg4MTsxLDU5MTMwNTU0NA0KNzk0MzI4MiwzNDc7NSwwNDAxMjk3MDM7MiwwMDMwMzgzMzENCjYzMDk1NzMsNDQ1OzUsMDYzNTg2MzY5OzIsNTIxMDg0MTc3DQo1MDExODcyLDMzNjs1LDEwMDc0MDEzNjszLDE3MjY3NzA5Ng0KMzk4MTA3MSw3MDY7NSwxNTk1NjgzMzU7Myw5OTE4MTE5OTENCjMxNjIyNzcsNjYwOzUsMjUyNjYyOTU2OzUsMDIwNzA4MTc1DQoyNTExODg2LDQzMjs1LDM5OTg1Mjg5NDs2LDMxMTM3MTA0Ng0KMTk5NTI2MiwzMTU7NSw2MzIyNDU0ODk7Nyw5MjcwMDgyNjYNCjE1ODQ4OTMsMTkyOzUsOTk4MzQ5NzEzOzksOTQyNzQ3OTY3DQoxMjU4OTI1LDQxMjs2LDU3MzA5MTk0MDsxMiw0NDQ1MTg0NA0KMTAwMDAwMCwwMDA7Nyw0NzA0NTIzMDM7MTUsNTIzOTAxMTYNCjc5NDMyOCwyMzQ3OzgsODU5NjMzMjM5OzE5LDI2NTA5MTUzDQo2MzA5NTcsMzQ0NTsxMCw5ODIwNjI5ODsyMyw3MTc5NDQwMQ0KNTAxMTg3LDIzMzY7MTQsMTYwNDE5OTA7MjgsODQ5ODE2NTYNCjM5ODEwNywxNzA2OzE4LDc3OTk3NDQwOzM0LDQ3Mjk2NTY1DQozMTYyMjcsNzY2MDsyNSwyMTA4MzIyOTs0MCwxNjIyOTIzOA0KMjUxMTg4LDY0MzI7MzMsNjQ1NzQ1ODQ7NDUsMjE2OTA4MTcNCjE5OTUyNiwyMzE1OzQzLDg4NTMyNzAxOzQ4LDc1Njk2NjgzDQoxNTg0ODksMzE5Mjs1NSwyMDk1NDkxNzs1MCwwMDk2MDI4OQ0KMTI1ODkyLDU0MTI7NjYsNTEyMzEzOTY7NDgsNjY5MjYxNjkNCjEwMDAwMCwwMDAwOzc2LDY5NTY4MDAzOzQ1LDA2MzYzOTgzDQo3OTQzMiw4MjM0Nzs4NSwwNTgxNTU4MjszOSw5NzYzNTM0Mg0KNjMwOTUsNzM0NDU7OTEsNDE3OTk0MDE7MzQsMjg0OTYzMzANCjUwMTE4LDcyMzM2Ozk1LDk3ODEyNjY0OzI4LDY4MTI0MzE0DQozOTgxMCw3MTcwNjs5OSwxMTE1Mjg2NzsyMyw1ODA4NTgwNg0KMzE2MjIsNzc2NjA7MTAxLDIwMjA5MzY7MTksMTY0ODkzMDENCjI1MTE4LDg2NDMyOzEwMiw1Njk2MTkxOzE1LDQ2MjQzMDE4DQoxOTk1Miw2MjMxNTsxMDMsNDUyNjU1MDsxMiw0MjIzODQ3OA0KMTU4NDgsOTMxOTI7MTA0LDAxODA4NDI7OSw5NjA4MTY2NzkNCjEyNTg5LDI1NDEyOzEwNCwzNzgxOTk4OzcsOTg3Mjk4MTM2DQoxMDAwMCwwMDAwMDsxMDQsNjA2NzY4Mjs2LDQxNzYzMjc3MA0KNzk0MywyODIzNDc7MTA0LDc1MTUyNzA7NSwxNzg4NzQ2MjYNCjYzMDksNTczNDQ1OzEwNCw4NDMwODAyOzQsMjEwNDQ0NTQwDQo1MDExLDg3MjMzNjsxMDQsOTAwOTMyOTszLDQ2MzQ4ODQ0OQ0KMzk4MSwwNzE3MDY7MTA0LDkzNzQ3MDA7Miw4OTk1OTYxNTQNCjMxNjIsMjc3NjYwOzEwNCw5NjA1MzcyOzIsNDg5NDI1NjgwDQoyNTExLDg4NjQzMjsxMDQsOTc1MDk3MDsyLDIxMTQ3ODk5OA0KMTk5NSwyNjIzMTU7MTA0LDk4NDI4NTg7MiwwNTExMjc1NDANCjE1ODQsODkzMTkyOzEwNCw5OTAwODQ1OzEsOTk5OTE4ODI0DQoxMjU4LDkyNTQxMjsxMDQsOTkzNzQzNTsyLDA1NTE2OTMyNg0KMTAwMCwwMDAwMDA7MTA0LDk5NjA1MjM7MiwyMTk4NDMxNTgNCjc5NCwzMjgyMzQ3OzEwNCw5OTc1MDkxOzIsNTAyNzIwNzQwDQo2MzAsOTU3MzQ0NTsxMDQsOTk4NDI4NDsyLDkxODg3MTgyMA0KNTAxLDE4NzIzMzY7MTA0LDk5OTAwODQ7Myw0OTA0NjA3MDUNCjM5OCwxMDcxNzA2OzEwNCw5OTkzNzQzOzQsMjQ3OTI3OTY4DQozMTYsMjI3NzY2MDsxMDQsOTk5NjA1Mjs1LDIzMTYxMjE5MQ0KMjUxLDE4ODY0MzI7MTA0LDk5OTc1MDk7Niw0OTM4OTg0OTMNCjE5OSw1MjYyMzE1OzEwNCw5OTk4NDI4OzgsMTAyMDA4Mzk2DQoxNTgsNDg5MzE5MjsxMDQsOTk5OTAwODsxMCwxNDE1Nzk3MA0KMTI1LDg5MjU0MTI7MTA0LDk5OTkzNzQ7MTIsNzIxMjI3MDcNCjEwMCwwMDAwMDAwOzEwNCw5OTk5NjA1OzE1LDk3ODMyNjE0DQo3OSw0MzI4MjM0NzsxMDQsOTk5OTc1MTsyMCwwODYzMjkzMw0KNjMsMDk1NzM0NDU7MTA0LDk5OTk4NDM7MjUsMjY0MDAyODANCjUwLDExODcyMzM2OzEwNCw5OTk5OTAxOzMxLDc4NzA3NjU0DQozOSw4MTA3MTcwNjsxMDQsOTk5OTkzNzs0MCwwMDI5MjgwMg0KMzEsNjIyNzc2NjA7MTA0LDk5OTk5NjE7NTAsMzQ5MDgxMjgNCjI1LDExODg2NDMyOzEwNCw5OTk5OTc1OzYzLDM3NjUwNjcyDQoxOSw5NTI2MjMxNTsxMDQsOTk5OTk4NDs3OSw3Nzg5NjIyNQ0KMTUsODQ4OTMxOTI7MTA0LDk5OTk5OTA7MTAwLDQyOTkzODQNCjEyLDU4OTI1NDEyOzEwNCw5OTk5OTk0OzEyNiw0MjkxNzUxDQoxMCwwMDAwMDAwMDsxMDQsOTk5OTk5NjsxNTksMTYxMjI2Mw0K"
+  },
+  {
+   "id": "F8",
+   "name": "arc_with_cable_inductance.csv",
+   "source": "file",
+   "sha256": "5b9d216c687bd2ae532457668d2e87fae3922fa36333ef65c94ca18ae747b5f1",
+   "size": 3375,
+   "base64": "Zi9IeixSZS9PaG0sSW0vT2htCjEwMDAwMDAsNS4wMDk5OTkwMDAwOTk5OSw1LjI4MzI4NTI5NzE4MDU4NQo3OTQzMjguMjM0NzI0MjgxNSw1LjAxNTg0NjQyMDQzNjIyMywzLjczMjE4NTU3NjMxNzA2NzMKNjMwOTU3LjM0NDQ4MDE5MzIsNS4wMjUxMTI1NTYzMjYxNDYsMi4zNzk5MjY3MzEwMjk1NTEKNTAxMTg3LjIzMzYyNzI3MjMsNS4wMzk3OTQ4NzQ0MzA0ODgsMS4xNTQ1ODM5NTk2MzY3ODEKMzk4MTA3LjE3MDU1MzQ5NzMsNS4wNjMwNTU5NDg4MzM5ODk1LC0wLjAwODkyMTQxMjk4MTk4NzY3NQozMTYyMjcuNzY2MDE2ODM3OSw1LjA5OTkwMDA5OTkwMDEsLTEuMTcyMjAwODg4NDY3NTMyMwoyNTExODguNjQzMTUwOTU4MDMsNS4xNTgyMzg1MjgwODAxNzIsLTIuMzk2NTA3MzI0Mjg5ODQyCjE5OTUyNi4yMzE0OTY4ODc5OCw1LjI1MDU1OTI2NjcyODU3MywtMy43NDU2NTQzMzk1NTk0MjYKMTU4NDg5LjMxOTI0NjExMTMyLDUuMzk2NTI4NTYxOTE1MjIsLTUuMjg4NzM2NDIxOTI2MjE1CjEyNTg5Mi41NDExNzk0MTY3Miw1LjYyNzAwMTIzNDE0MzM4NCwtNy4xMDI0NzE3MDM4NzIwOTYKMTAwMDAwLDUuOTkwMDk5MDA5OTAwOTksLTkuMjcyNjcxNTY4MjkxOTQyCjc5NDMyLjgyMzQ3MjQyODE0LDYuNTYwMTY2MjI0MTgyOTYxLC0xMS44OTM3NDk2Nzc5NjcyMzQKNjMwOTUuNzM0NDQ4MDE5MzM1LDcuNDUwMzM2NzU1MDMzNTk4LC0xNS4wNjQxMzc1Mjg3NTI2MzMKNTAxMTguNzIzMzYyNzI3MjIsOC44Mjg2NTAzODgyMjU0NzUsLTE4Ljg3MzgwMTczOTc1OTc4NAozOTgxMC43MTcwNTUzNDk3MzQsMTAuOTM1MDk0MzEwMjc2NzU3LC0yMy4zNzc4OTc5MTU4NTM5NQozMTYyMi43NzY2MDE2ODM3OTYsMTQuMDkwOTA5MDkwOTA5MDksLTI4LjU0OTI4Njk2MzQ4NzUyNQoyNTExOC44NjQzMTUwOTU3OTQsMTguNjgwNjg4ODYwMzIxMDEsLTM0LjIwNjUxMDI0Mjc0Njk0NAoxOTk1Mi42MjMxNDk2ODg4LDI1LjA3NjAwMDg5MTMxMDE2NiwtMzkuOTMxNTIxOTg1MDk5CjE1ODQ4LjkzMTkyNDYxMTEzNCwzMy40NzQ3MjQ4OTUwODAxNCwtNDUuMDI5ODE1ODY3MjEyMwoxMjU4OS4yNTQxMTc5NDE2NzMsNDMuNjg2MzE3OTg0Njg1Njk0LC00OC42MjQwODgxODMxNjgzMwoxMDAwMCw1NSwtNDkuOTM3MTY4MTQ2OTI4Mgo3OTQzLjI4MjM0NzI0MjgxMyw2Ni4zMTM2ODIwMTUzMTQzMywtNDguNjUzMjc5Njg0NzM1NTYKNjMwOS41NzM0NDQ4MDE5MjksNzYuNTI1Mjc1MTA0OTE5ODgsLTQ1LjA4OTc1MzQyNDI1MjU1CjUwMTEuODcyMzM2MjcyNzI1LDg0LjkyMzk5OTEwODY4OTgxLC00MC4wMjUzOTc0OTEwODgxMQozOTgxLjA3MTcwNTUzNDk3MzMsOTEuMzE5MzExMTM5Njc4OTksLTM0LjMzOTMyMjkxMDY5NzU1CjMxNjIuMjc3NjYwMTY4Mzc5NSw5NS45MDkwOTA5MDkwOTA5LC0yOC43MjgxMDk1NTIyNzE4NTMKMjUxMS44ODY0MzE1MDk1OCw5OS4wNjQ5MDU2ODk3MjMyMywtMjMuNjEyMjUzMzgwNDA0NjQKMTk5NS4yNjIzMTQ5Njg4Nzg5LDEwMS4xNzEzNDk2MTE3NzQ1MywtMTkuMTc2MTcwMzYzMTQ1NjgzCjE1ODQuODkzMTkyNDYxMTE0LDEwMi41NDk2NjMyNDQ5NjY0LC0xNS40NTA2MjE1NDI3NjE4MTYKMTI1OC45MjU0MTE3OTQxNjczLDEwMy40Mzk4MzM3NzU4MTcwNCwtMTIuMzg0OTMwNzY1NjY2NzY0CjEwMDAsMTA0LjAwOTkwMDk5MDA5OTAxLC05Ljg5NDcwNjkxMzcwMjcyMgo3OTQuMzI4MjM0NzI0MjgxMywxMDQuMzcyOTk4NzY1ODU2NjEsLTcuODg4NDg2OTU3NDAwNjA4CjYzMC45NTczNDQ0ODAxOTMsMTA0LjYwMzQ3MTQzODA4NDc3LC02LjI4MDU4OTc2MjA0MTk3OAo1MDEuMTg3MjMzNjI3MjcyNDYsMTA0Ljc0OTQ0MDczMzI3MTQxLC00Ljk5NjE2NTU3MzQzNTExNAozOTguMTA3MTcwNTUzNDk3MywxMDQuODQxNzYxNDcxOTE5ODIsLTMuOTcyMjcwNzM1MTQxNjEzOAozMTYuMjI3NzY2MDE2ODM3OTYsMTA0LjkwMDA5OTkwMDA5OTkyLC0zLjE1NzEzMTYyMzk3MzU5NDMKMjUxLjE4ODY0MzE1MDk1Nzk3LDEwNC45MzY5NDQwNTExNjYwMSwtMi41MDg3MjQyNzI4OTQ1ODI0CjE5OS41MjYyMzE0OTY4ODc4NywxMDQuOTYwMjA1MTI1NTY5NTIsLTEuOTkzMjE0NjQyNTQ5OTQwMgoxNTguNDg5MzE5MjQ2MTExNCwxMDQuOTc0ODg3NDQzNjczODYsLTEuNTgzNDk5MzY3NTAzNDE1NwoxMjUuODkyNTQxMTc5NDE2NzQsMTA0Ljk4NDE1MzU3OTU2Mzc4LC0xLjI1NzkzNDkxMTAxNTQxMzkKMTAwLDEwNC45OTAwMDA5OTk5LC0wLjk5OTI3MTY5MTQ2ODI4MjEKNzkuNDMyODIzNDcyNDI4MjEsMTA0Ljk5MzY5MDgyNDYzNzI0LC0wLjc5Mzc3OTAyODAxMzY0NzYKNjMuMDk1NzM0NDQ4MDE5MywxMDQuOTk2MDE5MDg2Nzc3NDcsLTAuNjMwNTM1Nzg0NDI0MjA4Nwo1MC4xMTg3MjMzNjI3MjcyNDUsMTA0Ljk5NzQ4ODE3NjY2MjY2LC0wLjUwMDg1OTczOTQ2MzEyNzEKMzkuODEwNzE3MDU1MzQ5NjksMTA0Ljk5ODQxNTEzMTkyNjAxLC0wLjM5Nzg1MDcyMjk2NzU4MDEKMzEuNjIyNzc2NjAxNjgzNzk2LDEwNC45OTkwMDAwMDk5OTk4OSwtMC4zMTYwMjU5MTIwMDU0ODQzNgoyNS4xMTg4NjQzMTUwOTU4MjQsMTA0Ljk5OTM2OTA0NjYzNjU2LC0wLjI1MTAyOTIzMTc4ODU2ODA2CjE5Ljk1MjYyMzE0OTY4ODc4NywxMDQuOTk5NjAxODk0NDE0MzMsLTAuMTk5NDAwMDcxMTQzMjAxNTcKMTUuODQ4OTMxOTI0NjExMTQyLDEwNC45OTk3NDg4MTE5ODc4LC0wLjE1ODM4OTMzOTM2MzczNzY0CjEyLjU4OTI1NDExNzk0MTY2LDEwNC45OTk4NDE1MTA5MzE5NCwtMC4xMjU4MTMyNDEwMzY5OTkxMgoxMCwxMDQuOTk5OTAwMDAwMTAwMDEsLTAuMDk5OTM3MDY4MTQ3MDI4MjMKNy45NDMyODIzNDcyNDI4MjIsMTA0Ljk5OTkzNjkwNDMwNTM3LC0wLjA3OTM4Mjg2NDIzODgwMTUyCjYuMzA5NTczNDQ0ODAxOTMsMTA0Ljk5OTk2MDE4OTI5ODc5LC0wLjA2MzA1NjA2NTExMDAwMjA0CjUuMDExODcyMzM2MjcyNzI1NSwxMDQuOTk5OTc0ODgxMTQxOTgsLTAuMDUwMDg3MjIwMjUwODUxNTYzCjMuOTgxMDcxNzA1NTM0OTY5NiwxMDQuOTk5OTg0MTUxMDcwNTksLTAuMDM5Nzg1Njk2OTM0NTMwMjEKMy4xNjIyNzc2NjAxNjgzNzk1LDEwNC45OTk5OTAwMDAwMDA5OSwtMC4wMzE2MDI5MDQyNjI4NzQ4NTUKMi41MTE4ODY0MzE1MDk1ODI0LDEwNC45OTk5OTM2OTA0MjY5NiwtMC4wMjUxMDMwODAwODIyODI5NjUKMS45OTUyNjIzMTQ5Njg4Nzg4LDEwNC45OTk5OTYwMTg5Mjg0NywtMC4wMTk5NDAwODU3NTI0OTkyMDUKMS41ODQ4OTMxOTI0NjExMTQsMTA0Ljk5OTk5NzQ4ODExMzY0LC0wLjAxNTgzODk3MzM0ODg4MzY1NAoxLjI1ODkyNTQxMTc5NDE2NjIsMTA0Ljk5OTk5ODQxNTEwNjgzLC0wLjAxMjU4MTM0Mzg1Njc2NTIxMwoxLDEwNC45OTk5OTkwMDAwMDAwMiwtMC4wMDk5OTM3MTY3MTQ2OTI4MjIK"
+  }
+ ],
+ "imports": [
+  {
+   "id": "I2",
+   "fileId": "F1",
+   "settings": {
+    "version": 1,
+    "delimiter": "\t",
+    "headerLine": 9,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "neg"
+    },
+    "cycle": {
+     "col": 5
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "BioLogic EC-Lab text (.mpt)",
+    "technique": "Potentio Electrochemical Impedance Spectroscopy",
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I6",
+   "fileId": "F5",
+   "settings": {
+    "version": 1,
+    "delimiter": ";",
+    "headerLine": 1,
+    "decimal": ",",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "neg"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  },
+  {
+   "id": "I9",
+   "fileId": "F8",
+   "settings": {
+    "version": 1,
+    "delimiter": ",",
+    "headerLine": 1,
+    "decimal": ".",
+    "f": {
+     "col": 0,
+     "unit": "Hz"
+    },
+    "re": {
+     "col": 1,
+     "unit": "ohm"
+    },
+    "im": {
+     "col": 2,
+     "unit": "ohm",
+     "sign": "im"
+    },
+    "cycle": {
+     "col": null
+    },
+    "nyquistOnly": false,
+    "splitRestarts": false,
+    "acknowledged": []
+   },
+   "meta": {
+    "format": "delimited text",
+    "technique": null,
+    "started": null
+   },
+   "blankLines": 0
+  }
+ ],
+ "spectra": [
+  {
+   "id": "S3",
+   "importId": "I2",
+   "name": "demo_A_blocking_2cycles (cycle 1)",
+   "renamed": false,
+   "cycle": 1,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L10",
+     "line": 10,
+     "endLine": 10,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 25,
+     "im": -0.001591549431,
+     "cycle": 1
+    },
+    {
+     "rowId": "L11",
+     "line": 11,
+     "endLine": 11,
+     "status": "ok",
+     "reason": null,
+     "f": 74989.42093,
+     "re": 25,
+     "im": -0.002122365276,
+     "cycle": 1
+    },
+    {
+     "rowId": "L12",
+     "line": 12,
+     "endLine": 12,
+     "status": "ok",
+     "reason": null,
+     "f": 56234.13252,
+     "re": 25,
+     "im": -0.002830219583,
+     "cycle": 1
+    },
+    {
+     "rowId": "L13",
+     "line": 13,
+     "endLine": 13,
+     "status": "ok",
+     "reason": null,
+     "f": 42169.65034,
+     "re": 25,
+     "im": -0.003774158472,
+     "cycle": 1
+    },
+    {
+     "rowId": "L14",
+     "line": 14,
+     "endLine": 14,
+     "status": "ok",
+     "reason": null,
+     "f": 31622.7766,
+     "re": 25,
+     "im": -0.00503292121,
+     "cycle": 1
+    },
+    {
+     "rowId": "L15",
+     "line": 15,
+     "endLine": 15,
+     "status": "ok",
+     "reason": null,
+     "f": 23713.73706,
+     "re": 25,
+     "im": -0.006711508301,
+     "cycle": 1
+    },
+    {
+     "rowId": "L16",
+     "line": 16,
+     "endLine": 16,
+     "status": "ok",
+     "reason": null,
+     "f": 17782.7941,
+     "re": 25,
+     "im": -0.008949940161,
+     "cycle": 1
+    },
+    {
+     "rowId": "L17",
+     "line": 17,
+     "endLine": 17,
+     "status": "ok",
+     "reason": null,
+     "f": 13335.21432,
+     "re": 25,
+     "im": -0.01193493702,
+     "cycle": 1
+    },
+    {
+     "rowId": "L18",
+     "line": 18,
+     "endLine": 18,
+     "status": "ok",
+     "reason": null,
+     "f": 10000,
+     "re": 25,
+     "im": -0.01591549431,
+     "cycle": 1
+    },
+    {
+     "rowId": "L19",
+     "line": 19,
+     "endLine": 19,
+     "status": "ok",
+     "reason": null,
+     "f": 7498.942093,
+     "re": 25,
+     "im": -0.02122365276,
+     "cycle": 1
+    },
+    {
+     "rowId": "L20",
+     "line": 20,
+     "endLine": 20,
+     "status": "ok",
+     "reason": null,
+     "f": 5623.413252,
+     "re": 25,
+     "im": -0.02830219583,
+     "cycle": 1
+    },
+    {
+     "rowId": "L21",
+     "line": 21,
+     "endLine": 21,
+     "status": "ok",
+     "reason": null,
+     "f": 4216.965034,
+     "re": 25,
+     "im": -0.03774158472,
+     "cycle": 1
+    },
+    {
+     "rowId": "L22",
+     "line": 22,
+     "endLine": 22,
+     "status": "ok",
+     "reason": null,
+     "f": 3162.27766,
+     "re": 25,
+     "im": -0.0503292121,
+     "cycle": 1
+    },
+    {
+     "rowId": "L23",
+     "line": 23,
+     "endLine": 23,
+     "status": "ok",
+     "reason": null,
+     "f": 2371.373706,
+     "re": 25,
+     "im": -0.06711508301,
+     "cycle": 1
+    },
+    {
+     "rowId": "L24",
+     "line": 24,
+     "endLine": 24,
+     "status": "ok",
+     "reason": null,
+     "f": 1778.27941,
+     "re": 25,
+     "im": -0.08949940161,
+     "cycle": 1
+    },
+    {
+     "rowId": "L25",
+     "line": 25,
+     "endLine": 25,
+     "status": "ok",
+     "reason": null,
+     "f": 1333.521432,
+     "re": 25,
+     "im": -0.1193493702,
+     "cycle": 1
+    },
+    {
+     "rowId": "L26",
+     "line": 26,
+     "endLine": 26,
+     "status": "ok",
+     "reason": null,
+     "f": 1000,
+     "re": 25,
+     "im": -0.1591549431,
+     "cycle": 1
+    },
+    {
+     "rowId": "L27",
+     "line": 27,
+     "endLine": 27,
+     "status": "ok",
+     "reason": null,
+     "f": 749.8942093,
+     "re": 25,
+     "im": -0.2122365276,
+     "cycle": 1
+    },
+    {
+     "rowId": "L28",
+     "line": 28,
+     "endLine": 28,
+     "status": "ok",
+     "reason": null,
+     "f": 562.3413252,
+     "re": 25,
+     "im": -0.2830219583,
+     "cycle": 1
+    },
+    {
+     "rowId": "L29",
+     "line": 29,
+     "endLine": 29,
+     "status": "ok",
+     "reason": null,
+     "f": 421.6965034,
+     "re": 25,
+     "im": -0.3774158472,
+     "cycle": 1
+    },
+    {
+     "rowId": "L30",
+     "line": 30,
+     "endLine": 30,
+     "status": "ok",
+     "reason": null,
+     "f": 316.227766,
+     "re": 25,
+     "im": -0.503292121,
+     "cycle": 1
+    },
+    {
+     "rowId": "L31",
+     "line": 31,
+     "endLine": 31,
+     "status": "ok",
+     "reason": null,
+     "f": 237.1373706,
+     "re": 25,
+     "im": -0.6711508301,
+     "cycle": 1
+    },
+    {
+     "rowId": "L32",
+     "line": 32,
+     "endLine": 32,
+     "status": "ok",
+     "reason": null,
+     "f": 177.827941,
+     "re": 25,
+     "im": -0.8949940161,
+     "cycle": 1
+    },
+    {
+     "rowId": "L33",
+     "line": 33,
+     "endLine": 33,
+     "status": "ok",
+     "reason": null,
+     "f": 133.3521432,
+     "re": 25,
+     "im": -1.193493702,
+     "cycle": 1
+    },
+    {
+     "rowId": "L34",
+     "line": 34,
+     "endLine": 34,
+     "status": "ok",
+     "reason": null,
+     "f": 100,
+     "re": 25,
+     "im": -1.591549431,
+     "cycle": 1
+    },
+    {
+     "rowId": "L35",
+     "line": 35,
+     "endLine": 35,
+     "status": "ok",
+     "reason": null,
+     "f": 74.98942093,
+     "re": 25,
+     "im": -2.122365276,
+     "cycle": 1
+    },
+    {
+     "rowId": "L36",
+     "line": 36,
+     "endLine": 36,
+     "status": "ok",
+     "reason": null,
+     "f": 56.23413252,
+     "re": 25,
+     "im": -2.830219583,
+     "cycle": 1
+    },
+    {
+     "rowId": "L37",
+     "line": 37,
+     "endLine": 37,
+     "status": "ok",
+     "reason": null,
+     "f": 42.16965034,
+     "re": 25,
+     "im": -3.774158472,
+     "cycle": 1
+    },
+    {
+     "rowId": "L38",
+     "line": 38,
+     "endLine": 38,
+     "status": "ok",
+     "reason": null,
+     "f": 31.6227766,
+     "re": 25,
+     "im": -5.03292121,
+     "cycle": 1
+    },
+    {
+     "rowId": "L39",
+     "line": 39,
+     "endLine": 39,
+     "status": "ok",
+     "reason": null,
+     "f": 23.71373706,
+     "re": 25,
+     "im": -6.711508301,
+     "cycle": 1
+    },
+    {
+     "rowId": "L40",
+     "line": 40,
+     "endLine": 40,
+     "status": "ok",
+     "reason": null,
+     "f": 17.7827941,
+     "re": 25,
+     "im": -8.949940161,
+     "cycle": 1
+    },
+    {
+     "rowId": "L41",
+     "line": 41,
+     "endLine": 41,
+     "status": "ok",
+     "reason": null,
+     "f": 13.33521432,
+     "re": 25,
+     "im": -11.93493702,
+     "cycle": 1
+    },
+    {
+     "rowId": "L42",
+     "line": 42,
+     "endLine": 42,
+     "status": "ok",
+     "reason": null,
+     "f": 10,
+     "re": 25,
+     "im": -15.91549431,
+     "cycle": 1
+    },
+    {
+     "rowId": "L43",
+     "line": 43,
+     "endLine": 43,
+     "status": "ok",
+     "reason": null,
+     "f": 7.498942093,
+     "re": 25,
+     "im": -21.22365276,
+     "cycle": 1
+    },
+    {
+     "rowId": "L44",
+     "line": 44,
+     "endLine": 44,
+     "status": "ok",
+     "reason": null,
+     "f": 5.623413252,
+     "re": 25,
+     "im": -28.30219583,
+     "cycle": 1
+    },
+    {
+     "rowId": "L45",
+     "line": 45,
+     "endLine": 45,
+     "status": "ok",
+     "reason": null,
+     "f": 4.216965034,
+     "re": 25,
+     "im": -37.74158472,
+     "cycle": 1
+    },
+    {
+     "rowId": "L46",
+     "line": 46,
+     "endLine": 46,
+     "status": "ok",
+     "reason": null,
+     "f": 3.16227766,
+     "re": 25,
+     "im": -50.3292121,
+     "cycle": 1
+    },
+    {
+     "rowId": "L47",
+     "line": 47,
+     "endLine": 47,
+     "status": "ok",
+     "reason": null,
+     "f": 2.371373706,
+     "re": 25,
+     "im": -67.11508301,
+     "cycle": 1
+    },
+    {
+     "rowId": "L48",
+     "line": 48,
+     "endLine": 48,
+     "status": "ok",
+     "reason": null,
+     "f": 1.77827941,
+     "re": 25,
+     "im": -89.49940161,
+     "cycle": 1
+    },
+    {
+     "rowId": "L49",
+     "line": 49,
+     "endLine": 49,
+     "status": "ok",
+     "reason": null,
+     "f": 1.333521432,
+     "re": 25,
+     "im": -119.3493702,
+     "cycle": 1
+    },
+    {
+     "rowId": "L50",
+     "line": 50,
+     "endLine": 50,
+     "status": "ok",
+     "reason": null,
+     "f": 1,
+     "re": 25,
+     "im": -159.1549431,
+     "cycle": 1
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 0,
+   "analysis": {
+    "method": "auto",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "50",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "2",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "7a4f8c802fa77f2b8d2e41e8ab6e65ec97e9c5ad6d1c4fc635f8303df721c132",
+      "settings": {
+       "version": 1,
+       "delimiter": "\t",
+       "headerLine": 9,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "neg"
+       },
+       "cycle": {
+        "col": 5
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": 1,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "auto",
+     "fmin": "",
+     "fmax": "",
+     "blank": "",
+     "geometry": {
+      "kind": "through",
+      "thick": "50",
+      "area": "1",
+      "dThick": "",
+      "dArea": "2"
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-12-20T00:00:00.000Z",
+    "app": "0.1.0",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 24.999999999999996,
+    "quantity": "total",
+    "used": "fit",
+    "kind": "fitted",
+    "note": "R + CPE fit, residual 0.00% of |Z| on the high-frequency points; intercept 25.00 Ω",
+    "window": {
+     "fmin": null,
+     "fmax": null,
+     "points": 41,
+     "fLow": 1,
+     "fHigh": 100000
+    },
+    "blank": null,
+    "marker": 24.999999999999996,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [
+     "The uncertainty covers only: area."
+    ],
+    "sigma": 0.00020000000000000004,
+    "sigmaSm": 0.020000000000000004,
+    "uRel": 0.02,
+    "geometry": {
+     "kind": "through",
+     "thick": 50,
+     "area": 1,
+     "dArea": 2
+    },
+    "sigmaError": null,
+    "uFrom": [
+     "area"
+    ]
+   }
+  },
+  {
+   "id": "S4",
+   "importId": "I2",
+   "name": "demo_A_blocking_2cycles (cycle 2)",
+   "renamed": false,
+   "cycle": 2,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L51",
+     "line": 51,
+     "endLine": 51,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 20,
+     "im": -0.001591549431,
+     "cycle": 2
+    },
+    {
+     "rowId": "L52",
+     "line": 52,
+     "endLine": 52,
+     "status": "ok",
+     "reason": null,
+     "f": 74989.42093,
+     "re": 20,
+     "im": -0.002122365276,
+     "cycle": 2
+    },
+    {
+     "rowId": "L53",
+     "line": 53,
+     "endLine": 53,
+     "status": "ok",
+     "reason": null,
+     "f": 56234.13252,
+     "re": 20,
+     "im": -0.002830219583,
+     "cycle": 2
+    },
+    {
+     "rowId": "L54",
+     "line": 54,
+     "endLine": 54,
+     "status": "ok",
+     "reason": null,
+     "f": 42169.65034,
+     "re": 20,
+     "im": -0.003774158472,
+     "cycle": 2
+    },
+    {
+     "rowId": "L55",
+     "line": 55,
+     "endLine": 55,
+     "status": "ok",
+     "reason": null,
+     "f": 31622.7766,
+     "re": 20,
+     "im": -0.00503292121,
+     "cycle": 2
+    },
+    {
+     "rowId": "L56",
+     "line": 56,
+     "endLine": 56,
+     "status": "ok",
+     "reason": null,
+     "f": 23713.73706,
+     "re": 20,
+     "im": -0.006711508301,
+     "cycle": 2
+    },
+    {
+     "rowId": "L57",
+     "line": 57,
+     "endLine": 57,
+     "status": "ok",
+     "reason": null,
+     "f": 17782.7941,
+     "re": 20,
+     "im": -0.008949940161,
+     "cycle": 2
+    },
+    {
+     "rowId": "L58",
+     "line": 58,
+     "endLine": 58,
+     "status": "ok",
+     "reason": null,
+     "f": 13335.21432,
+     "re": 20,
+     "im": -0.01193493702,
+     "cycle": 2
+    },
+    {
+     "rowId": "L59",
+     "line": 59,
+     "endLine": 59,
+     "status": "ok",
+     "reason": null,
+     "f": 10000,
+     "re": 20,
+     "im": -0.01591549431,
+     "cycle": 2
+    },
+    {
+     "rowId": "L60",
+     "line": 60,
+     "endLine": 60,
+     "status": "ok",
+     "reason": null,
+     "f": 7498.942093,
+     "re": 20,
+     "im": -0.02122365276,
+     "cycle": 2
+    },
+    {
+     "rowId": "L61",
+     "line": 61,
+     "endLine": 61,
+     "status": "ok",
+     "reason": null,
+     "f": 5623.413252,
+     "re": 20,
+     "im": -0.02830219583,
+     "cycle": 2
+    },
+    {
+     "rowId": "L62",
+     "line": 62,
+     "endLine": 62,
+     "status": "ok",
+     "reason": null,
+     "f": 4216.965034,
+     "re": 20,
+     "im": -0.03774158472,
+     "cycle": 2
+    },
+    {
+     "rowId": "L63",
+     "line": 63,
+     "endLine": 63,
+     "status": "ok",
+     "reason": null,
+     "f": 3162.27766,
+     "re": 20,
+     "im": -0.0503292121,
+     "cycle": 2
+    },
+    {
+     "rowId": "L64",
+     "line": 64,
+     "endLine": 64,
+     "status": "ok",
+     "reason": null,
+     "f": 2371.373706,
+     "re": 20,
+     "im": -0.06711508301,
+     "cycle": 2
+    },
+    {
+     "rowId": "L65",
+     "line": 65,
+     "endLine": 65,
+     "status": "ok",
+     "reason": null,
+     "f": 1778.27941,
+     "re": 20,
+     "im": -0.08949940161,
+     "cycle": 2
+    },
+    {
+     "rowId": "L66",
+     "line": 66,
+     "endLine": 66,
+     "status": "ok",
+     "reason": null,
+     "f": 1333.521432,
+     "re": 20,
+     "im": -0.1193493702,
+     "cycle": 2
+    },
+    {
+     "rowId": "L67",
+     "line": 67,
+     "endLine": 67,
+     "status": "ok",
+     "reason": null,
+     "f": 1000,
+     "re": 20,
+     "im": -0.1591549431,
+     "cycle": 2
+    },
+    {
+     "rowId": "L68",
+     "line": 68,
+     "endLine": 68,
+     "status": "ok",
+     "reason": null,
+     "f": 749.8942093,
+     "re": 20,
+     "im": -0.2122365276,
+     "cycle": 2
+    },
+    {
+     "rowId": "L69",
+     "line": 69,
+     "endLine": 69,
+     "status": "ok",
+     "reason": null,
+     "f": 562.3413252,
+     "re": 20,
+     "im": -0.2830219583,
+     "cycle": 2
+    },
+    {
+     "rowId": "L70",
+     "line": 70,
+     "endLine": 70,
+     "status": "ok",
+     "reason": null,
+     "f": 421.6965034,
+     "re": 20,
+     "im": -0.3774158472,
+     "cycle": 2
+    },
+    {
+     "rowId": "L71",
+     "line": 71,
+     "endLine": 71,
+     "status": "ok",
+     "reason": null,
+     "f": 316.227766,
+     "re": 20,
+     "im": -0.503292121,
+     "cycle": 2
+    },
+    {
+     "rowId": "L72",
+     "line": 72,
+     "endLine": 72,
+     "status": "ok",
+     "reason": null,
+     "f": 237.1373706,
+     "re": 20,
+     "im": -0.6711508301,
+     "cycle": 2
+    },
+    {
+     "rowId": "L73",
+     "line": 73,
+     "endLine": 73,
+     "status": "ok",
+     "reason": null,
+     "f": 177.827941,
+     "re": 20,
+     "im": -0.8949940161,
+     "cycle": 2
+    },
+    {
+     "rowId": "L74",
+     "line": 74,
+     "endLine": 74,
+     "status": "ok",
+     "reason": null,
+     "f": 133.3521432,
+     "re": 20,
+     "im": -1.193493702,
+     "cycle": 2
+    },
+    {
+     "rowId": "L75",
+     "line": 75,
+     "endLine": 75,
+     "status": "ok",
+     "reason": null,
+     "f": 100,
+     "re": 20,
+     "im": -1.591549431,
+     "cycle": 2
+    },
+    {
+     "rowId": "L76",
+     "line": 76,
+     "endLine": 76,
+     "status": "ok",
+     "reason": null,
+     "f": 74.98942093,
+     "re": 20,
+     "im": -2.122365276,
+     "cycle": 2
+    },
+    {
+     "rowId": "L77",
+     "line": 77,
+     "endLine": 77,
+     "status": "ok",
+     "reason": null,
+     "f": 56.23413252,
+     "re": 20,
+     "im": -2.830219583,
+     "cycle": 2
+    },
+    {
+     "rowId": "L78",
+     "line": 78,
+     "endLine": 78,
+     "status": "ok",
+     "reason": null,
+     "f": 42.16965034,
+     "re": 20,
+     "im": -3.774158472,
+     "cycle": 2
+    },
+    {
+     "rowId": "L79",
+     "line": 79,
+     "endLine": 79,
+     "status": "ok",
+     "reason": null,
+     "f": 31.6227766,
+     "re": 20,
+     "im": -5.03292121,
+     "cycle": 2
+    },
+    {
+     "rowId": "L80",
+     "line": 80,
+     "endLine": 80,
+     "status": "ok",
+     "reason": null,
+     "f": 23.71373706,
+     "re": 20,
+     "im": -6.711508301,
+     "cycle": 2
+    },
+    {
+     "rowId": "L81",
+     "line": 81,
+     "endLine": 81,
+     "status": "ok",
+     "reason": null,
+     "f": 17.7827941,
+     "re": 20,
+     "im": -8.949940161,
+     "cycle": 2
+    },
+    {
+     "rowId": "L82",
+     "line": 82,
+     "endLine": 82,
+     "status": "ok",
+     "reason": null,
+     "f": 13.33521432,
+     "re": 20,
+     "im": -11.93493702,
+     "cycle": 2
+    },
+    {
+     "rowId": "L83",
+     "line": 83,
+     "endLine": 83,
+     "status": "ok",
+     "reason": null,
+     "f": 10,
+     "re": 20,
+     "im": -15.91549431,
+     "cycle": 2
+    },
+    {
+     "rowId": "L84",
+     "line": 84,
+     "endLine": 84,
+     "status": "ok",
+     "reason": null,
+     "f": 7.498942093,
+     "re": 20,
+     "im": -21.22365276,
+     "cycle": 2
+    },
+    {
+     "rowId": "L85",
+     "line": 85,
+     "endLine": 85,
+     "status": "ok",
+     "reason": null,
+     "f": 5.623413252,
+     "re": 20,
+     "im": -28.30219583,
+     "cycle": 2
+    },
+    {
+     "rowId": "L86",
+     "line": 86,
+     "endLine": 86,
+     "status": "ok",
+     "reason": null,
+     "f": 4.216965034,
+     "re": 20,
+     "im": -37.74158472,
+     "cycle": 2
+    },
+    {
+     "rowId": "L87",
+     "line": 87,
+     "endLine": 87,
+     "status": "ok",
+     "reason": null,
+     "f": 3.16227766,
+     "re": 20,
+     "im": -50.3292121,
+     "cycle": 2
+    },
+    {
+     "rowId": "L88",
+     "line": 88,
+     "endLine": 88,
+     "status": "ok",
+     "reason": null,
+     "f": 2.371373706,
+     "re": 20,
+     "im": -67.11508301,
+     "cycle": 2
+    },
+    {
+     "rowId": "L89",
+     "line": 89,
+     "endLine": 89,
+     "status": "ok",
+     "reason": null,
+     "f": 1.77827941,
+     "re": 20,
+     "im": -89.49940161,
+     "cycle": 2
+    },
+    {
+     "rowId": "L90",
+     "line": 90,
+     "endLine": 90,
+     "status": "ok",
+     "reason": null,
+     "f": 1.333521432,
+     "re": 20,
+     "im": -119.3493702,
+     "cycle": 2
+    },
+    {
+     "rowId": "L91",
+     "line": 91,
+     "endLine": 91,
+     "status": "ok",
+     "reason": null,
+     "f": 1,
+     "re": 20,
+     "im": -159.1549431,
+     "cycle": 2
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 1,
+   "analysis": {
+    "method": "manual",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "20",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "50",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "2",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "7a4f8c802fa77f2b8d2e41e8ab6e65ec97e9c5ad6d1c4fc635f8303df721c132",
+      "settings": {
+       "version": 1,
+       "delimiter": "\t",
+       "headerLine": 9,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "neg"
+       },
+       "cycle": {
+        "col": 5
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": 2,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "manual",
+     "manualR": "20",
+     "geometry": {
+      "kind": "through",
+      "thick": "50",
+      "area": "1",
+      "dThick": "",
+      "dArea": "2"
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-12-20T00:00:00.000Z",
+    "app": "0.1.0",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 20,
+    "quantity": "total",
+    "used": "manual",
+    "kind": "typed value",
+    "note": "typed by the user, not determined from this spectrum",
+    "window": null,
+    "blank": null,
+    "marker": 20,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [
+     "The uncertainty covers only: area."
+    ],
+    "sigma": 0.00025,
+    "sigmaSm": 0.025,
+    "uRel": 0.02,
+    "geometry": {
+     "kind": "through",
+     "thick": 50,
+     "area": 1,
+     "dArea": 2
+    },
+    "sigmaError": null,
+    "uFrom": [
+     "area"
+    ]
+   }
+  },
+  {
+   "id": "S7",
+   "importId": "I6",
+   "name": "demo_B_arc",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 10000000,
+     "re": 5.025323881,
+     "im": -1.591305544,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 7943282.347,
+     "re": 5.040129703,
+     "im": -2.003038331,
+     "cycle": null
+    },
+    {
+     "rowId": "L4",
+     "line": 4,
+     "endLine": 4,
+     "status": "ok",
+     "reason": null,
+     "f": 6309573.445,
+     "re": 5.063586369,
+     "im": -2.521084177,
+     "cycle": null
+    },
+    {
+     "rowId": "L5",
+     "line": 5,
+     "endLine": 5,
+     "status": "ok",
+     "reason": null,
+     "f": 5011872.336,
+     "re": 5.100740136,
+     "im": -3.172677096,
+     "cycle": null
+    },
+    {
+     "rowId": "L6",
+     "line": 6,
+     "endLine": 6,
+     "status": "ok",
+     "reason": null,
+     "f": 3981071.706,
+     "re": 5.159568335,
+     "im": -3.991811991,
+     "cycle": null
+    },
+    {
+     "rowId": "L7",
+     "line": 7,
+     "endLine": 7,
+     "status": "ok",
+     "reason": null,
+     "f": 3162277.66,
+     "re": 5.252662956,
+     "im": -5.020708175,
+     "cycle": null
+    },
+    {
+     "rowId": "L8",
+     "line": 8,
+     "endLine": 8,
+     "status": "ok",
+     "reason": null,
+     "f": 2511886.432,
+     "re": 5.399852894,
+     "im": -6.311371046,
+     "cycle": null
+    },
+    {
+     "rowId": "L9",
+     "line": 9,
+     "endLine": 9,
+     "status": "ok",
+     "reason": null,
+     "f": 1995262.315,
+     "re": 5.632245489,
+     "im": -7.927008266,
+     "cycle": null
+    },
+    {
+     "rowId": "L10",
+     "line": 10,
+     "endLine": 10,
+     "status": "ok",
+     "reason": null,
+     "f": 1584893.192,
+     "re": 5.998349713,
+     "im": -9.942747967,
+     "cycle": null
+    },
+    {
+     "rowId": "L11",
+     "line": 11,
+     "endLine": 11,
+     "status": "ok",
+     "reason": null,
+     "f": 1258925.412,
+     "re": 6.57309194,
+     "im": -12.44451844,
+     "cycle": null
+    },
+    {
+     "rowId": "L12",
+     "line": 12,
+     "endLine": 12,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 7.470452303,
+     "im": -15.52390116,
+     "cycle": null
+    },
+    {
+     "rowId": "L13",
+     "line": 13,
+     "endLine": 13,
+     "status": "ok",
+     "reason": null,
+     "f": 794328.2347,
+     "re": 8.859633239,
+     "im": -19.26509153,
+     "cycle": null
+    },
+    {
+     "rowId": "L14",
+     "line": 14,
+     "endLine": 14,
+     "status": "ok",
+     "reason": null,
+     "f": 630957.3445,
+     "re": 10.98206298,
+     "im": -23.71794401,
+     "cycle": null
+    },
+    {
+     "rowId": "L15",
+     "line": 15,
+     "endLine": 15,
+     "status": "ok",
+     "reason": null,
+     "f": 501187.2336,
+     "re": 14.1604199,
+     "im": -28.84981656,
+     "cycle": null
+    },
+    {
+     "rowId": "L16",
+     "line": 16,
+     "endLine": 16,
+     "status": "ok",
+     "reason": null,
+     "f": 398107.1706,
+     "re": 18.7799744,
+     "im": -34.47296565,
+     "cycle": null
+    },
+    {
+     "rowId": "L17",
+     "line": 17,
+     "endLine": 17,
+     "status": "ok",
+     "reason": null,
+     "f": 316227.766,
+     "re": 25.21083229,
+     "im": -40.16229238,
+     "cycle": null
+    },
+    {
+     "rowId": "L18",
+     "line": 18,
+     "endLine": 18,
+     "status": "ok",
+     "reason": null,
+     "f": 251188.6432,
+     "re": 33.64574584,
+     "im": -45.21690817,
+     "cycle": null
+    },
+    {
+     "rowId": "L19",
+     "line": 19,
+     "endLine": 19,
+     "status": "ok",
+     "reason": null,
+     "f": 199526.2315,
+     "re": 43.88532701,
+     "im": -48.75696683,
+     "cycle": null
+    },
+    {
+     "rowId": "L20",
+     "line": 20,
+     "endLine": 20,
+     "status": "ok",
+     "reason": null,
+     "f": 158489.3192,
+     "re": 55.20954917,
+     "im": -50.00960289,
+     "cycle": null
+    },
+    {
+     "rowId": "L21",
+     "line": 21,
+     "endLine": 21,
+     "status": "ok",
+     "reason": null,
+     "f": 125892.5412,
+     "re": 66.51231396,
+     "im": -48.66926169,
+     "cycle": null
+    },
+    {
+     "rowId": "L22",
+     "line": 22,
+     "endLine": 22,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 76.69568003,
+     "im": -45.06363983,
+     "cycle": null
+    },
+    {
+     "rowId": "L23",
+     "line": 23,
+     "endLine": 23,
+     "status": "ok",
+     "reason": null,
+     "f": 79432.82347,
+     "re": 85.05815582,
+     "im": -39.97635342,
+     "cycle": null
+    },
+    {
+     "rowId": "L24",
+     "line": 24,
+     "endLine": 24,
+     "status": "ok",
+     "reason": null,
+     "f": 63095.73445,
+     "re": 91.41799401,
+     "im": -34.2849633,
+     "cycle": null
+    },
+    {
+     "rowId": "L25",
+     "line": 25,
+     "endLine": 25,
+     "status": "ok",
+     "reason": null,
+     "f": 50118.72336,
+     "re": 95.97812664,
+     "im": -28.68124314,
+     "cycle": null
+    },
+    {
+     "rowId": "L26",
+     "line": 26,
+     "endLine": 26,
+     "status": "ok",
+     "reason": null,
+     "f": 39810.71706,
+     "re": 99.11152867,
+     "im": -23.58085806,
+     "cycle": null
+    },
+    {
+     "rowId": "L27",
+     "line": 27,
+     "endLine": 27,
+     "status": "ok",
+     "reason": null,
+     "f": 31622.7766,
+     "re": 101.2020936,
+     "im": -19.16489301,
+     "cycle": null
+    },
+    {
+     "rowId": "L28",
+     "line": 28,
+     "endLine": 28,
+     "status": "ok",
+     "reason": null,
+     "f": 25118.86432,
+     "re": 102.5696191,
+     "im": -15.46243018,
+     "cycle": null
+    },
+    {
+     "rowId": "L29",
+     "line": 29,
+     "endLine": 29,
+     "status": "ok",
+     "reason": null,
+     "f": 19952.62315,
+     "re": 103.452655,
+     "im": -12.42238478,
+     "cycle": null
+    },
+    {
+     "rowId": "L30",
+     "line": 30,
+     "endLine": 30,
+     "status": "ok",
+     "reason": null,
+     "f": 15848.93192,
+     "re": 104.0180842,
+     "im": -9.960816679,
+     "cycle": null
+    },
+    {
+     "rowId": "L31",
+     "line": 31,
+     "endLine": 31,
+     "status": "ok",
+     "reason": null,
+     "f": 12589.25412,
+     "re": 104.3781998,
+     "im": -7.987298136,
+     "cycle": null
+    },
+    {
+     "rowId": "L32",
+     "line": 32,
+     "endLine": 32,
+     "status": "ok",
+     "reason": null,
+     "f": 10000,
+     "re": 104.6067682,
+     "im": -6.41763277,
+     "cycle": null
+    },
+    {
+     "rowId": "L33",
+     "line": 33,
+     "endLine": 33,
+     "status": "ok",
+     "reason": null,
+     "f": 7943.282347,
+     "re": 104.751527,
+     "im": -5.178874626,
+     "cycle": null
+    },
+    {
+     "rowId": "L34",
+     "line": 34,
+     "endLine": 34,
+     "status": "ok",
+     "reason": null,
+     "f": 6309.573445,
+     "re": 104.8430802,
+     "im": -4.21044454,
+     "cycle": null
+    },
+    {
+     "rowId": "L35",
+     "line": 35,
+     "endLine": 35,
+     "status": "ok",
+     "reason": null,
+     "f": 5011.872336,
+     "re": 104.9009329,
+     "im": -3.463488449,
+     "cycle": null
+    },
+    {
+     "rowId": "L36",
+     "line": 36,
+     "endLine": 36,
+     "status": "ok",
+     "reason": null,
+     "f": 3981.071706,
+     "re": 104.93747,
+     "im": -2.899596154,
+     "cycle": null
+    },
+    {
+     "rowId": "L37",
+     "line": 37,
+     "endLine": 37,
+     "status": "ok",
+     "reason": null,
+     "f": 3162.27766,
+     "re": 104.9605372,
+     "im": -2.48942568,
+     "cycle": null
+    },
+    {
+     "rowId": "L38",
+     "line": 38,
+     "endLine": 38,
+     "status": "ok",
+     "reason": null,
+     "f": 2511.886432,
+     "re": 104.975097,
+     "im": -2.211478998,
+     "cycle": null
+    },
+    {
+     "rowId": "L39",
+     "line": 39,
+     "endLine": 39,
+     "status": "ok",
+     "reason": null,
+     "f": 1995.262315,
+     "re": 104.9842858,
+     "im": -2.05112754,
+     "cycle": null
+    },
+    {
+     "rowId": "L40",
+     "line": 40,
+     "endLine": 40,
+     "status": "ok",
+     "reason": null,
+     "f": 1584.893192,
+     "re": 104.9900845,
+     "im": -1.999918824,
+     "cycle": null
+    },
+    {
+     "rowId": "L41",
+     "line": 41,
+     "endLine": 41,
+     "status": "ok",
+     "reason": null,
+     "f": 1258.925412,
+     "re": 104.9937435,
+     "im": -2.055169326,
+     "cycle": null
+    },
+    {
+     "rowId": "L42",
+     "line": 42,
+     "endLine": 42,
+     "status": "ok",
+     "reason": null,
+     "f": 1000,
+     "re": 104.9960523,
+     "im": -2.219843158,
+     "cycle": null
+    },
+    {
+     "rowId": "L43",
+     "line": 43,
+     "endLine": 43,
+     "status": "ok",
+     "reason": null,
+     "f": 794.3282347,
+     "re": 104.9975091,
+     "im": -2.50272074,
+     "cycle": null
+    },
+    {
+     "rowId": "L44",
+     "line": 44,
+     "endLine": 44,
+     "status": "ok",
+     "reason": null,
+     "f": 630.9573445,
+     "re": 104.9984284,
+     "im": -2.91887182,
+     "cycle": null
+    },
+    {
+     "rowId": "L45",
+     "line": 45,
+     "endLine": 45,
+     "status": "ok",
+     "reason": null,
+     "f": 501.1872336,
+     "re": 104.9990084,
+     "im": -3.490460705,
+     "cycle": null
+    },
+    {
+     "rowId": "L46",
+     "line": 46,
+     "endLine": 46,
+     "status": "ok",
+     "reason": null,
+     "f": 398.1071706,
+     "re": 104.9993743,
+     "im": -4.247927968,
+     "cycle": null
+    },
+    {
+     "rowId": "L47",
+     "line": 47,
+     "endLine": 47,
+     "status": "ok",
+     "reason": null,
+     "f": 316.227766,
+     "re": 104.9996052,
+     "im": -5.231612191,
+     "cycle": null
+    },
+    {
+     "rowId": "L48",
+     "line": 48,
+     "endLine": 48,
+     "status": "ok",
+     "reason": null,
+     "f": 251.1886432,
+     "re": 104.9997509,
+     "im": -6.493898493,
+     "cycle": null
+    },
+    {
+     "rowId": "L49",
+     "line": 49,
+     "endLine": 49,
+     "status": "ok",
+     "reason": null,
+     "f": 199.5262315,
+     "re": 104.9998428,
+     "im": -8.102008396,
+     "cycle": null
+    },
+    {
+     "rowId": "L50",
+     "line": 50,
+     "endLine": 50,
+     "status": "ok",
+     "reason": null,
+     "f": 158.4893192,
+     "re": 104.9999008,
+     "im": -10.1415797,
+     "cycle": null
+    },
+    {
+     "rowId": "L51",
+     "line": 51,
+     "endLine": 51,
+     "status": "ok",
+     "reason": null,
+     "f": 125.8925412,
+     "re": 104.9999374,
+     "im": -12.72122707,
+     "cycle": null
+    },
+    {
+     "rowId": "L52",
+     "line": 52,
+     "endLine": 52,
+     "status": "ok",
+     "reason": null,
+     "f": 100,
+     "re": 104.9999605,
+     "im": -15.97832614,
+     "cycle": null
+    },
+    {
+     "rowId": "L53",
+     "line": 53,
+     "endLine": 53,
+     "status": "ok",
+     "reason": null,
+     "f": 79.43282347,
+     "re": 104.9999751,
+     "im": -20.08632933,
+     "cycle": null
+    },
+    {
+     "rowId": "L54",
+     "line": 54,
+     "endLine": 54,
+     "status": "ok",
+     "reason": null,
+     "f": 63.09573445,
+     "re": 104.9999843,
+     "im": -25.2640028,
+     "cycle": null
+    },
+    {
+     "rowId": "L55",
+     "line": 55,
+     "endLine": 55,
+     "status": "ok",
+     "reason": null,
+     "f": 50.11872336,
+     "re": 104.9999901,
+     "im": -31.78707654,
+     "cycle": null
+    },
+    {
+     "rowId": "L56",
+     "line": 56,
+     "endLine": 56,
+     "status": "ok",
+     "reason": null,
+     "f": 39.81071706,
+     "re": 104.9999937,
+     "im": -40.00292802,
+     "cycle": null
+    },
+    {
+     "rowId": "L57",
+     "line": 57,
+     "endLine": 57,
+     "status": "ok",
+     "reason": null,
+     "f": 31.6227766,
+     "re": 104.9999961,
+     "im": -50.34908128,
+     "cycle": null
+    },
+    {
+     "rowId": "L58",
+     "line": 58,
+     "endLine": 58,
+     "status": "ok",
+     "reason": null,
+     "f": 25.11886432,
+     "re": 104.9999975,
+     "im": -63.37650672,
+     "cycle": null
+    },
+    {
+     "rowId": "L59",
+     "line": 59,
+     "endLine": 59,
+     "status": "ok",
+     "reason": null,
+     "f": 19.95262315,
+     "re": 104.9999984,
+     "im": -79.77896225,
+     "cycle": null
+    },
+    {
+     "rowId": "L60",
+     "line": 60,
+     "endLine": 60,
+     "status": "ok",
+     "reason": null,
+     "f": 15.84893192,
+     "re": 104.999999,
+     "im": -100.4299384,
+     "cycle": null
+    },
+    {
+     "rowId": "L61",
+     "line": 61,
+     "endLine": 61,
+     "status": "ok",
+     "reason": null,
+     "f": 12.58925412,
+     "re": 104.9999994,
+     "im": -126.4291751,
+     "cycle": null
+    },
+    {
+     "rowId": "L62",
+     "line": 62,
+     "endLine": 62,
+     "status": "ok",
+     "reason": null,
+     "f": 10,
+     "re": 104.9999996,
+     "im": -159.1612263,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 2,
+   "analysis": {
+    "method": "auto",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "50",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "2",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "0531daa9c044e95c76da6b0799afc3368aa364f8c600c6ba86aa55da77c15848",
+      "settings": {
+       "version": 1,
+       "delimiter": ";",
+       "headerLine": 1,
+       "decimal": ",",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "neg"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "auto",
+     "fmin": "",
+     "fmax": "",
+     "blank": "",
+     "geometry": {
+      "kind": "through",
+      "thick": "50",
+      "area": "1",
+      "dThick": "",
+      "dArea": "2"
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-12-20T00:00:00.000Z",
+    "app": "0.1.0",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 105.02002735306925,
+    "quantity": "total",
+    "used": "arc",
+    "kind": "graphical estimate",
+    "note": "arc, low-frequency end (R_s + R_b)",
+    "window": {
+     "fmin": null,
+     "fmax": null,
+     "points": 61,
+     "fLow": 10,
+     "fHigh": 10000000
+    },
+    "blank": null,
+    "marker": 105.02002735306925,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [
+     "The uncertainty covers only: area."
+    ],
+    "sigma": 0.00004760996665131675,
+    "sigmaSm": 0.0047609966651316745,
+    "uRel": 0.02,
+    "geometry": {
+     "kind": "through",
+     "thick": 50,
+     "area": 1,
+     "dArea": 2
+    },
+    "sigmaError": null,
+    "uFrom": [
+     "area"
+    ]
+   }
+  },
+  {
+   "id": "S10",
+   "importId": "I9",
+   "name": "arc_with_cable_inductance",
+   "renamed": false,
+   "cycle": null,
+   "sweep": null,
+   "rows": [
+    {
+     "rowId": "L2",
+     "line": 2,
+     "endLine": 2,
+     "status": "ok",
+     "reason": null,
+     "f": 1000000,
+     "re": 5.00999900009999,
+     "im": 5.283285297180585,
+     "cycle": null
+    },
+    {
+     "rowId": "L3",
+     "line": 3,
+     "endLine": 3,
+     "status": "ok",
+     "reason": null,
+     "f": 794328.2347242815,
+     "re": 5.015846420436223,
+     "im": 3.7321855763170673,
+     "cycle": null
+    },
+    {
+     "rowId": "L4",
+     "line": 4,
+     "endLine": 4,
+     "status": "ok",
+     "reason": null,
+     "f": 630957.3444801932,
+     "re": 5.025112556326146,
+     "im": 2.379926731029551,
+     "cycle": null
+    },
+    {
+     "rowId": "L5",
+     "line": 5,
+     "endLine": 5,
+     "status": "ok",
+     "reason": null,
+     "f": 501187.2336272723,
+     "re": 5.039794874430488,
+     "im": 1.154583959636781,
+     "cycle": null
+    },
+    {
+     "rowId": "L6",
+     "line": 6,
+     "endLine": 6,
+     "status": "ok",
+     "reason": null,
+     "f": 398107.1705534973,
+     "re": 5.0630559488339895,
+     "im": -0.008921412981987675,
+     "cycle": null
+    },
+    {
+     "rowId": "L7",
+     "line": 7,
+     "endLine": 7,
+     "status": "ok",
+     "reason": null,
+     "f": 316227.7660168379,
+     "re": 5.0999000999001,
+     "im": -1.1722008884675323,
+     "cycle": null
+    },
+    {
+     "rowId": "L8",
+     "line": 8,
+     "endLine": 8,
+     "status": "ok",
+     "reason": null,
+     "f": 251188.64315095803,
+     "re": 5.158238528080172,
+     "im": -2.396507324289842,
+     "cycle": null
+    },
+    {
+     "rowId": "L9",
+     "line": 9,
+     "endLine": 9,
+     "status": "ok",
+     "reason": null,
+     "f": 199526.23149688798,
+     "re": 5.250559266728573,
+     "im": -3.745654339559426,
+     "cycle": null
+    },
+    {
+     "rowId": "L10",
+     "line": 10,
+     "endLine": 10,
+     "status": "ok",
+     "reason": null,
+     "f": 158489.31924611132,
+     "re": 5.39652856191522,
+     "im": -5.288736421926215,
+     "cycle": null
+    },
+    {
+     "rowId": "L11",
+     "line": 11,
+     "endLine": 11,
+     "status": "ok",
+     "reason": null,
+     "f": 125892.54117941672,
+     "re": 5.627001234143384,
+     "im": -7.102471703872096,
+     "cycle": null
+    },
+    {
+     "rowId": "L12",
+     "line": 12,
+     "endLine": 12,
+     "status": "ok",
+     "reason": null,
+     "f": 100000,
+     "re": 5.99009900990099,
+     "im": -9.272671568291942,
+     "cycle": null
+    },
+    {
+     "rowId": "L13",
+     "line": 13,
+     "endLine": 13,
+     "status": "ok",
+     "reason": null,
+     "f": 79432.82347242814,
+     "re": 6.560166224182961,
+     "im": -11.893749677967234,
+     "cycle": null
+    },
+    {
+     "rowId": "L14",
+     "line": 14,
+     "endLine": 14,
+     "status": "ok",
+     "reason": null,
+     "f": 63095.734448019335,
+     "re": 7.450336755033598,
+     "im": -15.064137528752633,
+     "cycle": null
+    },
+    {
+     "rowId": "L15",
+     "line": 15,
+     "endLine": 15,
+     "status": "ok",
+     "reason": null,
+     "f": 50118.72336272722,
+     "re": 8.828650388225475,
+     "im": -18.873801739759784,
+     "cycle": null
+    },
+    {
+     "rowId": "L16",
+     "line": 16,
+     "endLine": 16,
+     "status": "ok",
+     "reason": null,
+     "f": 39810.717055349734,
+     "re": 10.935094310276757,
+     "im": -23.37789791585395,
+     "cycle": null
+    },
+    {
+     "rowId": "L17",
+     "line": 17,
+     "endLine": 17,
+     "status": "ok",
+     "reason": null,
+     "f": 31622.776601683796,
+     "re": 14.09090909090909,
+     "im": -28.549286963487525,
+     "cycle": null
+    },
+    {
+     "rowId": "L18",
+     "line": 18,
+     "endLine": 18,
+     "status": "ok",
+     "reason": null,
+     "f": 25118.864315095794,
+     "re": 18.68068886032101,
+     "im": -34.206510242746944,
+     "cycle": null
+    },
+    {
+     "rowId": "L19",
+     "line": 19,
+     "endLine": 19,
+     "status": "ok",
+     "reason": null,
+     "f": 19952.6231496888,
+     "re": 25.076000891310166,
+     "im": -39.931521985099,
+     "cycle": null
+    },
+    {
+     "rowId": "L20",
+     "line": 20,
+     "endLine": 20,
+     "status": "ok",
+     "reason": null,
+     "f": 15848.931924611134,
+     "re": 33.47472489508014,
+     "im": -45.0298158672123,
+     "cycle": null
+    },
+    {
+     "rowId": "L21",
+     "line": 21,
+     "endLine": 21,
+     "status": "ok",
+     "reason": null,
+     "f": 12589.254117941673,
+     "re": 43.686317984685694,
+     "im": -48.62408818316833,
+     "cycle": null
+    },
+    {
+     "rowId": "L22",
+     "line": 22,
+     "endLine": 22,
+     "status": "ok",
+     "reason": null,
+     "f": 10000,
+     "re": 55,
+     "im": -49.9371681469282,
+     "cycle": null
+    },
+    {
+     "rowId": "L23",
+     "line": 23,
+     "endLine": 23,
+     "status": "ok",
+     "reason": null,
+     "f": 7943.282347242813,
+     "re": 66.31368201531433,
+     "im": -48.65327968473556,
+     "cycle": null
+    },
+    {
+     "rowId": "L24",
+     "line": 24,
+     "endLine": 24,
+     "status": "ok",
+     "reason": null,
+     "f": 6309.573444801929,
+     "re": 76.52527510491988,
+     "im": -45.08975342425255,
+     "cycle": null
+    },
+    {
+     "rowId": "L25",
+     "line": 25,
+     "endLine": 25,
+     "status": "ok",
+     "reason": null,
+     "f": 5011.872336272725,
+     "re": 84.92399910868981,
+     "im": -40.02539749108811,
+     "cycle": null
+    },
+    {
+     "rowId": "L26",
+     "line": 26,
+     "endLine": 26,
+     "status": "ok",
+     "reason": null,
+     "f": 3981.0717055349733,
+     "re": 91.31931113967899,
+     "im": -34.33932291069755,
+     "cycle": null
+    },
+    {
+     "rowId": "L27",
+     "line": 27,
+     "endLine": 27,
+     "status": "ok",
+     "reason": null,
+     "f": 3162.2776601683795,
+     "re": 95.9090909090909,
+     "im": -28.728109552271853,
+     "cycle": null
+    },
+    {
+     "rowId": "L28",
+     "line": 28,
+     "endLine": 28,
+     "status": "ok",
+     "reason": null,
+     "f": 2511.88643150958,
+     "re": 99.06490568972323,
+     "im": -23.61225338040464,
+     "cycle": null
+    },
+    {
+     "rowId": "L29",
+     "line": 29,
+     "endLine": 29,
+     "status": "ok",
+     "reason": null,
+     "f": 1995.2623149688789,
+     "re": 101.17134961177453,
+     "im": -19.176170363145683,
+     "cycle": null
+    },
+    {
+     "rowId": "L30",
+     "line": 30,
+     "endLine": 30,
+     "status": "ok",
+     "reason": null,
+     "f": 1584.893192461114,
+     "re": 102.5496632449664,
+     "im": -15.450621542761816,
+     "cycle": null
+    },
+    {
+     "rowId": "L31",
+     "line": 31,
+     "endLine": 31,
+     "status": "ok",
+     "reason": null,
+     "f": 1258.9254117941673,
+     "re": 103.43983377581704,
+     "im": -12.384930765666764,
+     "cycle": null
+    },
+    {
+     "rowId": "L32",
+     "line": 32,
+     "endLine": 32,
+     "status": "ok",
+     "reason": null,
+     "f": 1000,
+     "re": 104.00990099009901,
+     "im": -9.894706913702722,
+     "cycle": null
+    },
+    {
+     "rowId": "L33",
+     "line": 33,
+     "endLine": 33,
+     "status": "ok",
+     "reason": null,
+     "f": 794.3282347242813,
+     "re": 104.37299876585661,
+     "im": -7.888486957400608,
+     "cycle": null
+    },
+    {
+     "rowId": "L34",
+     "line": 34,
+     "endLine": 34,
+     "status": "ok",
+     "reason": null,
+     "f": 630.957344480193,
+     "re": 104.60347143808477,
+     "im": -6.280589762041978,
+     "cycle": null
+    },
+    {
+     "rowId": "L35",
+     "line": 35,
+     "endLine": 35,
+     "status": "ok",
+     "reason": null,
+     "f": 501.18723362727246,
+     "re": 104.74944073327141,
+     "im": -4.996165573435114,
+     "cycle": null
+    },
+    {
+     "rowId": "L36",
+     "line": 36,
+     "endLine": 36,
+     "status": "ok",
+     "reason": null,
+     "f": 398.1071705534973,
+     "re": 104.84176147191982,
+     "im": -3.9722707351416138,
+     "cycle": null
+    },
+    {
+     "rowId": "L37",
+     "line": 37,
+     "endLine": 37,
+     "status": "ok",
+     "reason": null,
+     "f": 316.22776601683796,
+     "re": 104.90009990009992,
+     "im": -3.1571316239735943,
+     "cycle": null
+    },
+    {
+     "rowId": "L38",
+     "line": 38,
+     "endLine": 38,
+     "status": "ok",
+     "reason": null,
+     "f": 251.18864315095797,
+     "re": 104.93694405116601,
+     "im": -2.5087242728945824,
+     "cycle": null
+    },
+    {
+     "rowId": "L39",
+     "line": 39,
+     "endLine": 39,
+     "status": "ok",
+     "reason": null,
+     "f": 199.52623149688787,
+     "re": 104.96020512556952,
+     "im": -1.9932146425499402,
+     "cycle": null
+    },
+    {
+     "rowId": "L40",
+     "line": 40,
+     "endLine": 40,
+     "status": "ok",
+     "reason": null,
+     "f": 158.4893192461114,
+     "re": 104.97488744367386,
+     "im": -1.5834993675034157,
+     "cycle": null
+    },
+    {
+     "rowId": "L41",
+     "line": 41,
+     "endLine": 41,
+     "status": "ok",
+     "reason": null,
+     "f": 125.89254117941674,
+     "re": 104.98415357956378,
+     "im": -1.2579349110154139,
+     "cycle": null
+    },
+    {
+     "rowId": "L42",
+     "line": 42,
+     "endLine": 42,
+     "status": "ok",
+     "reason": null,
+     "f": 100,
+     "re": 104.9900009999,
+     "im": -0.9992716914682821,
+     "cycle": null
+    },
+    {
+     "rowId": "L43",
+     "line": 43,
+     "endLine": 43,
+     "status": "ok",
+     "reason": null,
+     "f": 79.43282347242821,
+     "re": 104.99369082463724,
+     "im": -0.7937790280136476,
+     "cycle": null
+    },
+    {
+     "rowId": "L44",
+     "line": 44,
+     "endLine": 44,
+     "status": "ok",
+     "reason": null,
+     "f": 63.0957344480193,
+     "re": 104.99601908677747,
+     "im": -0.6305357844242087,
+     "cycle": null
+    },
+    {
+     "rowId": "L45",
+     "line": 45,
+     "endLine": 45,
+     "status": "ok",
+     "reason": null,
+     "f": 50.118723362727245,
+     "re": 104.99748817666266,
+     "im": -0.5008597394631271,
+     "cycle": null
+    },
+    {
+     "rowId": "L46",
+     "line": 46,
+     "endLine": 46,
+     "status": "ok",
+     "reason": null,
+     "f": 39.81071705534969,
+     "re": 104.99841513192601,
+     "im": -0.3978507229675801,
+     "cycle": null
+    },
+    {
+     "rowId": "L47",
+     "line": 47,
+     "endLine": 47,
+     "status": "ok",
+     "reason": null,
+     "f": 31.622776601683796,
+     "re": 104.99900000999989,
+     "im": -0.31602591200548436,
+     "cycle": null
+    },
+    {
+     "rowId": "L48",
+     "line": 48,
+     "endLine": 48,
+     "status": "ok",
+     "reason": null,
+     "f": 25.118864315095824,
+     "re": 104.99936904663656,
+     "im": -0.25102923178856806,
+     "cycle": null
+    },
+    {
+     "rowId": "L49",
+     "line": 49,
+     "endLine": 49,
+     "status": "ok",
+     "reason": null,
+     "f": 19.952623149688787,
+     "re": 104.99960189441433,
+     "im": -0.19940007114320157,
+     "cycle": null
+    },
+    {
+     "rowId": "L50",
+     "line": 50,
+     "endLine": 50,
+     "status": "ok",
+     "reason": null,
+     "f": 15.848931924611142,
+     "re": 104.9997488119878,
+     "im": -0.15838933936373764,
+     "cycle": null
+    },
+    {
+     "rowId": "L51",
+     "line": 51,
+     "endLine": 51,
+     "status": "ok",
+     "reason": null,
+     "f": 12.58925411794166,
+     "re": 104.99984151093194,
+     "im": -0.12581324103699912,
+     "cycle": null
+    },
+    {
+     "rowId": "L52",
+     "line": 52,
+     "endLine": 52,
+     "status": "ok",
+     "reason": null,
+     "f": 10,
+     "re": 104.99990000010001,
+     "im": -0.09993706814702823,
+     "cycle": null
+    },
+    {
+     "rowId": "L53",
+     "line": 53,
+     "endLine": 53,
+     "status": "ok",
+     "reason": null,
+     "f": 7.943282347242822,
+     "re": 104.99993690430537,
+     "im": -0.07938286423880152,
+     "cycle": null
+    },
+    {
+     "rowId": "L54",
+     "line": 54,
+     "endLine": 54,
+     "status": "ok",
+     "reason": null,
+     "f": 6.30957344480193,
+     "re": 104.99996018929879,
+     "im": -0.06305606511000204,
+     "cycle": null
+    },
+    {
+     "rowId": "L55",
+     "line": 55,
+     "endLine": 55,
+     "status": "ok",
+     "reason": null,
+     "f": 5.0118723362727255,
+     "re": 104.99997488114198,
+     "im": -0.050087220250851563,
+     "cycle": null
+    },
+    {
+     "rowId": "L56",
+     "line": 56,
+     "endLine": 56,
+     "status": "ok",
+     "reason": null,
+     "f": 3.9810717055349696,
+     "re": 104.99998415107059,
+     "im": -0.03978569693453021,
+     "cycle": null
+    },
+    {
+     "rowId": "L57",
+     "line": 57,
+     "endLine": 57,
+     "status": "ok",
+     "reason": null,
+     "f": 3.1622776601683795,
+     "re": 104.99999000000099,
+     "im": -0.031602904262874855,
+     "cycle": null
+    },
+    {
+     "rowId": "L58",
+     "line": 58,
+     "endLine": 58,
+     "status": "ok",
+     "reason": null,
+     "f": 2.5118864315095824,
+     "re": 104.99999369042696,
+     "im": -0.025103080082282965,
+     "cycle": null
+    },
+    {
+     "rowId": "L59",
+     "line": 59,
+     "endLine": 59,
+     "status": "ok",
+     "reason": null,
+     "f": 1.9952623149688788,
+     "re": 104.99999601892847,
+     "im": -0.019940085752499205,
+     "cycle": null
+    },
+    {
+     "rowId": "L60",
+     "line": 60,
+     "endLine": 60,
+     "status": "ok",
+     "reason": null,
+     "f": 1.584893192461114,
+     "re": 104.99999748811364,
+     "im": -0.015838973348883654,
+     "cycle": null
+    },
+    {
+     "rowId": "L61",
+     "line": 61,
+     "endLine": 61,
+     "status": "ok",
+     "reason": null,
+     "f": 1.2589254117941662,
+     "re": 104.99999841510683,
+     "im": -0.012581343856765213,
+     "cycle": null
+    },
+    {
+     "rowId": "L62",
+     "line": 62,
+     "endLine": 62,
+     "status": "ok",
+     "reason": null,
+     "f": 1,
+     "re": 104.99999900000002,
+     "im": -0.009993716714692822,
+     "cycle": null
+    }
+   ],
+   "warnings": [],
+   "visible": true,
+   "slot": 3,
+   "analysis": {
+    "method": "auto",
+    "take": "total",
+    "fmin": "",
+    "fmax": "",
+    "blank": "",
+    "manualR": "",
+    "pointRow": null,
+    "geometry": {
+     "kind": "through",
+     "thick": "50",
+     "area": "1",
+     "gap": "",
+     "width": "",
+     "dThick": "",
+     "dArea": "2",
+     "dGap": "",
+     "dWidth": ""
+    }
+   },
+   "result": {
+    "inputs": {
+     "data": {
+      "sha256": "5b9d216c687bd2ae532457668d2e87fae3922fa36333ef65c94ca18ae747b5f1",
+      "settings": {
+       "version": 1,
+       "delimiter": ",",
+       "headerLine": 1,
+       "decimal": ".",
+       "f": {
+        "col": 0,
+        "unit": "Hz"
+       },
+       "re": {
+        "col": 1,
+        "unit": "ohm"
+       },
+       "im": {
+        "col": 2,
+        "unit": "ohm",
+        "sign": "im"
+       },
+       "cycle": {
+        "col": null
+       },
+       "nyquistOnly": false,
+       "splitRestarts": false
+      },
+      "cycle": null,
+      "sweep": null,
+      "importer": 1
+     },
+     "method": "auto",
+     "fmin": "",
+     "fmax": "",
+     "blank": "",
+     "geometry": {
+      "kind": "through",
+      "thick": "50",
+      "area": "1",
+      "dThick": "",
+      "dArea": "2"
+     },
+     "library": "499e6c1ce234b2659279b90aa057faf85705392a"
+    },
+    "computedAt": "2026-12-20T00:00:00.000Z",
+    "app": "0.1.0",
+    "tool": "MEMBRANE-01 (KPA Library 499e6c1)",
+    "R": 5.015846420436223,
+    "quantity": "total",
+    "used": "hf",
+    "kind": "graphical estimate",
+    "note": "high-frequency intercept (zero crossing of −Z″ after removing the cable inductance)",
+    "window": {
+     "fmin": null,
+     "fmax": null,
+     "points": 61,
+     "fLow": 1,
+     "fHigh": 1000000
+    },
+    "blank": null,
+    "marker": 5.015846420436223,
+    "rejected": null,
+    "flagged": false,
+    "warnings": [
+     "The uncertainty covers only: area."
+    ],
+    "sigma": 0.000996840728541516,
+    "sigmaSm": 0.09968407285415161,
+    "uRel": 0.02,
+    "geometry": {
+     "kind": "through",
+     "thick": 50,
+     "area": 1,
+     "dArea": 2
+    },
+    "sigmaError": null,
+    "uFrom": [
+     "area"
+    ]
+   }
+  }
+ ],
+ "view": {
+  "activeId": "S3",
+  "tab": "results"
+ }
+}

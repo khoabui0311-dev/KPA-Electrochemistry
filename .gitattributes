@@ -1,1 +1,5 @@
 fixtures/synthetic/import/* -text
+fixtures/synthetic/xlsx/* -text
+app/demo/* -text
+app/lib/* -text
+*.cmd text eol=crlf

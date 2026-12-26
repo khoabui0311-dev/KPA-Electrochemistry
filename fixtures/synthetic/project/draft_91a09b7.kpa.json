@@ -1,0 +1,2647 @@
+{
+ "format": "kpa-electrochemistry-project",
+ "version": 4,
+ "savedAt": "2026-12-20T10:00:00.000Z",
+ "app": "1.1.0-rc.8",
+ "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+ "name": "Drafts 91a09b7",
+ "nextId": 15,
+ "files": [
+  {
+   "id": "F1",
+   "name": "dash.xlsx",
+   "source": "file",
+   "sha256": "1c4f18db238c682c6894f9902e0617ff471eccf27102930f3c6071ef5cd527d8",
+   "size": 23139,
+   "base64": "UEsDBBQAAAgAAAAAIQAjr30gqAAAAKgAAAALAAAAX3JlbHMvLnJlbHM8UmVsYXRpb25zaGlwcz48UmVsYXRpb25zaGlwIElkPSJhIiBUeXBlPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzL29mZmljZURvY3VtZW50IiBUYXJnZXQ9InhsL3dvcmtib29rLnhtbCIvPjwvUmVsYXRpb25zaGlwcz5QSwMEFAAACAAAAAAhAKWOTe0zAQAAMwEAAA8AAAB4bC93b3JrYm9vay54bWw8d29ya2Jvb2sgeG1sbnM9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9zcHJlYWRzaGVldG1sLzIwMDYvbWFpbiIgeG1sbnM6cj0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcyI+PHNoZWV0cz48c2hlZXQgbmFtZT0iQ2VsbCIgc2hlZXRJZD0iMSIgcjppZD0icjAiLz48c2hlZXQgbmFtZT0iQ1YiIHNoZWV0SWQ9IjIiIHI6aWQ9InIxIi8+PHNoZWV0IG5hbWU9Ik1peGVkIiBzaGVldElkPSIzIiByOmlkPSJyMiIvPjwvc2hlZXRzPjwvd29ya2Jvb2s+UEsDBBQAAAgAAAAAIQBlNYijMQIAADECAAAaAAAAeGwvX3JlbHMvd29ya2Jvb2sueG1sLnJlbHM8UmVsYXRpb25zaGlwcz48UmVsYXRpb25zaGlwIElkPSJyMCIgVHlwZT0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcy93b3Jrc2hlZXQiIFRhcmdldD0id29ya3NoZWV0cy9zMC54bWwiLz48UmVsYXRpb25zaGlwIElkPSJyMSIgVHlwZT0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcy93b3Jrc2hlZXQiIFRhcmdldD0id29ya3NoZWV0cy9zMS54bWwiLz48UmVsYXRpb25zaGlwIElkPSJyMiIgVHlwZT0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcy93b3Jrc2hlZXQiIFRhcmdldD0id29ya3NoZWV0cy9zMi54bWwiLz48UmVsYXRpb25zaGlwIElkPSJzdCIgVHlwZT0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcy9zdHlsZXMiIFRhcmdldD0ic3R5bGVzLnhtbCIvPjwvUmVsYXRpb25zaGlwcz5QSwMEFAAACAAAAAAhAEV2rYwNAAAADQAAAA0AAAB4bC9zdHlsZXMueG1sPHN0eWxlU2hlZXQvPlBLAwQUAAAIAAAAACEAXnyt6/YRAAD2EQAAFAAAAHhsL3dvcmtzaGVldHMvczAueG1sPHdvcmtzaGVldCB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3NwcmVhZHNoZWV0bWwvMjAwNi9tYWluIiB4bWxuczpyPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzIj48c2hlZXREYXRhPjxyb3cgcj0iMSI+PGMgcj0iQTEiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkNlbGwgdm9sdGFnZSAoVik8L3Q+PC9pcz48L2M+PGMgcj0iQjEiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkN1cnJlbnQgZGVuc2l0eSAoQS9jbTIpPC90PjwvaXM+PC9jPjxjIHI9IkMxIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5TYW1wbGU8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIyIj48YyByPSJBMiI+PHY+MS40ODEzPC92PjwvYz48YyByPSJCMiI+PHY+MC4wMTwvdj48L2M+PGMgcj0iQzIiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkE8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIzIj48YyByPSJBMyI+PHY+MS41Njg2PC92PjwvYz48YyByPSJCMyI+PHY+MC4xOTwvdj48L2M+PGMgcj0iQzMiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkE8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSI0Ij48YyByPSJBNCI+PHY+MS42MDY1PC92PjwvYz48YyByPSJCNCI+PHY+MC4zNzwvdj48L2M+PGMgcj0iQzQiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkE8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSI1Ij48YyByPSJBNSI+PHY+MS42Mzg1PC92PjwvYz48YyByPSJCNSI+PHY+MC41NTwvdj48L2M+PGMgcj0iQzUiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkE8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSI2Ij48YyByPSJBNiI+PHY+MS42NjgxPC92PjwvYz48YyByPSJCNiI+PHY+MC43Mzwvdj48L2M+PGMgcj0iQzYiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkE8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSI3Ij48YyByPSJBNyI+PHY+MS42OTYzPC92PjwvYz48YyByPSJCNyI+PHY+MC45MTwvdj48L2M+PGMgcj0iQzciIHQ9ImlubGluZVN0ciI+PGlzPjx0PkE8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSI4Ij48YyByPSJBOCI+PHY+MS43MjM2PC92PjwvYz48YyByPSJCOCI+PHY+MS4wOTwvdj48L2M+PGMgcj0iQzgiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkE8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSI5Ij48YyByPSJBOSI+PHY+MS43NTAzPC92PjwvYz48YyByPSJCOSI+PHY+MS4yNzwvdj48L2M+PGMgcj0iQzkiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkE8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMCI+PGMgcj0iQTEwIj48dj4xLjc3NjY8L3Y+PC9jPjxjIHI9IkIxMCI+PHY+MS40NTwvdj48L2M+PGMgcj0iQzEwIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5BPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTEiPjxjIHI9IkExMSI+PHY+MS44MDI1PC92PjwvYz48YyByPSJCMTEiPjx2PjEuNjM8L3Y+PC9jPjxjIHI9IkMxMSIgdD0iaW5saW5lU3RyIj48aXM+PHQ+QTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjEyIj48YyByPSJBMTIiPjx2PjEuODI4Mjwvdj48L2M+PGMgcj0iQjEyIj48dj4xLjgxPC92PjwvYz48YyByPSJDMTIiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkE8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMyI+PGMgcj0iQTEzIj48dj4xLjg1MzY8L3Y+PC9jPjxjIHI9IkIxMyI+PHY+MS45OTwvdj48L2M+PGMgcj0iQzEzIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5BPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTQiPjxjIHI9IkExNCI+PHY+MS40ODIxPC92PjwvYz48YyByPSJCMTQiPjx2PjAuMDE8L3Y+PC9jPjxjIHI9IkMxNCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+QjwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjE1Ij48YyByPSJBMTUiPjx2PjEuNTgzODwvdj48L2M+PGMgcj0iQjE1Ij48dj4wLjE5PC92PjwvYz48YyByPSJDMTUiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkI8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxNiI+PGMgcj0iQTE2Ij48dj4xLjYzNjE8L3Y+PC9jPjxjIHI9IkIxNiI+PHY+MC4zNzwvdj48L2M+PGMgcj0iQzE2IiB0PSJpbmxpbmVTdHIiPjxpcz48dD5CPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTciPjxjIHI9IkExNyI+PHY+MS42ODI1PC92PjwvYz48YyByPSJCMTciPjx2PjAuNTU8L3Y+PC9jPjxjIHI9IkMxNyIgdD0iaW5saW5lU3RyIj48aXM+PHQ+QjwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjE4Ij48YyByPSJBMTgiPjx2PjEuNzI2NTwvdj48L2M+PGMgcj0iQjE4Ij48dj4wLjczPC92PjwvYz48YyByPSJDMTgiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkI8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxOSI+PGMgcj0iQTE5Ij48dj4xLjc2OTE8L3Y+PC9jPjxjIHI9IkIxOSI+PHY+MC45MTwvdj48L2M+PGMgcj0iQzE5IiB0PSJpbmxpbmVTdHIiPjxpcz48dD5CPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMjAiPjxjIHI9IkEyMCI+PHY+MS44MTA4PC92PjwvYz48YyByPSJCMjAiPjx2PjEuMDk8L3Y+PC9jPjxjIHI9IkMyMCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+QjwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjIxIj48YyByPSJBMjEiPjx2PjEuODUxOTwvdj48L2M+PGMgcj0iQjIxIj48dj4xLjI3PC92PjwvYz48YyByPSJDMjEiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkI8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIyMiI+PGMgcj0iQTIyIj48dj4xLjg5MjY8L3Y+PC9jPjxjIHI9IkIyMiI+PHY+MS40NTwvdj48L2M+PGMgcj0iQzIyIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5CPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMjMiPjxjIHI9IkEyMyI+PHY+MS45MzI5PC92PjwvYz48YyByPSJCMjMiPjx2PjEuNjM8L3Y+PC9jPjxjIHI9IkMyMyIgdD0iaW5saW5lU3RyIj48aXM+PHQ+QjwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjI0Ij48YyByPSJBMjQiPjx2PjEuOTczPC92PjwvYz48YyByPSJCMjQiPjx2PjEuODE8L3Y+PC9jPjxjIHI9IkMyNCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+QjwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjI1Ij48YyByPSJBMjUiPjx2PjIuMDEyODwvdj48L2M+PGMgcj0iQjI1Ij48dj4xLjk5PC92PjwvYz48YyByPSJDMjUiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkI8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIyNiI+PGMgcj0iQTI2Ij48dj4xLjQ4MzU8L3Y+PC9jPjxjIHI9IkIyNiI+PHY+MC4wMTwvdj48L2M+PGMgcj0iQzI2IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMjciPjxjIHI9IkEyNyI+PHY+MS42MDk3PC92PjwvYz48YyByPSJCMjciPjx2PjAuMTk8L3Y+PC9jPjxjIHI9IkMyNyIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjI4Ij48YyByPSJBMjgiPjx2PjEuNjg2NDwvdj48L2M+PGMgcj0iQjI4Ij48dj4wLjM3PC92PjwvYz48YyByPSJDMjgiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIyOSI+PGMgcj0iQTI5Ij48dj4xLjc1NzM8L3Y+PC9jPjxjIHI9IkIyOSI+PHY+MC41NTwvdj48L2M+PGMgcj0iQzI5IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMzAiPjxjIHI9IkEzMCI+PHY+MS44MjU3PC92PjwvYz48YyByPSJCMzAiPjx2PjAuNzM8L3Y+PC9jPjxjIHI9IkMzMCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjMxIj48YyByPSJBMzEiPjx2PjEuODkyODwvdj48L2M+PGMgcj0iQjMxIj48dj4wLjkxPC92PjwvYz48YyByPSJDMzEiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIzMiI+PGMgcj0iQTMyIj48dj4xLjk1OTwvdj48L2M+PGMgcj0iQjMyIj48dj4xLjA5PC92PjwvYz48YyByPSJDMzIiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIzMyI+PGMgcj0iQTMzIj48dj4yLjAyNDY8L3Y+PC9jPjxjIHI9IkIzMyI+PHY+MS4yNzwvdj48L2M+PGMgcj0iQzMzIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMzQiPjxjIHI9IkEzNCI+PHY+Mi4wODk4PC92PjwvYz48YyByPSJCMzQiPjx2PjEuNDU8L3Y+PC9jPjxjIHI9IkMzNCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjM1Ij48YyByPSJBMzUiPjx2PjIuMTU0Njwvdj48L2M+PGMgcj0iQjM1Ij48dj4xLjYzPC92PjwvYz48YyByPSJDMzUiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIzNiI+PGMgcj0iQTM2Ij48dj4yLjIxOTE8L3Y+PC9jPjxjIHI9IkIzNiI+PHY+MS44MTwvdj48L2M+PGMgcj0iQzM2IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMzciPjxjIHI9IkEzNyI+PHY+Mi4yODM1PC92PjwvYz48YyByPSJCMzciPjx2PjEuOTk8L3Y+PC9jPjxjIHI9IkMzNyIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48L3NoZWV0RGF0YT48L3dvcmtzaGVldD5QSwMEFAAACAAAAAAhADI8f+VEMQAARDEAABQAAAB4bC93b3Jrc2hlZXRzL3MxLnhtbDx3b3Jrc2hlZXQgeG1sbnM9Imh0dHA6Ly9zY2hlbWFzLm9wZW54bWxmb3JtYXRzLm9yZy9zcHJlYWRzaGVldG1sLzIwMDYvbWFpbiIgeG1sbnM6cj0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL29mZmljZURvY3VtZW50LzIwMDYvcmVsYXRpb25zaGlwcyI+PHNoZWV0RGF0YT48cm93IHI9IjEiPjxjIHI9IkExIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5FIChWKTwvdD48L2lzPjwvYz48YyByPSJCMSIgdD0iaW5saW5lU3RyIj48aXM+PHQ+SSAobUEpPC90PjwvaXM+PC9jPjxjIHI9IkMxIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5TY2FuIHJhdGUgKG1WL3MpPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMiI+PGMgcj0iQTIiPjx2PjA8L3Y+PC9jPjxjIHI9IkIyIj48dj4wLjAxPC92PjwvYz48YyByPSJDMiI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMyI+PGMgcj0iQTMiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkIzIj48dj4wLjAxPC92PjwvYz48YyByPSJDMyI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNCI+PGMgcj0iQTQiPjx2PjAuMDQ8L3Y+PC9jPjxjIHI9IkI0Ij48dj4wLjAxPC92PjwvYz48YyByPSJDNCI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNSI+PGMgcj0iQTUiPjx2PjAuMDY8L3Y+PC9jPjxjIHI9IkI1Ij48dj4wLjAxPC92PjwvYz48YyByPSJDNSI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNiI+PGMgcj0iQTYiPjx2PjAuMDg8L3Y+PC9jPjxjIHI9IkI2Ij48dj4wLjAxPC92PjwvYz48YyByPSJDNiI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNyI+PGMgcj0iQTciPjx2PjAuMTwvdj48L2M+PGMgcj0iQjciPjx2PjAuMDE8L3Y+PC9jPjxjIHI9IkM3Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSI4Ij48YyByPSJBOCI+PHY+MC4xMjwvdj48L2M+PGMgcj0iQjgiPjx2PjAuMDE8L3Y+PC9jPjxjIHI9IkM4Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSI5Ij48YyByPSJBOSI+PHY+MC4xNDwvdj48L2M+PGMgcj0iQjkiPjx2PjAuMDE8L3Y+PC9jPjxjIHI9IkM5Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSIxMCI+PGMgcj0iQTEwIj48dj4wLjE2PC92PjwvYz48YyByPSJCMTAiPjx2PjAuMDE8L3Y+PC9jPjxjIHI9IkMxMCI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMTEiPjxjIHI9IkExMSI+PHY+MC4xODwvdj48L2M+PGMgcj0iQjExIj48dj4wLjAxPC92PjwvYz48YyByPSJDMTEiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjEyIj48YyByPSJBMTIiPjx2PjAuMjwvdj48L2M+PGMgcj0iQjEyIj48dj4wLjAxPC92PjwvYz48YyByPSJDMTIiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjEzIj48YyByPSJBMTMiPjx2PjAuMjI8L3Y+PC9jPjxjIHI9IkIxMyI+PHY+MC4wMTwvdj48L2M+PGMgcj0iQzEzIj48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSIxNCI+PGMgcj0iQTE0Ij48dj4wLjI0PC92PjwvYz48YyByPSJCMTQiPjx2PjAuMDE8L3Y+PC9jPjxjIHI9IkMxNCI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMTUiPjxjIHI9IkExNSI+PHY+MC4yNjwvdj48L2M+PGMgcj0iQjE1Ij48dj4wLjAxPC92PjwvYz48YyByPSJDMTUiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjE2Ij48YyByPSJBMTYiPjx2PjAuMjg8L3Y+PC9jPjxjIHI9IkIxNiI+PHY+MC4wMTwvdj48L2M+PGMgcj0iQzE2Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSIxNyI+PGMgcj0iQTE3Ij48dj4wLjM8L3Y+PC9jPjxjIHI9IkIxNyI+PHY+MC4wMTwvdj48L2M+PGMgcj0iQzE3Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSIxOCI+PGMgcj0iQTE4Ij48dj4wLjMyPC92PjwvYz48YyByPSJCMTgiPjx2PjAuMDE8L3Y+PC9jPjxjIHI9IkMxOCI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMTkiPjxjIHI9IkExOSI+PHY+MC4zNDwvdj48L2M+PGMgcj0iQjE5Ij48dj4wLjAxPC92PjwvYz48YyByPSJDMTkiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjIwIj48YyByPSJBMjAiPjx2PjAuMzY8L3Y+PC9jPjxjIHI9IkIyMCI+PHY+MC4wMTwvdj48L2M+PGMgcj0iQzIwIj48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSIyMSI+PGMgcj0iQTIxIj48dj4wLjM4PC92PjwvYz48YyByPSJCMjEiPjx2PjAuMDE8L3Y+PC9jPjxjIHI9IkMyMSI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMjIiPjxjIHI9IkEyMiI+PHY+MC40PC92PjwvYz48YyByPSJCMjIiPjx2Pi0wLjAxPC92PjwvYz48YyByPSJDMjIiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjIzIj48YyByPSJBMjMiPjx2PjAuMzg8L3Y+PC9jPjxjIHI9IkIyMyI+PHY+LTAuMDE8L3Y+PC9jPjxjIHI9IkMyMyI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMjQiPjxjIHI9IkEyNCI+PHY+MC4zNjwvdj48L2M+PGMgcj0iQjI0Ij48dj4tMC4wMTwvdj48L2M+PGMgcj0iQzI0Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSIyNSI+PGMgcj0iQTI1Ij48dj4wLjM0PC92PjwvYz48YyByPSJCMjUiPjx2Pi0wLjAxPC92PjwvYz48YyByPSJDMjUiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjI2Ij48YyByPSJBMjYiPjx2PjAuMzI8L3Y+PC9jPjxjIHI9IkIyNiI+PHY+LTAuMDE8L3Y+PC9jPjxjIHI9IkMyNiI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMjciPjxjIHI9IkEyNyI+PHY+MC4zPC92PjwvYz48YyByPSJCMjciPjx2Pi0wLjAxPC92PjwvYz48YyByPSJDMjciPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjI4Ij48YyByPSJBMjgiPjx2PjAuMjg8L3Y+PC9jPjxjIHI9IkIyOCI+PHY+LTAuMDE8L3Y+PC9jPjxjIHI9IkMyOCI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMjkiPjxjIHI9IkEyOSI+PHY+MC4yNjwvdj48L2M+PGMgcj0iQjI5Ij48dj4tMC4wMTwvdj48L2M+PGMgcj0iQzI5Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSIzMCI+PGMgcj0iQTMwIj48dj4wLjI0PC92PjwvYz48YyByPSJCMzAiPjx2Pi0wLjAxPC92PjwvYz48YyByPSJDMzAiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjMxIj48YyByPSJBMzEiPjx2PjAuMjI8L3Y+PC9jPjxjIHI9IkIzMSI+PHY+LTAuMDE8L3Y+PC9jPjxjIHI9IkMzMSI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMzIiPjxjIHI9IkEzMiI+PHY+MC4yPC92PjwvYz48YyByPSJCMzIiPjx2Pi0wLjAxPC92PjwvYz48YyByPSJDMzIiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjMzIj48YyByPSJBMzMiPjx2PjAuMTg8L3Y+PC9jPjxjIHI9IkIzMyI+PHY+LTAuMDE8L3Y+PC9jPjxjIHI9IkMzMyI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMzQiPjxjIHI9IkEzNCI+PHY+MC4xNjwvdj48L2M+PGMgcj0iQjM0Ij48dj4tMC4wMTwvdj48L2M+PGMgcj0iQzM0Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSIzNSI+PGMgcj0iQTM1Ij48dj4wLjE0PC92PjwvYz48YyByPSJCMzUiPjx2Pi0wLjAxPC92PjwvYz48YyByPSJDMzUiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjM2Ij48YyByPSJBMzYiPjx2PjAuMTI8L3Y+PC9jPjxjIHI9IkIzNiI+PHY+LTAuMDE8L3Y+PC9jPjxjIHI9IkMzNiI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMzciPjxjIHI9IkEzNyI+PHY+MC4xPC92PjwvYz48YyByPSJCMzciPjx2Pi0wLjAxPC92PjwvYz48YyByPSJDMzciPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjM4Ij48YyByPSJBMzgiPjx2PjAuMDg8L3Y+PC9jPjxjIHI9IkIzOCI+PHY+LTAuMDE8L3Y+PC9jPjxjIHI9IkMzOCI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMzkiPjxjIHI9IkEzOSI+PHY+MC4wNjwvdj48L2M+PGMgcj0iQjM5Ij48dj4tMC4wMTwvdj48L2M+PGMgcj0iQzM5Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSI0MCI+PGMgcj0iQTQwIj48dj4wLjA0PC92PjwvYz48YyByPSJCNDAiPjx2Pi0wLjAxPC92PjwvYz48YyByPSJDNDAiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjQxIj48YyByPSJBNDEiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkI0MSI+PHY+LTAuMDE8L3Y+PC9jPjxjIHI9IkM0MSI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNDIiPjxjIHI9IkE0MiI+PHY+MDwvdj48L2M+PGMgcj0iQjQyIj48dj4wLjAyPC92PjwvYz48YyByPSJDNDIiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjQzIj48YyByPSJBNDMiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkI0MyI+PHY+MC4wMjwvdj48L2M+PGMgcj0iQzQzIj48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI0NCI+PGMgcj0iQTQ0Ij48dj4wLjA0PC92PjwvYz48YyByPSJCNDQiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkM0NCI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNDUiPjxjIHI9IkE0NSI+PHY+MC4wNjwvdj48L2M+PGMgcj0iQjQ1Ij48dj4wLjAyPC92PjwvYz48YyByPSJDNDUiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjQ2Ij48YyByPSJBNDYiPjx2PjAuMDg8L3Y+PC9jPjxjIHI9IkI0NiI+PHY+MC4wMjwvdj48L2M+PGMgcj0iQzQ2Ij48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI0NyI+PGMgcj0iQTQ3Ij48dj4wLjE8L3Y+PC9jPjxjIHI9IkI0NyI+PHY+MC4wMjwvdj48L2M+PGMgcj0iQzQ3Ij48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI0OCI+PGMgcj0iQTQ4Ij48dj4wLjEyPC92PjwvYz48YyByPSJCNDgiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkM0OCI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNDkiPjxjIHI9IkE0OSI+PHY+MC4xNDwvdj48L2M+PGMgcj0iQjQ5Ij48dj4wLjAyPC92PjwvYz48YyByPSJDNDkiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjUwIj48YyByPSJBNTAiPjx2PjAuMTY8L3Y+PC9jPjxjIHI9IkI1MCI+PHY+MC4wMjwvdj48L2M+PGMgcj0iQzUwIj48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI1MSI+PGMgcj0iQTUxIj48dj4wLjE4PC92PjwvYz48YyByPSJCNTEiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkM1MSI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNTIiPjxjIHI9IkE1MiI+PHY+MC4yPC92PjwvYz48YyByPSJCNTIiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkM1MiI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNTMiPjxjIHI9IkE1MyI+PHY+MC4yMjwvdj48L2M+PGMgcj0iQjUzIj48dj4wLjAyPC92PjwvYz48YyByPSJDNTMiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjU0Ij48YyByPSJBNTQiPjx2PjAuMjQ8L3Y+PC9jPjxjIHI9IkI1NCI+PHY+MC4wMjwvdj48L2M+PGMgcj0iQzU0Ij48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI1NSI+PGMgcj0iQTU1Ij48dj4wLjI2PC92PjwvYz48YyByPSJCNTUiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkM1NSI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNTYiPjxjIHI9IkE1NiI+PHY+MC4yODwvdj48L2M+PGMgcj0iQjU2Ij48dj4wLjAyPC92PjwvYz48YyByPSJDNTYiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjU3Ij48YyByPSJBNTciPjx2PjAuMzwvdj48L2M+PGMgcj0iQjU3Ij48dj4wLjAyPC92PjwvYz48YyByPSJDNTciPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjU4Ij48YyByPSJBNTgiPjx2PjAuMzI8L3Y+PC9jPjxjIHI9IkI1OCI+PHY+MC4wMjwvdj48L2M+PGMgcj0iQzU4Ij48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI1OSI+PGMgcj0iQTU5Ij48dj4wLjM0PC92PjwvYz48YyByPSJCNTkiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkM1OSI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNjAiPjxjIHI9IkE2MCI+PHY+MC4zNjwvdj48L2M+PGMgcj0iQjYwIj48dj4wLjAyPC92PjwvYz48YyByPSJDNjAiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjYxIj48YyByPSJBNjEiPjx2PjAuMzg8L3Y+PC9jPjxjIHI9IkI2MSI+PHY+MC4wMjwvdj48L2M+PGMgcj0iQzYxIj48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI2MiI+PGMgcj0iQTYyIj48dj4wLjQ8L3Y+PC9jPjxjIHI9IkI2MiI+PHY+LTAuMDI8L3Y+PC9jPjxjIHI9IkM2MiI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNjMiPjxjIHI9IkE2MyI+PHY+MC4zODwvdj48L2M+PGMgcj0iQjYzIj48dj4tMC4wMjwvdj48L2M+PGMgcj0iQzYzIj48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI2NCI+PGMgcj0iQTY0Ij48dj4wLjM2PC92PjwvYz48YyByPSJCNjQiPjx2Pi0wLjAyPC92PjwvYz48YyByPSJDNjQiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjY1Ij48YyByPSJBNjUiPjx2PjAuMzQ8L3Y+PC9jPjxjIHI9IkI2NSI+PHY+LTAuMDI8L3Y+PC9jPjxjIHI9IkM2NSI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNjYiPjxjIHI9IkE2NiI+PHY+MC4zMjwvdj48L2M+PGMgcj0iQjY2Ij48dj4tMC4wMjwvdj48L2M+PGMgcj0iQzY2Ij48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI2NyI+PGMgcj0iQTY3Ij48dj4wLjM8L3Y+PC9jPjxjIHI9IkI2NyI+PHY+LTAuMDI8L3Y+PC9jPjxjIHI9IkM2NyI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNjgiPjxjIHI9IkE2OCI+PHY+MC4yODwvdj48L2M+PGMgcj0iQjY4Ij48dj4tMC4wMjwvdj48L2M+PGMgcj0iQzY4Ij48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI2OSI+PGMgcj0iQTY5Ij48dj4wLjI2PC92PjwvYz48YyByPSJCNjkiPjx2Pi0wLjAyPC92PjwvYz48YyByPSJDNjkiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjcwIj48YyByPSJBNzAiPjx2PjAuMjQ8L3Y+PC9jPjxjIHI9IkI3MCI+PHY+LTAuMDI8L3Y+PC9jPjxjIHI9IkM3MCI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNzEiPjxjIHI9IkE3MSI+PHY+MC4yMjwvdj48L2M+PGMgcj0iQjcxIj48dj4tMC4wMjwvdj48L2M+PGMgcj0iQzcxIj48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI3MiI+PGMgcj0iQTcyIj48dj4wLjI8L3Y+PC9jPjxjIHI9IkI3MiI+PHY+LTAuMDI8L3Y+PC9jPjxjIHI9IkM3MiI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNzMiPjxjIHI9IkE3MyI+PHY+MC4xODwvdj48L2M+PGMgcj0iQjczIj48dj4tMC4wMjwvdj48L2M+PGMgcj0iQzczIj48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI3NCI+PGMgcj0iQTc0Ij48dj4wLjE2PC92PjwvYz48YyByPSJCNzQiPjx2Pi0wLjAyPC92PjwvYz48YyByPSJDNzQiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9Ijc1Ij48YyByPSJBNzUiPjx2PjAuMTQ8L3Y+PC9jPjxjIHI9IkI3NSI+PHY+LTAuMDI8L3Y+PC9jPjxjIHI9IkM3NSI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNzYiPjxjIHI9IkE3NiI+PHY+MC4xMjwvdj48L2M+PGMgcj0iQjc2Ij48dj4tMC4wMjwvdj48L2M+PGMgcj0iQzc2Ij48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI3NyI+PGMgcj0iQTc3Ij48dj4wLjE8L3Y+PC9jPjxjIHI9IkI3NyI+PHY+LTAuMDI8L3Y+PC9jPjxjIHI9IkM3NyI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNzgiPjxjIHI9IkE3OCI+PHY+MC4wODwvdj48L2M+PGMgcj0iQjc4Ij48dj4tMC4wMjwvdj48L2M+PGMgcj0iQzc4Ij48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI3OSI+PGMgcj0iQTc5Ij48dj4wLjA2PC92PjwvYz48YyByPSJCNzkiPjx2Pi0wLjAyPC92PjwvYz48YyByPSJDNzkiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjgwIj48YyByPSJBODAiPjx2PjAuMDQ8L3Y+PC9jPjxjIHI9IkI4MCI+PHY+LTAuMDI8L3Y+PC9jPjxjIHI9IkM4MCI+PHY+MjA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iODEiPjxjIHI9IkE4MSI+PHY+MC4wMjwvdj48L2M+PGMgcj0iQjgxIj48dj4tMC4wMjwvdj48L2M+PGMgcj0iQzgxIj48dj4yMDwvdj48L2M+PC9yb3c+PHJvdyByPSI4MiI+PGMgcj0iQTgyIj48dj4wPC92PjwvYz48YyByPSJCODIiPjx2PjAuMDc8L3Y+PC9jPjxjIHI9IkM4MiIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjgzIj48YyByPSJBODMiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkI4MyI+PHY+MC4wNzwvdj48L2M+PGMgcj0iQzgzIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iODQiPjxjIHI9IkE4NCI+PHY+MC4wNDwvdj48L2M+PGMgcj0iQjg0Ij48dj4wLjA3PC92PjwvYz48YyByPSJDODQiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSI4NSI+PGMgcj0iQTg1Ij48dj4wLjA2PC92PjwvYz48YyByPSJCODUiPjx2PjAuMDc8L3Y+PC9jPjxjIHI9IkM4NSIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9Ijg2Ij48YyByPSJBODYiPjx2PjAuMDg8L3Y+PC9jPjxjIHI9IkI4NiI+PHY+MC4wNzwvdj48L2M+PGMgcj0iQzg2IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iODciPjxjIHI9IkE4NyI+PHY+MC4xPC92PjwvYz48YyByPSJCODciPjx2PjAuMDc8L3Y+PC9jPjxjIHI9IkM4NyIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9Ijg4Ij48YyByPSJBODgiPjx2PjAuMTI8L3Y+PC9jPjxjIHI9IkI4OCI+PHY+MC4wNzwvdj48L2M+PGMgcj0iQzg4IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iODkiPjxjIHI9IkE4OSI+PHY+MC4xNDwvdj48L2M+PGMgcj0iQjg5Ij48dj4wLjA3PC92PjwvYz48YyByPSJDODkiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSI5MCI+PGMgcj0iQTkwIj48dj4wLjE2PC92PjwvYz48YyByPSJCOTAiPjx2PjAuMDc8L3Y+PC9jPjxjIHI9IkM5MCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjkxIj48YyByPSJBOTEiPjx2PjAuMTg8L3Y+PC9jPjxjIHI9IkI5MSI+PHY+MC4wNzwvdj48L2M+PGMgcj0iQzkxIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iOTIiPjxjIHI9IkE5MiI+PHY+MC4yPC92PjwvYz48YyByPSJCOTIiPjx2PjAuMDc8L3Y+PC9jPjxjIHI9IkM5MiIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjkzIj48YyByPSJBOTMiPjx2PjAuMjI8L3Y+PC9jPjxjIHI9IkI5MyI+PHY+MC4wNzwvdj48L2M+PGMgcj0iQzkzIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iOTQiPjxjIHI9IkE5NCI+PHY+MC4yNDwvdj48L2M+PGMgcj0iQjk0Ij48dj4wLjA3PC92PjwvYz48YyByPSJDOTQiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSI5NSI+PGMgcj0iQTk1Ij48dj4wLjI2PC92PjwvYz48YyByPSJCOTUiPjx2PjAuMDc8L3Y+PC9jPjxjIHI9IkM5NSIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9Ijk2Ij48YyByPSJBOTYiPjx2PjAuMjg8L3Y+PC9jPjxjIHI9IkI5NiI+PHY+MC4wNzwvdj48L2M+PGMgcj0iQzk2IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iOTciPjxjIHI9IkE5NyI+PHY+MC4zPC92PjwvYz48YyByPSJCOTciPjx2PjAuMDc8L3Y+PC9jPjxjIHI9IkM5NyIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9Ijk4Ij48YyByPSJBOTgiPjx2PjAuMzI8L3Y+PC9jPjxjIHI9IkI5OCI+PHY+MC4wNzwvdj48L2M+PGMgcj0iQzk4IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iOTkiPjxjIHI9IkE5OSI+PHY+MC4zNDwvdj48L2M+PGMgcj0iQjk5Ij48dj4wLjA3PC92PjwvYz48YyByPSJDOTkiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMDAiPjxjIHI9IkExMDAiPjx2PjAuMzY8L3Y+PC9jPjxjIHI9IkIxMDAiPjx2PjAuMDc8L3Y+PC9jPjxjIHI9IkMxMDAiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMDEiPjxjIHI9IkExMDEiPjx2PjAuMzg8L3Y+PC9jPjxjIHI9IkIxMDEiPjx2PjAuMDc8L3Y+PC9jPjxjIHI9IkMxMDEiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMDIiPjxjIHI9IkExMDIiPjx2PjAuNDwvdj48L2M+PGMgcj0iQjEwMiI+PHY+LTAuMDc8L3Y+PC9jPjxjIHI9IkMxMDIiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMDMiPjxjIHI9IkExMDMiPjx2PjAuMzg8L3Y+PC9jPjxjIHI9IkIxMDMiPjx2Pi0wLjA3PC92PjwvYz48YyByPSJDMTAzIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTA0Ij48YyByPSJBMTA0Ij48dj4wLjM2PC92PjwvYz48YyByPSJCMTA0Ij48dj4tMC4wNzwvdj48L2M+PGMgcj0iQzEwNCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjEwNSI+PGMgcj0iQTEwNSI+PHY+MC4zNDwvdj48L2M+PGMgcj0iQjEwNSI+PHY+LTAuMDc8L3Y+PC9jPjxjIHI9IkMxMDUiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMDYiPjxjIHI9IkExMDYiPjx2PjAuMzI8L3Y+PC9jPjxjIHI9IkIxMDYiPjx2Pi0wLjA3PC92PjwvYz48YyByPSJDMTA2IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTA3Ij48YyByPSJBMTA3Ij48dj4wLjM8L3Y+PC9jPjxjIHI9IkIxMDciPjx2Pi0wLjA3PC92PjwvYz48YyByPSJDMTA3IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTA4Ij48YyByPSJBMTA4Ij48dj4wLjI4PC92PjwvYz48YyByPSJCMTA4Ij48dj4tMC4wNzwvdj48L2M+PGMgcj0iQzEwOCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjEwOSI+PGMgcj0iQTEwOSI+PHY+MC4yNjwvdj48L2M+PGMgcj0iQjEwOSI+PHY+LTAuMDc8L3Y+PC9jPjxjIHI9IkMxMDkiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMTAiPjxjIHI9IkExMTAiPjx2PjAuMjQ8L3Y+PC9jPjxjIHI9IkIxMTAiPjx2Pi0wLjA3PC92PjwvYz48YyByPSJDMTEwIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTExIj48YyByPSJBMTExIj48dj4wLjIyPC92PjwvYz48YyByPSJCMTExIj48dj4tMC4wNzwvdj48L2M+PGMgcj0iQzExMSIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjExMiI+PGMgcj0iQTExMiI+PHY+MC4yPC92PjwvYz48YyByPSJCMTEyIj48dj4tMC4wNzwvdj48L2M+PGMgcj0iQzExMiIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjExMyI+PGMgcj0iQTExMyI+PHY+MC4xODwvdj48L2M+PGMgcj0iQjExMyI+PHY+LTAuMDc8L3Y+PC9jPjxjIHI9IkMxMTMiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMTQiPjxjIHI9IkExMTQiPjx2PjAuMTY8L3Y+PC9jPjxjIHI9IkIxMTQiPjx2Pi0wLjA3PC92PjwvYz48YyByPSJDMTE0IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTE1Ij48YyByPSJBMTE1Ij48dj4wLjE0PC92PjwvYz48YyByPSJCMTE1Ij48dj4tMC4wNzwvdj48L2M+PGMgcj0iQzExNSIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjExNiI+PGMgcj0iQTExNiI+PHY+MC4xMjwvdj48L2M+PGMgcj0iQjExNiI+PHY+LTAuMDc8L3Y+PC9jPjxjIHI9IkMxMTYiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMTciPjxjIHI9IkExMTciPjx2PjAuMTwvdj48L2M+PGMgcj0iQjExNyI+PHY+LTAuMDc8L3Y+PC9jPjxjIHI9IkMxMTciIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMTgiPjxjIHI9IkExMTgiPjx2PjAuMDg8L3Y+PC9jPjxjIHI9IkIxMTgiPjx2Pi0wLjA3PC92PjwvYz48YyByPSJDMTE4IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTE5Ij48YyByPSJBMTE5Ij48dj4wLjA2PC92PjwvYz48YyByPSJCMTE5Ij48dj4tMC4wNzwvdj48L2M+PGMgcj0iQzExOSIgdD0iaW5saW5lU3RyIj48aXM+PHQ+LTwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjEyMCI+PGMgcj0iQTEyMCI+PHY+MC4wNDwvdj48L2M+PGMgcj0iQjEyMCI+PHY+LTAuMDc8L3Y+PC9jPjxjIHI9IkMxMjAiIHQ9ImlubGluZVN0ciI+PGlzPjx0Pi08L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxMjEiPjxjIHI9IkExMjEiPjx2PjAuMDI8L3Y+PC9jPjxjIHI9IkIxMjEiPjx2Pi0wLjA3PC92PjwvYz48YyByPSJDMTIxIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4tPC90PjwvaXM+PC9jPjwvcm93Pjwvc2hlZXREYXRhPjwvd29ya3NoZWV0PlBLAwQUAAAIAAAAACEAsUo7XuwPAADsDwAAFAAAAHhsL3dvcmtzaGVldHMvczIueG1sPHdvcmtzaGVldCB4bWxucz0iaHR0cDovL3NjaGVtYXMub3BlbnhtbGZvcm1hdHMub3JnL3NwcmVhZHNoZWV0bWwvMjAwNi9tYWluIiB4bWxuczpyPSJodHRwOi8vc2NoZW1hcy5vcGVueG1sZm9ybWF0cy5vcmcvb2ZmaWNlRG9jdW1lbnQvMjAwNi9yZWxhdGlvbnNoaXBzIj48c2hlZXREYXRhPjxyb3cgcj0iMSI+PGMgcj0iQTEiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkNlbGwgdm9sdGFnZSAoVik8L3Q+PC9pcz48L2M+PGMgcj0iQjEiIHQ9ImlubGluZVN0ciI+PGlzPjx0PkN1cnJlbnQgZGVuc2l0eSAoQS9jbTIpPC90PjwvaXM+PC9jPjxjIHI9IkMxIiB0PSJpbmxpbmVTdHIiPjxpcz48dD5TYW1wbGU8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIyIj48YyByPSJBMiI+PHY+MS40ODEzPC92PjwvYz48YyByPSJCMiI+PHY+MC4wMTwvdj48L2M+PGMgcj0iQzIiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjMiPjxjIHI9IkEzIj48dj4xLjU2ODY8L3Y+PC9jPjxjIHI9IkIzIj48dj4wLjE5PC92PjwvYz48YyByPSJDMyI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNCI+PGMgcj0iQTQiPjx2PjEuNjA2NTwvdj48L2M+PGMgcj0iQjQiPjx2PjAuMzc8L3Y+PC9jPjxjIHI9IkM0Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSI1Ij48YyByPSJBNSI+PHY+MS42Mzg1PC92PjwvYz48YyByPSJCNSI+PHY+MC41NTwvdj48L2M+PGMgcj0iQzUiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjYiPjxjIHI9IkE2Ij48dj4xLjY2ODE8L3Y+PC9jPjxjIHI9IkI2Ij48dj4wLjczPC92PjwvYz48YyByPSJDNiI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iNyI+PGMgcj0iQTciPjx2PjEuNjk2Mzwvdj48L2M+PGMgcj0iQjciPjx2PjAuOTE8L3Y+PC9jPjxjIHI9IkM3Ij48dj4xMDwvdj48L2M+PC9yb3c+PHJvdyByPSI4Ij48YyByPSJBOCI+PHY+MS43MjM2PC92PjwvYz48YyByPSJCOCI+PHY+MS4wOTwvdj48L2M+PGMgcj0iQzgiPjx2PjEwPC92PjwvYz48L3Jvdz48cm93IHI9IjkiPjxjIHI9IkE5Ij48dj4xLjc1MDM8L3Y+PC9jPjxjIHI9IkI5Ij48dj4xLjI3PC92PjwvYz48YyByPSJDOSI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMTAiPjxjIHI9IkExMCI+PHY+MS43NzY2PC92PjwvYz48YyByPSJCMTAiPjx2PjEuNDU8L3Y+PC9jPjxjIHI9IkMxMCI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMTEiPjxjIHI9IkExMSI+PHY+MS44MDI1PC92PjwvYz48YyByPSJCMTEiPjx2PjEuNjM8L3Y+PC9jPjxjIHI9IkMxMSI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMTIiPjxjIHI9IkExMiI+PHY+MS44MjgyPC92PjwvYz48YyByPSJCMTIiPjx2PjEuODE8L3Y+PC9jPjxjIHI9IkMxMiI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMTMiPjxjIHI9IkExMyI+PHY+MS44NTM2PC92PjwvYz48YyByPSJCMTMiPjx2PjEuOTk8L3Y+PC9jPjxjIHI9IkMxMyI+PHY+MTA8L3Y+PC9jPjwvcm93Pjxyb3cgcj0iMTQiPjxjIHI9IkExNCI+PHY+MS40ODE4PC92PjwvYz48YyByPSJCMTQiPjx2PjAuMTwvdj48L2M+PGMgcj0iQzE0IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4xMDwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjE1Ij48YyByPSJBMTUiPjx2PjEuNTc4MTwvdj48L2M+PGMgcj0iQjE1Ij48dj4wLjI4PC92PjwvYz48YyByPSJDMTUiIHQ9ImlubGluZVN0ciI+PGlzPjx0PjEwPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMTYiPjxjIHI9IkExNiI+PHY+MS42MjU8L3Y+PC9jPjxjIHI9IkIxNiI+PHY+MC40Njwvdj48L2M+PGMgcj0iQzE2IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4xMDwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjE3Ij48YyByPSJBMTciPjx2PjEuNjY2PC92PjwvYz48YyByPSJCMTciPjx2PjAuNjQ8L3Y+PC9jPjxjIHI9IkMxNyIgdD0iaW5saW5lU3RyIj48aXM+PHQ+MTA8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIxOCI+PGMgcj0iQTE4Ij48dj4xLjcwNDY8L3Y+PC9jPjxjIHI9IkIxOCI+PHY+MC44Mjwvdj48L2M+PGMgcj0iQzE4IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4xMDwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjE5Ij48YyByPSJBMTkiPjx2PjEuNzQxODwvdj48L2M+PGMgcj0iQjE5Ij48dj4xPC92PjwvYz48YyByPSJDMTkiIHQ9ImlubGluZVN0ciI+PGlzPjx0PjEwPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMjAiPjxjIHI9IkEyMCI+PHY+MS43NzgxPC92PjwvYz48YyByPSJCMjAiPjx2PjEuMTg8L3Y+PC9jPjxjIHI9IkMyMCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+MTA8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIyMSI+PGMgcj0iQTIxIj48dj4xLjgxMzg8L3Y+PC9jPjxjIHI9IkIyMSI+PHY+MS4zNjwvdj48L2M+PGMgcj0iQzIxIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4xMDwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjIyIj48YyByPSJBMjIiPjx2PjEuODQ5MTwvdj48L2M+PGMgcj0iQjIyIj48dj4xLjU0PC92PjwvYz48YyByPSJDMjIiIHQ9ImlubGluZVN0ciI+PGlzPjx0PjEwPC90PjwvaXM+PC9jPjwvcm93Pjxyb3cgcj0iMjMiPjxjIHI9IkEyMyI+PHY+MS44ODQ8L3Y+PC9jPjxjIHI9IkIyMyI+PHY+MS43Mjwvdj48L2M+PGMgcj0iQzIzIiB0PSJpbmxpbmVTdHIiPjxpcz48dD4xMDwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjI0Ij48YyByPSJBMjQiPjx2PjEuOTE4Nzwvdj48L2M+PGMgcj0iQjI0Ij48dj4xLjk8L3Y+PC9jPjxjIHI9IkMyNCIgdD0iaW5saW5lU3RyIj48aXM+PHQ+MTA8L3Q+PC9pcz48L2M+PC9yb3c+PHJvdyByPSIyNSI+PGMgcj0iQTI1Ij48dj4xLjk1MzE8L3Y+PC9jPjxjIHI9IkIyNSI+PHY+Mi4wODwvdj48L2M+PGMgcj0iQzI1IiB0PSJpbmxpbmVTdHIiPjxpcz48dD4xMDwvdD48L2lzPjwvYz48L3Jvdz48cm93IHI9IjI2Ij48YyByPSJBMjYiPjx2PjEuNDgyMzwvdj48L2M+PGMgcj0iQjI2Ij48dj4wLjAxPC92PjwvYz48YyByPSJDMjYiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjI3Ij48YyByPSJBMjciPjx2PjEuNTg3Njwvdj48L2M+PGMgcj0iQjI3Ij48dj4wLjE5PC92PjwvYz48YyByPSJDMjciPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjI4Ij48YyByPSJBMjgiPjx2PjEuNjQzNTwvdj48L2M+PGMgcj0iQjI4Ij48dj4wLjM3PC92PjwvYz48YyByPSJDMjgiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjI5Ij48YyByPSJBMjkiPjx2PjEuNjkzNTwvdj48L2M+PGMgcj0iQjI5Ij48dj4wLjU1PC92PjwvYz48YyByPSJDMjkiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjMwIj48YyByPSJBMzAiPjx2PjEuNzQxMTwvdj48L2M+PGMgcj0iQjMwIj48dj4wLjczPC92PjwvYz48YyByPSJDMzAiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjMxIj48YyByPSJBMzEiPjx2PjEuNzg3Mzwvdj48L2M+PGMgcj0iQjMxIj48dj4wLjkxPC92PjwvYz48YyByPSJDMzEiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjMyIj48YyByPSJBMzIiPjx2PjEuODMyNjwvdj48L2M+PGMgcj0iQjMyIj48dj4xLjA5PC92PjwvYz48YyByPSJDMzIiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjMzIj48YyByPSJBMzMiPjx2PjEuODc3Mzwvdj48L2M+PGMgcj0iQjMzIj48dj4xLjI3PC92PjwvYz48YyByPSJDMzMiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjM0Ij48YyByPSJBMzQiPjx2PjEuOTIxNjwvdj48L2M+PGMgcj0iQjM0Ij48dj4xLjQ1PC92PjwvYz48YyByPSJDMzQiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjM1Ij48YyByPSJBMzUiPjx2PjEuOTY1NTwvdj48L2M+PGMgcj0iQjM1Ij48dj4xLjYzPC92PjwvYz48YyByPSJDMzUiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjM2Ij48YyByPSJBMzYiPjx2PjIuMDA5Mjwvdj48L2M+PGMgcj0iQjM2Ij48dj4xLjgxPC92PjwvYz48YyByPSJDMzYiPjx2PjIwPC92PjwvYz48L3Jvdz48cm93IHI9IjM3Ij48YyByPSJBMzciPjx2PjIuMDUyNjwvdj48L2M+PGMgcj0iQjM3Ij48dj4xLjk5PC92PjwvYz48YyByPSJDMzciPjx2PjIwPC92PjwvYz48L3Jvdz48L3NoZWV0RGF0YT48L3dvcmtzaGVldD5QSwECFAAUAAAIAAAAACEAI699IKgAAACoAAAACwAAAAAAAAAAAAAAAAAAAAAAX3JlbHMvLnJlbHNQSwECFAAUAAAIAAAAACEApY5N7TMBAAAzAQAADwAAAAAAAAAAAAAAAADRAAAAeGwvd29ya2Jvb2sueG1sUEsBAhQAFAAACAAAAAAhAGU1iKMxAgAAMQIAABoAAAAAAAAAAAAAAAAAMQIAAHhsL19yZWxzL3dvcmtib29rLnhtbC5yZWxzUEsBAhQAFAAACAAAAAAhAEV2rYwNAAAADQAAAA0AAAAAAAAAAAAAAAAAmgQAAHhsL3N0eWxlcy54bWxQSwECFAAUAAAIAAAAACEAXnyt6/YRAAD2EQAAFAAAAAAAAAAAAAAAAADSBAAAeGwvd29ya3NoZWV0cy9zMC54bWxQSwECFAAUAAAIAAAAACEAMjx/5UQxAABEMQAAFAAAAAAAAAAAAAAAAAD6FgAAeGwvd29ya3NoZWV0cy9zMS54bWxQSwECFAAUAAAIAAAAACEAsUo7XuwPAADsDwAAFAAAAAAAAAAAAAAAAABwSAAAeGwvd29ya3NoZWV0cy9zMi54bWxQSwUGAAAAAAcABwC/AQAAjlgAAAAA"
+  }
+ ],
+ "imports": [],
+ "spectra": [],
+ "series": [],
+ "doubts": {},
+ "seals": {},
+ "datasets": [
+  {
+   "id": "D2",
+   "fileId": "F1",
+   "name": "dash › Cell (Sample A)",
+   "kind": "iv",
+   "mapping": {
+    "v": 1,
+    "kind": "iv",
+    "delimiter": "\t",
+    "headerLine": 1,
+    "sheet": "Cell",
+    "decimal": ".",
+    "cols": {
+     "E": {
+      "col": 0,
+      "unit": "V"
+     },
+     "I": {
+      "col": 1,
+      "unit": "A/cm²"
+     }
+    },
+    "group": {
+     "col": 2,
+     "value": "A"
+    },
+    "ack": []
+   },
+   "meta": {},
+   "exclude": [],
+   "techs": {
+    "ely": true
+   },
+   "slot": 0
+  },
+  {
+   "id": "D3",
+   "fileId": "F1",
+   "name": "dash › Cell (Sample B)",
+   "kind": "iv",
+   "mapping": {
+    "v": 1,
+    "kind": "iv",
+    "delimiter": "\t",
+    "headerLine": 1,
+    "sheet": "Cell",
+    "decimal": ".",
+    "cols": {
+     "E": {
+      "col": 0,
+      "unit": "V"
+     },
+     "I": {
+      "col": 1,
+      "unit": "A/cm²"
+     }
+    },
+    "group": {
+     "col": 2,
+     "value": "B"
+    },
+    "ack": []
+   },
+   "meta": {},
+   "exclude": [],
+   "techs": {
+    "ely": false
+   },
+   "slot": 1
+  },
+  {
+   "id": "D4",
+   "fileId": "F1",
+   "name": "dash › Cell (Sample -)",
+   "kind": "iv",
+   "mapping": {
+    "v": 1,
+    "kind": "iv",
+    "delimiter": "\t",
+    "headerLine": 1,
+    "sheet": "Cell",
+    "decimal": ".",
+    "cols": {
+     "E": {
+      "col": 0,
+      "unit": "V"
+     },
+     "I": {
+      "col": 1,
+      "unit": "A/cm²"
+     }
+    },
+    "group": {
+     "col": 2,
+     "value": "-"
+    },
+    "ack": []
+   },
+   "meta": {},
+   "exclude": [],
+   "techs": {
+    "ely": false
+   },
+   "slot": 2
+  },
+  {
+   "id": "D5",
+   "fileId": "F1",
+   "name": "dash › CV (Scan rate (mV/s) 10)",
+   "kind": "cv",
+   "mapping": {
+    "v": 1,
+    "kind": "cv",
+    "delimiter": "\t",
+    "headerLine": 1,
+    "sheet": "CV",
+    "decimal": ".",
+    "cols": {
+     "E": {
+      "col": 0,
+      "unit": "V"
+     },
+     "I": {
+      "col": 1,
+      "unit": "mA"
+     },
+     "cycle": {
+      "col": null,
+      "unit": null
+     }
+    },
+    "group": {
+     "col": 2,
+     "value": "10"
+    },
+    "ack": []
+   },
+   "meta": {
+    "rate": "10"
+   },
+   "exclude": [],
+   "techs": {
+    "cv": true
+   },
+   "slot": 3
+  },
+  {
+   "id": "D6",
+   "fileId": "F1",
+   "name": "dash › CV (Scan rate (mV/s) 20)",
+   "kind": "cv",
+   "mapping": {
+    "v": 1,
+    "kind": "cv",
+    "delimiter": "\t",
+    "headerLine": 1,
+    "sheet": "CV",
+    "decimal": ".",
+    "cols": {
+     "E": {
+      "col": 0,
+      "unit": "V"
+     },
+     "I": {
+      "col": 1,
+      "unit": "mA"
+     },
+     "cycle": {
+      "col": null,
+      "unit": null
+     }
+    },
+    "group": {
+     "col": 2,
+     "value": "20"
+    },
+    "ack": []
+   },
+   "meta": {
+    "rate": "20"
+   },
+   "exclude": [],
+   "techs": {
+    "cv": true
+   },
+   "slot": 4
+  },
+  {
+   "id": "D7",
+   "fileId": "F1",
+   "name": "dash › CV (Scan rate (mV/s) -)",
+   "kind": "cv",
+   "mapping": {
+    "v": 1,
+    "kind": "cv",
+    "delimiter": "\t",
+    "headerLine": 1,
+    "sheet": "CV",
+    "decimal": ".",
+    "cols": {
+     "E": {
+      "col": 0,
+      "unit": "V"
+     },
+     "I": {
+      "col": 1,
+      "unit": "mA"
+     },
+     "cycle": {
+      "col": null,
+      "unit": null
+     }
+    },
+    "group": {
+     "col": 2,
+     "value": "-"
+    },
+    "ack": []
+   },
+   "meta": {},
+   "exclude": [],
+   "techs": {
+    "cv": false
+   },
+   "slot": 5
+  },
+  {
+   "id": "D8",
+   "fileId": "F1",
+   "name": "dash › Mixed (Sample 10)",
+   "kind": "iv",
+   "mapping": {
+    "v": 1,
+    "kind": "iv",
+    "delimiter": "\t",
+    "headerLine": 1,
+    "sheet": "Mixed",
+    "decimal": ".",
+    "cols": {
+     "E": {
+      "col": 0,
+      "unit": "V"
+     },
+     "I": {
+      "col": 1,
+      "unit": "A/cm²"
+     }
+    },
+    "group": {
+     "col": 2,
+     "value": "10"
+    },
+    "ack": []
+   },
+   "meta": {},
+   "exclude": [],
+   "techs": {
+    "ely": false
+   },
+   "slot": 6
+  },
+  {
+   "id": "D9",
+   "fileId": "F1",
+   "name": "dash › Mixed (Sample 20)",
+   "kind": "iv",
+   "mapping": {
+    "v": 1,
+    "kind": "iv",
+    "delimiter": "\t",
+    "headerLine": 1,
+    "sheet": "Mixed",
+    "decimal": ".",
+    "cols": {
+     "E": {
+      "col": 0,
+      "unit": "V"
+     },
+     "I": {
+      "col": 1,
+      "unit": "A/cm²"
+     }
+    },
+    "group": {
+     "col": 2,
+     "value": "20"
+    },
+    "ack": []
+   },
+   "meta": {},
+   "exclude": [],
+   "techs": {
+    "ely": false
+   },
+   "slot": 7
+  }
+ ],
+ "forms": {
+  "ely": {
+   "type": "water",
+   "catP": "H2",
+   "anP": "O2",
+   "T": "80",
+   "feC": "100",
+   "feA": "100",
+   "jT": "1"
+  },
+  "cv-cycles": {
+   "base": "none",
+   "peaks": "auto",
+   "smooth": "1"
+  }
+ },
+ "results": [
+  {
+   "id": "R10",
+   "workflow": "ely-cell",
+   "tech": "ely",
+   "title": "Full cell: losses, efficiency, energy",
+   "tool": "KPA-ECHEM-BASIC-01",
+   "simulated": false,
+   "app": "1.1.0-rc.8",
+   "kept": true,
+   "computedAt": "2026-12-20T10:00:00.000Z",
+   "inputs": {
+    "workflow": "ely-cell",
+    "version": 3,
+    "tool": "KPA-ECHEM-BASIC-01",
+    "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+    "params": {
+     "type": "water",
+     "catP": "H2",
+     "anP": "O2",
+     "target": "cat",
+     "T": "80",
+     "feC": "100",
+     "feA": "100",
+     "area": "",
+     "jT": "1",
+     "uT": "",
+     "lo": "",
+     "hi": "",
+     "flowC": "",
+     "concC": "",
+     "flowA": "",
+     "concA": ""
+    },
+    "use": [
+     "D4"
+    ],
+    "datasets": [
+     {
+      "id": "D4",
+      "sha256": "1c4f18db238c682c6894f9902e0617ff471eccf27102930f3c6071ef5cd527d8",
+      "mapping": {
+       "v": 1,
+       "kind": "iv",
+       "delimiter": "\t",
+       "headerLine": 1,
+       "sheet": "Cell",
+       "decimal": ".",
+       "cols": {
+        "E": {
+         "col": 0,
+         "unit": "V"
+        },
+        "I": {
+         "col": 1,
+         "unit": "A/cm²"
+        }
+       },
+       "group": {
+        "col": 2,
+        "value": "-"
+       }
+      },
+      "exclude": [],
+      "meta": {}
+     }
+    ]
+   },
+   "names": {
+    "D4": "dash › Cell (Sample -)"
+   },
+   "values": [
+    {
+     "of": "",
+     "name": "Reversible voltage E_rev",
+     "value": 1.1825,
+     "unit": "V",
+     "se": null,
+     "note": "at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C"
+    },
+    {
+     "of": "",
+     "name": "Thermoneutral voltage E_tn",
+     "value": 1.481,
+     "unit": "V",
+     "se": null,
+     "note": "value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C"
+    },
+    {
+     "of": "",
+     "name": "Energy counted for",
+     "value": "H₂",
+     "unit": "",
+     "se": null,
+     "note": "n = 2, M = 2.016 g/mol"
+    }
+   ],
+   "tables": [
+    {
+     "title": "At the chosen currents",
+     "columns": [
+      "Dataset",
+      "j (A/cm²)",
+      "U (V)",
+      "Kinetic loss (V)",
+      "Ohmic loss (V)",
+      "Rest (transport) (V)",
+      "Faradaic efficiency (%)",
+      "Energy efficiency, E_rev (%)",
+      "Energy efficiency, E_tn (%)",
+      "Energy (kWh/kg H₂)",
+      "H₂ (mmol/(h·cm²))",
+      "Saving against the reference (%)"
+     ],
+     "rows": [
+      [
+       "dash › Cell (Sample -)",
+       1,
+       1.9259,
+       null,
+       0,
+       0.7433999999999998,
+       100,
+       61.39986499818268,
+       76.89911210343217,
+       51.20731396020722,
+       18.655685405114223,
+       null
+      ]
+     ],
+     "note": "Efficiency on E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C. Efficiency on E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+    },
+    {
+     "title": "Kinetic lines",
+     "columns": [
+      "Dataset",
+      "Slope (mV/decade)",
+      "R²",
+      "from (A/cm²)",
+      "to (A/cm²)",
+      "Points",
+      "High-frequency resistance (Ω·cm²)"
+     ],
+     "rows": [
+      [
+       "dash › Cell (Sample -)",
+       null,
+       null,
+       null,
+       null,
+       null,
+       null
+      ]
+     ],
+     "note": ""
+    },
+    {
+     "title": "All figures of merit at 1 A/cm²",
+     "columns": [
+      "Dataset",
+      "ε HHV at 1 A/cm2 (%)",
+      "ε Gibbs at 1 A/cm2 (%)",
+      "kWh/kg H₂ at 1 A/cm2",
+      "H₂ at 1 A/cm2 (mmol/h/cm2)",
+      "H₂ at 1 A/cm2 (mg/h/cm2)",
+      "O₂ at 1 A/cm2 (mmol/h/cm2)",
+      "H₂O per kg H₂ (kg)",
+      "Kinetic at 1 A/cm2 (mV)",
+      "Ohmic at 1 A/cm2 (mV)",
+      "Mass transport at 1 A/cm2 (mV)"
+     ],
+     "rows": [
+      [
+       "dash › Cell (Sample -)",
+       76.89911210343217,
+       61.39986499818268,
+       51.20731396020722,
+       18.655685405114223,
+       37.609861776710275,
+       9.327842702557112,
+       8.936011904761905,
+       null,
+       0,
+       743.3999999999999
+      ]
+     ],
+     "note": "E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C. E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+    }
+   ],
+   "figures": [
+    {
+     "title": "Polarization",
+     "panels": [
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "Cell voltage (V)"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Cell (Sample -)",
+         "slot": 2,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.19,
+          0.37,
+          0.55,
+          0.73,
+          0.91,
+          1.09,
+          1.27,
+          1.45,
+          1.63,
+          1.81,
+          1.99
+         ],
+         "y": [
+          1.4835,
+          1.6097,
+          1.6864,
+          1.7573,
+          1.8257,
+          1.8928,
+          1.959,
+          2.0246,
+          2.0898,
+          2.1546,
+          2.2191,
+          2.2835
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Efficiency and energy",
+     "panels": [
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "Energy efficiency on E_rev (%)"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Cell (Sample -)",
+         "slot": 2,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.19,
+          0.37,
+          0.55,
+          0.73,
+          0.91,
+          1.09,
+          1.27,
+          1.45,
+          1.63,
+          1.81,
+          1.99
+         ],
+         "y": [
+          79.71014,
+          73.46089,
+          70.11978,
+          67.29073,
+          64.76968,
+          62.47358,
+          60.36243,
+          58.4066,
+          56.58436,
+          54.88258,
+          53.28737,
+          51.78454
+         ]
+        }
+       ]
+      },
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "kWh/kg H₂"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Cell (Sample -)",
+         "slot": 2,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.19,
+          0.37,
+          0.55,
+          0.73,
+          0.91,
+          1.09,
+          1.27,
+          1.45,
+          1.63,
+          1.81,
+          1.99
+         ],
+         "y": [
+          39.44444,
+          42.79994,
+          44.8393,
+          46.72445,
+          48.54312,
+          50.32723,
+          52.0874,
+          53.83163,
+          55.56521,
+          57.28817,
+          59.00314,
+          60.71546
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "warnings": [
+    "E_tn and its efficiency use the 25 °C value at 80 °C, and E_rev assumes the same constant ΔH and ΔS. This is an approximation: for liquid water the heat capacities lower E_tn by about 0.16 mV per °C above 25 °C.",
+    "dash › Cell (Sample -): no high-frequency resistance: the ohmic loss is contained in the kinetic and transport parts.",
+    "dash › Cell (Sample -): no kinetic line; the losses are not split.",
+    "Faradaic efficiency 100 % is your statement; energy per kg and efficiencies scale with it."
+   ],
+   "methods": [
+    "Cathode: 2 H+ + 2 e- → H2 (E_eq = 0.000 V vs RHE)",
+    "Anode: 2 H2O → O2 + 4 H+ + 4 e- (E_eq = 1.229 V vs RHE)",
+    "E_rev = E_eq,anode − E_eq,cathode = 1.229 V at 25 °C; E_rev(T) = E_rev − (E_tn − E_rev)(T − 25) / 298.15 = 1.183 V at 80 °C",
+    "U = E_rev + η_kinetic + j x HFR + η_mass transport",
+    "η_kinetic = a + b log10 j, fitted on U − j x HFR − E_rev at low current density",
+    "Energy efficiency = 1.481 V x FE / U (HHV) or E_rev x FE / U (Gibbs)",
+    "Energy = n F U / (M x FE) = 26.59 kWh kg-1 per volt for H2 at FE = 100%; production rate = j x FE / (n F); partial current density = j x FE",
+    "H2O used = 2 per O2 (4 e-)",
+    "E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C.",
+    "E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+   ],
+   "thinned": false,
+   "digest": "4a0d989f360a44ae99297c39d3f129deb1f6d92f454fd6dad5cd039c2bbf3be3",
+   "label": "dash"
+  },
+  {
+   "id": "R11",
+   "workflow": "ely-cell",
+   "tech": "ely",
+   "title": "Full cell: losses, efficiency, energy",
+   "tool": "KPA-ECHEM-BASIC-01",
+   "simulated": false,
+   "app": "1.1.0-rc.8",
+   "kept": true,
+   "computedAt": "2026-12-20T10:00:00.000Z",
+   "inputs": {
+    "workflow": "ely-cell",
+    "version": 3,
+    "tool": "KPA-ECHEM-BASIC-01",
+    "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+    "params": {
+     "type": "water",
+     "catP": "H2",
+     "anP": "O2",
+     "target": "cat",
+     "T": "80",
+     "feC": "100",
+     "feA": "100",
+     "area": "",
+     "jT": "1",
+     "uT": "",
+     "lo": "",
+     "hi": "",
+     "flowC": "",
+     "concC": "",
+     "flowA": "",
+     "concA": ""
+    },
+    "use": [
+     "D8"
+    ],
+    "datasets": [
+     {
+      "id": "D8",
+      "sha256": "1c4f18db238c682c6894f9902e0617ff471eccf27102930f3c6071ef5cd527d8",
+      "mapping": {
+       "v": 1,
+       "kind": "iv",
+       "delimiter": "\t",
+       "headerLine": 1,
+       "sheet": "Mixed",
+       "decimal": ".",
+       "cols": {
+        "E": {
+         "col": 0,
+         "unit": "V"
+        },
+        "I": {
+         "col": 1,
+         "unit": "A/cm²"
+        }
+       },
+       "group": {
+        "col": 2,
+        "value": "10"
+       }
+      },
+      "exclude": [],
+      "meta": {}
+     }
+    ]
+   },
+   "names": {
+    "D8": "dash › Mixed (Sample 10)"
+   },
+   "values": [
+    {
+     "of": "",
+     "name": "Reversible voltage E_rev",
+     "value": 1.1825,
+     "unit": "V",
+     "se": null,
+     "note": "at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C"
+    },
+    {
+     "of": "",
+     "name": "Thermoneutral voltage E_tn",
+     "value": 1.481,
+     "unit": "V",
+     "se": null,
+     "note": "value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C"
+    },
+    {
+     "of": "",
+     "name": "Energy counted for",
+     "value": "H₂",
+     "unit": "",
+     "se": null,
+     "note": "n = 2, M = 2.016 g/mol"
+    }
+   ],
+   "tables": [
+    {
+     "title": "At the chosen currents",
+     "columns": [
+      "Dataset",
+      "j (A/cm²)",
+      "U (V)",
+      "Kinetic loss (V)",
+      "Ohmic loss (V)",
+      "Rest (transport) (V)",
+      "Faradaic efficiency (%)",
+      "Energy efficiency, E_rev (%)",
+      "Energy efficiency, E_tn (%)",
+      "Energy (kWh/kg H₂)",
+      "H₂ (mmol/(h·cm²))",
+      "Saving against the reference (%)"
+     ],
+     "rows": [
+      [
+       "dash › Mixed (Sample 10)",
+       1,
+       1.7418,
+       null,
+       0,
+       0.5592999999999999,
+       100,
+       67.88953955678035,
+       85.0269835802044,
+       46.31232122949735,
+       18.655685405114223,
+       null
+      ]
+     ],
+     "note": "Efficiency on E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C. Efficiency on E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+    },
+    {
+     "title": "Kinetic lines",
+     "columns": [
+      "Dataset",
+      "Slope (mV/decade)",
+      "R²",
+      "from (A/cm²)",
+      "to (A/cm²)",
+      "Points",
+      "High-frequency resistance (Ω·cm²)"
+     ],
+     "rows": [
+      [
+       "dash › Mixed (Sample 10)",
+       null,
+       null,
+       null,
+       null,
+       null,
+       null
+      ]
+     ],
+     "note": ""
+    },
+    {
+     "title": "All figures of merit at 1 A/cm²",
+     "columns": [
+      "Dataset",
+      "ε HHV at 1 A/cm2 (%)",
+      "ε Gibbs at 1 A/cm2 (%)",
+      "kWh/kg H₂ at 1 A/cm2",
+      "H₂ at 1 A/cm2 (mmol/h/cm2)",
+      "H₂ at 1 A/cm2 (mg/h/cm2)",
+      "O₂ at 1 A/cm2 (mmol/h/cm2)",
+      "H₂O per kg H₂ (kg)",
+      "Kinetic at 1 A/cm2 (mV)",
+      "Ohmic at 1 A/cm2 (mV)",
+      "Mass transport at 1 A/cm2 (mV)"
+     ],
+     "rows": [
+      [
+       "dash › Mixed (Sample 10)",
+       85.0269835802044,
+       67.88953955678035,
+       46.31232122949735,
+       18.655685405114223,
+       37.609861776710275,
+       9.327842702557112,
+       8.936011904761905,
+       null,
+       0,
+       559.3
+      ]
+     ],
+     "note": "E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C. E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+    }
+   ],
+   "figures": [
+    {
+     "title": "Polarization",
+     "panels": [
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "Cell voltage (V)"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Mixed (Sample 10)",
+         "slot": 6,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.1,
+          0.19,
+          0.28,
+          0.37,
+          0.46,
+          0.55,
+          0.64,
+          0.73,
+          0.82,
+          0.91,
+          1,
+          1.09,
+          1.18,
+          1.27,
+          1.36,
+          1.45,
+          1.54,
+          1.63,
+          1.72,
+          1.81,
+          1.9,
+          1.99,
+          2.08
+         ],
+         "y": [
+          1.4813,
+          1.4818,
+          1.5686,
+          1.5781,
+          1.6065,
+          1.625,
+          1.6385,
+          1.666,
+          1.6681,
+          1.7046,
+          1.6963,
+          1.7418,
+          1.7236,
+          1.7781,
+          1.7503,
+          1.8138,
+          1.7766,
+          1.8491,
+          1.8025,
+          1.884,
+          1.8282,
+          1.9187,
+          1.8536,
+          1.9531
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Efficiency and energy",
+     "panels": [
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "Energy efficiency on E_rev (%)"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Mixed (Sample 10)",
+         "slot": 6,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.1,
+          0.19,
+          0.28,
+          0.37,
+          0.46,
+          0.55,
+          0.64,
+          0.73,
+          0.82,
+          0.91,
+          1,
+          1.09,
+          1.18,
+          1.27,
+          1.36,
+          1.45,
+          1.54,
+          1.63,
+          1.72,
+          1.81,
+          1.9,
+          1.99,
+          2.08
+         ],
+         "y": [
+          79.82853,
+          79.80159,
+          75.38569,
+          74.93188,
+          73.60722,
+          72.76923,
+          72.16967,
+          70.97839,
+          70.88904,
+          69.37111,
+          69.71055,
+          67.88954,
+          68.60641,
+          66.50357,
+          67.55985,
+          65.19462,
+          66.55972,
+          63.95003,
+          65.60333,
+          62.76539,
+          64.68111,
+          61.63027,
+          63.79478,
+          60.54477
+         ]
+        }
+       ]
+      },
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "kWh/kg H₂"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Mixed (Sample 10)",
+         "slot": 6,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.1,
+          0.19,
+          0.28,
+          0.37,
+          0.46,
+          0.55,
+          0.64,
+          0.73,
+          0.82,
+          0.91,
+          1,
+          1.09,
+          1.18,
+          1.27,
+          1.36,
+          1.45,
+          1.54,
+          1.63,
+          1.72,
+          1.81,
+          1.9,
+          1.99,
+          2.08
+         ],
+         "y": [
+          39.38595,
+          39.39924,
+          41.70715,
+          41.95974,
+          42.71486,
+          43.20675,
+          43.5657,
+          44.29689,
+          44.35273,
+          45.32322,
+          45.10253,
+          46.31232,
+          45.82841,
+          47.27749,
+          46.53833,
+          48.22671,
+          47.23761,
+          49.1653,
+          47.92626,
+          50.09324,
+          48.60959,
+          51.01587,
+          49.28495,
+          51.93053
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "warnings": [
+    "E_tn and its efficiency use the 25 °C value at 80 °C, and E_rev assumes the same constant ΔH and ΔS. This is an approximation: for liquid water the heat capacities lower E_tn by about 0.16 mV per °C above 25 °C.",
+    "dash › Mixed (Sample 10): no high-frequency resistance: the ohmic loss is contained in the kinetic and transport parts.",
+    "dash › Mixed (Sample 10): no kinetic line; the losses are not split.",
+    "Faradaic efficiency 100 % is your statement; energy per kg and efficiencies scale with it."
+   ],
+   "methods": [
+    "Cathode: 2 H+ + 2 e- → H2 (E_eq = 0.000 V vs RHE)",
+    "Anode: 2 H2O → O2 + 4 H+ + 4 e- (E_eq = 1.229 V vs RHE)",
+    "E_rev = E_eq,anode − E_eq,cathode = 1.229 V at 25 °C; E_rev(T) = E_rev − (E_tn − E_rev)(T − 25) / 298.15 = 1.183 V at 80 °C",
+    "U = E_rev + η_kinetic + j x HFR + η_mass transport",
+    "η_kinetic = a + b log10 j, fitted on U − j x HFR − E_rev at low current density",
+    "Energy efficiency = 1.481 V x FE / U (HHV) or E_rev x FE / U (Gibbs)",
+    "Energy = n F U / (M x FE) = 26.59 kWh kg-1 per volt for H2 at FE = 100%; production rate = j x FE / (n F); partial current density = j x FE",
+    "H2O used = 2 per O2 (4 e-)",
+    "E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C.",
+    "E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+   ],
+   "thinned": false,
+   "digest": "dd7fa8fce3f722f3213641fbbedf9365038777f694d2948ab5e74ca69805a34a",
+   "label": "ten"
+  },
+  {
+   "id": "R12",
+   "workflow": "ely-cell",
+   "tech": "ely",
+   "title": "Full cell: losses, efficiency, energy",
+   "tool": "KPA-ECHEM-BASIC-01",
+   "simulated": false,
+   "app": "1.1.0-rc.8",
+   "kept": true,
+   "computedAt": "2026-12-20T10:00:00.000Z",
+   "inputs": {
+    "workflow": "ely-cell",
+    "version": 3,
+    "tool": "KPA-ECHEM-BASIC-01",
+    "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+    "params": {
+     "type": "water",
+     "catP": "H2",
+     "anP": "O2",
+     "target": "cat",
+     "T": "80",
+     "feC": "100",
+     "feA": "100",
+     "area": "",
+     "jT": "1",
+     "uT": "",
+     "lo": "",
+     "hi": "",
+     "flowC": "",
+     "concC": "",
+     "flowA": "",
+     "concA": ""
+    },
+    "use": [
+     "D9"
+    ],
+    "datasets": [
+     {
+      "id": "D9",
+      "sha256": "1c4f18db238c682c6894f9902e0617ff471eccf27102930f3c6071ef5cd527d8",
+      "mapping": {
+       "v": 1,
+       "kind": "iv",
+       "delimiter": "\t",
+       "headerLine": 1,
+       "sheet": "Mixed",
+       "decimal": ".",
+       "cols": {
+        "E": {
+         "col": 0,
+         "unit": "V"
+        },
+        "I": {
+         "col": 1,
+         "unit": "A/cm²"
+        }
+       },
+       "group": {
+        "col": 2,
+        "value": "20"
+       }
+      },
+      "exclude": [],
+      "meta": {}
+     }
+    ]
+   },
+   "names": {
+    "D9": "dash › Mixed (Sample 20)"
+   },
+   "values": [
+    {
+     "of": "",
+     "name": "Reversible voltage E_rev",
+     "value": 1.1825,
+     "unit": "V",
+     "se": null,
+     "note": "at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C"
+    },
+    {
+     "of": "",
+     "name": "Thermoneutral voltage E_tn",
+     "value": 1.481,
+     "unit": "V",
+     "se": null,
+     "note": "value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C"
+    },
+    {
+     "of": "",
+     "name": "Energy counted for",
+     "value": "H₂",
+     "unit": "",
+     "se": null,
+     "note": "n = 2, M = 2.016 g/mol"
+    }
+   ],
+   "tables": [
+    {
+     "title": "At the chosen currents",
+     "columns": [
+      "Dataset",
+      "j (A/cm²)",
+      "U (V)",
+      "Kinetic loss (V)",
+      "Ohmic loss (V)",
+      "Rest (transport) (V)",
+      "Faradaic efficiency (%)",
+      "Energy efficiency, E_rev (%)",
+      "Energy efficiency, E_tn (%)",
+      "Energy (kWh/kg H₂)",
+      "H₂ (mmol/(h·cm²))",
+      "Saving against the reference (%)"
+     ],
+     "rows": [
+      [
+       "dash › Mixed (Sample 20)",
+       1,
+       1.80995,
+       null,
+       0,
+       0.6274499999999998,
+       100,
+       65.33329649990333,
+       81.82546479184509,
+       48.12434596930114,
+       18.655685405114223,
+       null
+      ]
+     ],
+     "note": "Efficiency on E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C. Efficiency on E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+    },
+    {
+     "title": "Kinetic lines",
+     "columns": [
+      "Dataset",
+      "Slope (mV/decade)",
+      "R²",
+      "from (A/cm²)",
+      "to (A/cm²)",
+      "Points",
+      "High-frequency resistance (Ω·cm²)"
+     ],
+     "rows": [
+      [
+       "dash › Mixed (Sample 20)",
+       null,
+       null,
+       null,
+       null,
+       null,
+       null
+      ]
+     ],
+     "note": ""
+    },
+    {
+     "title": "All figures of merit at 1 A/cm²",
+     "columns": [
+      "Dataset",
+      "ε HHV at 1 A/cm2 (%)",
+      "ε Gibbs at 1 A/cm2 (%)",
+      "kWh/kg H₂ at 1 A/cm2",
+      "H₂ at 1 A/cm2 (mmol/h/cm2)",
+      "H₂ at 1 A/cm2 (mg/h/cm2)",
+      "O₂ at 1 A/cm2 (mmol/h/cm2)",
+      "H₂O per kg H₂ (kg)",
+      "Kinetic at 1 A/cm2 (mV)",
+      "Ohmic at 1 A/cm2 (mV)",
+      "Mass transport at 1 A/cm2 (mV)"
+     ],
+     "rows": [
+      [
+       "dash › Mixed (Sample 20)",
+       81.82546479184509,
+       65.33329649990333,
+       48.12434596930114,
+       18.655685405114223,
+       37.609861776710275,
+       9.327842702557112,
+       8.936011904761905,
+       null,
+       0,
+       627.4499999999998
+      ]
+     ],
+     "note": "E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C. E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+    }
+   ],
+   "figures": [
+    {
+     "title": "Polarization",
+     "panels": [
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "Cell voltage (V)"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Mixed (Sample 20)",
+         "slot": 7,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.19,
+          0.37,
+          0.55,
+          0.73,
+          0.91,
+          1.09,
+          1.27,
+          1.45,
+          1.63,
+          1.81,
+          1.99
+         ],
+         "y": [
+          1.4823,
+          1.5876,
+          1.6435,
+          1.6935,
+          1.7411,
+          1.7873,
+          1.8326,
+          1.8773,
+          1.9216,
+          1.9655,
+          2.0092,
+          2.0526
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Efficiency and energy",
+     "panels": [
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "Energy efficiency on E_rev (%)"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Mixed (Sample 20)",
+         "slot": 7,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.19,
+          0.37,
+          0.55,
+          0.73,
+          0.91,
+          1.09,
+          1.27,
+          1.45,
+          1.63,
+          1.81,
+          1.99
+         ],
+         "y": [
+          79.77467,
+          74.4835,
+          71.95011,
+          69.8258,
+          67.91683,
+          66.16125,
+          64.52581,
+          62.9894,
+          61.53726,
+          60.16281,
+          58.85427,
+          57.60986
+         ]
+        }
+       ]
+      },
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "kWh/kg H₂"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Mixed (Sample 20)",
+         "slot": 7,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.19,
+          0.37,
+          0.55,
+          0.73,
+          0.91,
+          1.09,
+          1.27,
+          1.45,
+          1.63,
+          1.81,
+          1.99
+         ],
+         "y": [
+          39.41254,
+          42.21233,
+          43.69865,
+          45.02808,
+          46.29371,
+          47.52211,
+          48.72658,
+          49.9151,
+          51.09298,
+          52.26023,
+          53.42216,
+          54.57611
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "warnings": [
+    "E_tn and its efficiency use the 25 °C value at 80 °C, and E_rev assumes the same constant ΔH and ΔS. This is an approximation: for liquid water the heat capacities lower E_tn by about 0.16 mV per °C above 25 °C.",
+    "dash › Mixed (Sample 20): no high-frequency resistance: the ohmic loss is contained in the kinetic and transport parts.",
+    "dash › Mixed (Sample 20): no kinetic line; the losses are not split.",
+    "Faradaic efficiency 100 % is your statement; energy per kg and efficiencies scale with it."
+   ],
+   "methods": [
+    "Cathode: 2 H+ + 2 e- → H2 (E_eq = 0.000 V vs RHE)",
+    "Anode: 2 H2O → O2 + 4 H+ + 4 e- (E_eq = 1.229 V vs RHE)",
+    "E_rev = E_eq,anode − E_eq,cathode = 1.229 V at 25 °C; E_rev(T) = E_rev − (E_tn − E_rev)(T − 25) / 298.15 = 1.183 V at 80 °C",
+    "U = E_rev + η_kinetic + j x HFR + η_mass transport",
+    "η_kinetic = a + b log10 j, fitted on U − j x HFR − E_rev at low current density",
+    "Energy efficiency = 1.481 V x FE / U (HHV) or E_rev x FE / U (Gibbs)",
+    "Energy = n F U / (M x FE) = 26.59 kWh kg-1 per volt for H2 at FE = 100%; production rate = j x FE / (n F); partial current density = j x FE",
+    "H2O used = 2 per O2 (4 e-)",
+    "E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C.",
+    "E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+   ],
+   "thinned": false,
+   "digest": "6e52fedc14b6a01d85cbff9369590deb42a665b4216a6e19c962c03bbdb68277",
+   "label": "twenty"
+  },
+  {
+   "id": "R13",
+   "workflow": "cv-cycles",
+   "tech": "cv",
+   "title": "Cycles, peaks and area",
+   "tool": "KPA-CV-01",
+   "simulated": false,
+   "app": "1.1.0-rc.8",
+   "kept": false,
+   "computedAt": "2026-12-20T10:00:00.000Z",
+   "inputs": {
+    "workflow": "cv-cycles",
+    "version": 1,
+    "tool": "KPA-CV-01",
+    "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+    "params": {
+     "lo": "",
+     "hi": "",
+     "base": "none",
+     "peaks": "auto",
+     "smooth": "1"
+    },
+    "use": [
+     "D5",
+     "D6"
+    ],
+    "datasets": [
+     {
+      "id": "D5",
+      "sha256": "1c4f18db238c682c6894f9902e0617ff471eccf27102930f3c6071ef5cd527d8",
+      "mapping": {
+       "v": 1,
+       "kind": "cv",
+       "delimiter": "\t",
+       "headerLine": 1,
+       "sheet": "CV",
+       "decimal": ".",
+       "cols": {
+        "E": {
+         "col": 0,
+         "unit": "V"
+        },
+        "I": {
+         "col": 1,
+         "unit": "mA"
+        },
+        "cycle": {
+         "col": null,
+         "unit": null
+        }
+       },
+       "group": {
+        "col": 2,
+        "value": "10"
+       }
+      },
+      "exclude": [],
+      "meta": {
+       "rate": "10"
+      }
+     },
+     {
+      "id": "D6",
+      "sha256": "1c4f18db238c682c6894f9902e0617ff471eccf27102930f3c6071ef5cd527d8",
+      "mapping": {
+       "v": 1,
+       "kind": "cv",
+       "delimiter": "\t",
+       "headerLine": 1,
+       "sheet": "CV",
+       "decimal": ".",
+       "cols": {
+        "E": {
+         "col": 0,
+         "unit": "V"
+        },
+        "I": {
+         "col": 1,
+         "unit": "mA"
+        },
+        "cycle": {
+         "col": null,
+         "unit": null
+        }
+       },
+       "group": {
+        "col": 2,
+        "value": "20"
+       }
+      },
+      "exclude": [],
+      "meta": {
+       "rate": "20"
+      }
+     }
+    ]
+   },
+   "names": {
+    "D5": "dash › CV (Scan rate (mV/s) 10)",
+    "D6": "dash › CV (Scan rate (mV/s) 20)"
+   },
+   "values": [],
+   "tables": [
+    {
+     "title": "Cycles and peaks",
+     "columns": [
+      "Dataset",
+      "Cycle",
+      "Lines",
+      "First sweep",
+      "Sign convention (detected)",
+      "E_pa (V)",
+      "i_pa (mA)",
+      "E_pc (V)",
+      "i_pc (mA)",
+      "ΔE_p (mV)",
+      "E_½ (V)",
+      "i_pa / i_pc",
+      "Area inside (V·mA)",
+      "Charge both sweeps (mC)",
+      "Remark"
+     ],
+     "rows": [
+      [
+       "dash › CV (Scan rate (mV/s) 10)",
+       1,
+       "2 to 82",
+       "up first",
+       "oxidation positive",
+       null,
+       null,
+       0.02007666666666672,
+       0.01,
+       null,
+       null,
+       null,
+       0.006799985999999943,
+       0.6799985999999942,
+       "oxidation: the current keeps rising to the edge of the search range"
+      ],
+      [
+       "dash › CV (Scan rate (mV/s) 20)",
+       1,
+       "42 to 82",
+       "up first",
+       "oxidation positive",
+       null,
+       null,
+       0.02007666666666672,
+       0.02,
+       null,
+       null,
+       null,
+       0.014299984249999885,
+       0.7149992124999943,
+       "oxidation: the current keeps rising to the edge of the search range"
+      ]
+     ],
+     "note": "Peak currents are heights above the baseline. The area is ∮ i dE."
+    }
+   ],
+   "figures": [
+    {
+     "title": "CV with peaks",
+     "panels": [
+      {
+       "x": {
+        "scale": "linear",
+        "label": "E (V)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "i (mA)"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › CV (Scan rate (mV/s) 10)",
+         "slot": 3,
+         "kind": "measured",
+         "markers": false,
+         "ds": "D5",
+         "x": [
+          0,
+          0.02,
+          0.04,
+          0.06,
+          0.08,
+          0.1,
+          0.12,
+          0.14,
+          0.16,
+          0.18,
+          0.2,
+          0.22,
+          0.24,
+          0.26,
+          0.28,
+          0.3,
+          0.32,
+          0.34,
+          0.36,
+          0.38,
+          0.4,
+          0.38,
+          0.36,
+          0.34,
+          0.32,
+          0.3,
+          0.28,
+          0.26,
+          0.24,
+          0.22,
+          0.2,
+          0.18,
+          0.16,
+          0.14,
+          0.12,
+          0.1,
+          0.08,
+          0.06,
+          0.04,
+          0.02,
+          0,
+          0.02,
+          0.04,
+          0.06,
+          0.08,
+          0.1,
+          0.12,
+          0.14,
+          0.16,
+          0.18,
+          0.2,
+          0.22,
+          0.24,
+          0.26,
+          0.28,
+          0.3,
+          0.32,
+          0.34,
+          0.36,
+          0.38,
+          0.4,
+          0.38,
+          0.36,
+          0.34,
+          0.32,
+          0.3,
+          0.28,
+          0.26,
+          0.24,
+          0.22,
+          0.2,
+          0.18,
+          0.16,
+          0.14,
+          0.12,
+          0.1,
+          0.08,
+          0.06,
+          0.04,
+          0.02
+         ],
+         "y": [
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          -0.01,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07
+         ],
+         "row": [
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121
+         ]
+        },
+        {
+         "name": "dash › CV (Scan rate (mV/s) 20)",
+         "slot": 4,
+         "kind": "measured",
+         "markers": false,
+         "ds": "D6",
+         "x": [
+          0,
+          0.02,
+          0.04,
+          0.06,
+          0.08,
+          0.1,
+          0.12,
+          0.14,
+          0.16,
+          0.18,
+          0.2,
+          0.22,
+          0.24,
+          0.26,
+          0.28,
+          0.3,
+          0.32,
+          0.34,
+          0.36,
+          0.38,
+          0.4,
+          0.38,
+          0.36,
+          0.34,
+          0.32,
+          0.3,
+          0.28,
+          0.26,
+          0.24,
+          0.22,
+          0.2,
+          0.18,
+          0.16,
+          0.14,
+          0.12,
+          0.1,
+          0.08,
+          0.06,
+          0.04,
+          0.02,
+          0,
+          0.02,
+          0.04,
+          0.06,
+          0.08,
+          0.1,
+          0.12,
+          0.14,
+          0.16,
+          0.18,
+          0.2,
+          0.22,
+          0.24,
+          0.26,
+          0.28,
+          0.3,
+          0.32,
+          0.34,
+          0.36,
+          0.38,
+          0.4,
+          0.38,
+          0.36,
+          0.34,
+          0.32,
+          0.3,
+          0.28,
+          0.26,
+          0.24,
+          0.22,
+          0.2,
+          0.18,
+          0.16,
+          0.14,
+          0.12,
+          0.1,
+          0.08,
+          0.06,
+          0.04,
+          0.02
+         ],
+         "y": [
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          -0.02,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07,
+          -0.07
+         ],
+         "row": [
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90,
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103,
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116,
+          117,
+          118,
+          119,
+          120,
+          121
+         ]
+        },
+        {
+         "name": "dash › CV (Scan rate (mV/s) 10): peaks",
+         "slot": 3,
+         "kind": "fit",
+         "line": false,
+         "x": [
+          0.02007667
+         ],
+         "y": [
+          -0.01
+         ]
+        },
+        {
+         "name": "dash › CV (Scan rate (mV/s) 20): peaks",
+         "slot": 4,
+         "kind": "fit",
+         "line": false,
+         "x": [
+          0.02007667
+         ],
+         "y": [
+          -0.02
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "warnings": [
+    "dash › CV (Scan rate (mV/s) 10): 2 incomplete sweeps at the start or end not used.",
+    "dash › CV (Scan rate (mV/s) 20): 2 incomplete sweeps at the start or end not used."
+   ],
+   "methods": [
+    "Sweeps change direction where the potential turns by more than 2 % of its range; a cycle is two full sweeps in opposite directions.",
+    "Peak: maximum of the current above the baseline, refined by a parabola.",
+    "E_½ = (E_pa + E_pc)/2."
+   ],
+   "thinned": false,
+   "digest": "7a02df9203fad742bfcc140a44c8db5f523862c52f4f69790af2339ef57f006f"
+  },
+  {
+   "id": "R14",
+   "workflow": "ely-cell",
+   "tech": "ely",
+   "title": "Full cell: losses, efficiency, energy",
+   "tool": "KPA-ECHEM-BASIC-01",
+   "simulated": false,
+   "app": "1.1.0-rc.8",
+   "kept": false,
+   "computedAt": "2026-12-20T10:00:00.000Z",
+   "inputs": {
+    "workflow": "ely-cell",
+    "version": 3,
+    "tool": "KPA-ECHEM-BASIC-01",
+    "library": "499e6c1ce234b2659279b90aa057faf85705392a",
+    "params": {
+     "type": "water",
+     "catP": "H2",
+     "anP": "O2",
+     "target": "cat",
+     "T": "80",
+     "feC": "100",
+     "feA": "100",
+     "area": "",
+     "jT": "1",
+     "uT": "",
+     "lo": "",
+     "hi": "",
+     "flowC": "",
+     "concC": "",
+     "flowA": "",
+     "concA": ""
+    },
+    "use": [
+     "D2"
+    ],
+    "datasets": [
+     {
+      "id": "D2",
+      "sha256": "1c4f18db238c682c6894f9902e0617ff471eccf27102930f3c6071ef5cd527d8",
+      "mapping": {
+       "v": 1,
+       "kind": "iv",
+       "delimiter": "\t",
+       "headerLine": 1,
+       "sheet": "Cell",
+       "decimal": ".",
+       "cols": {
+        "E": {
+         "col": 0,
+         "unit": "V"
+        },
+        "I": {
+         "col": 1,
+         "unit": "A/cm²"
+        }
+       },
+       "group": {
+        "col": 2,
+        "value": "A"
+       }
+      },
+      "exclude": [],
+      "meta": {}
+     }
+    ]
+   },
+   "names": {
+    "D2": "dash › Cell (Sample A)"
+   },
+   "values": [
+    {
+     "of": "",
+     "name": "Reversible voltage E_rev",
+     "value": 1.1825,
+     "unit": "V",
+     "se": null,
+     "note": "at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C"
+    },
+    {
+     "of": "",
+     "name": "Thermoneutral voltage E_tn",
+     "value": 1.481,
+     "unit": "V",
+     "se": null,
+     "note": "value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C"
+    },
+    {
+     "of": "",
+     "name": "Energy counted for",
+     "value": "H₂",
+     "unit": "",
+     "se": null,
+     "note": "n = 2, M = 2.016 g/mol"
+    }
+   ],
+   "tables": [
+    {
+     "title": "At the chosen currents",
+     "columns": [
+      "Dataset",
+      "j (A/cm²)",
+      "U (V)",
+      "Kinetic loss (V)",
+      "Ohmic loss (V)",
+      "Rest (transport) (V)",
+      "Faradaic efficiency (%)",
+      "Energy efficiency, E_rev (%)",
+      "Energy efficiency, E_tn (%)",
+      "Energy (kWh/kg H₂)",
+      "H₂ (mmol/(h·cm²))",
+      "Saving against the reference (%)"
+     ],
+     "rows": [
+      [
+       "dash › Cell (Sample A)",
+       1,
+       1.8082,
+       null,
+       0,
+       0.6256999999999999,
+       100,
+       65.39652693286142,
+       81.90465656453934,
+       48.077815620149906,
+       18.655685405114223,
+       null
+      ]
+     ],
+     "note": "Efficiency on E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C. Efficiency on E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+    },
+    {
+     "title": "Kinetic lines",
+     "columns": [
+      "Dataset",
+      "Slope (mV/decade)",
+      "R²",
+      "from (A/cm²)",
+      "to (A/cm²)",
+      "Points",
+      "High-frequency resistance (Ω·cm²)"
+     ],
+     "rows": [
+      [
+       "dash › Cell (Sample A)",
+       null,
+       null,
+       null,
+       null,
+       null,
+       null
+      ]
+     ],
+     "note": ""
+    },
+    {
+     "title": "All figures of merit at 1 A/cm²",
+     "columns": [
+      "Dataset",
+      "ε HHV at 1 A/cm2 (%)",
+      "ε Gibbs at 1 A/cm2 (%)",
+      "kWh/kg H₂ at 1 A/cm2",
+      "H₂ at 1 A/cm2 (mmol/h/cm2)",
+      "H₂ at 1 A/cm2 (mg/h/cm2)",
+      "O₂ at 1 A/cm2 (mmol/h/cm2)",
+      "H₂O per kg H₂ (kg)",
+      "Kinetic at 1 A/cm2 (mV)",
+      "Ohmic at 1 A/cm2 (mV)",
+      "Mass transport at 1 A/cm2 (mV)"
+     ],
+     "rows": [
+      [
+       "dash › Cell (Sample A)",
+       81.90465656453934,
+       65.39652693286142,
+       48.077815620149906,
+       18.655685405114223,
+       37.609861776710275,
+       9.327842702557112,
+       8.936011904761905,
+       null,
+       0,
+       625.6999999999999
+      ]
+     ],
+     "note": "E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C. E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+    }
+   ],
+   "figures": [
+    {
+     "title": "Polarization",
+     "panels": [
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "Cell voltage (V)"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Cell (Sample A)",
+         "slot": 0,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.01,
+          0.19,
+          0.19,
+          0.37,
+          0.37,
+          0.55,
+          0.55,
+          0.73,
+          0.73,
+          0.91,
+          0.91,
+          1.09,
+          1.09,
+          1.27,
+          1.27,
+          1.45,
+          1.45,
+          1.63,
+          1.63,
+          1.81,
+          1.81,
+          1.99,
+          1.99
+         ],
+         "y": [
+          1.4813,
+          1.4835,
+          1.5686,
+          1.6097,
+          1.6065,
+          1.6864,
+          1.6385,
+          1.7573,
+          1.6681,
+          1.8257,
+          1.6963,
+          1.8928,
+          1.7236,
+          1.959,
+          1.7503,
+          2.0246,
+          1.7766,
+          2.0898,
+          1.8025,
+          2.1546,
+          1.8282,
+          2.2191,
+          1.8536,
+          2.2835
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Efficiency and energy",
+     "panels": [
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "Energy efficiency on E_rev (%)"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Cell (Sample A)",
+         "slot": 0,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.01,
+          0.19,
+          0.19,
+          0.37,
+          0.37,
+          0.55,
+          0.55,
+          0.73,
+          0.73,
+          0.91,
+          0.91,
+          1.09,
+          1.09,
+          1.27,
+          1.27,
+          1.45,
+          1.45,
+          1.63,
+          1.63,
+          1.81,
+          1.81,
+          1.99,
+          1.99
+         ],
+         "y": [
+          79.82853,
+          79.71014,
+          75.38569,
+          73.46089,
+          73.60722,
+          70.11978,
+          72.16967,
+          67.29073,
+          70.88904,
+          64.76968,
+          69.71055,
+          62.47358,
+          68.60641,
+          60.36243,
+          67.55985,
+          58.4066,
+          66.55972,
+          56.58436,
+          65.60333,
+          54.88258,
+          64.68111,
+          53.28737,
+          63.79478,
+          51.78454
+         ]
+        }
+       ]
+      },
+      {
+       "x": {
+        "scale": "linear",
+        "label": "j (A/cm²)"
+       },
+       "y": {
+        "scale": "linear",
+        "label": "kWh/kg H₂"
+       },
+       "zero": false,
+       "series": [
+        {
+         "name": "dash › Cell (Sample A)",
+         "slot": 0,
+         "kind": "measured",
+         "x": [
+          0.01,
+          0.01,
+          0.19,
+          0.19,
+          0.37,
+          0.37,
+          0.55,
+          0.55,
+          0.73,
+          0.73,
+          0.91,
+          0.91,
+          1.09,
+          1.09,
+          1.27,
+          1.27,
+          1.45,
+          1.45,
+          1.63,
+          1.63,
+          1.81,
+          1.81,
+          1.99,
+          1.99
+         ],
+         "y": [
+          39.38595,
+          39.44444,
+          41.70715,
+          42.79994,
+          42.71486,
+          44.8393,
+          43.5657,
+          46.72445,
+          44.35273,
+          48.54312,
+          45.10253,
+          50.32723,
+          45.82841,
+          52.0874,
+          46.53833,
+          53.83163,
+          47.23761,
+          55.56521,
+          47.92626,
+          57.28817,
+          48.60959,
+          59.00314,
+          49.28495,
+          60.71546
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "warnings": [
+    "E_tn and its efficiency use the 25 °C value at 80 °C, and E_rev assumes the same constant ΔH and ΔS. This is an approximation: for liquid water the heat capacities lower E_tn by about 0.16 mV per °C above 25 °C.",
+    "dash › Cell (Sample A): no high-frequency resistance: the ohmic loss is contained in the kinetic and transport parts.",
+    "dash › Cell (Sample A): no kinetic line; the losses are not split.",
+    "Faradaic efficiency 100 % is your statement; energy per kg and efficiencies scale with it."
+   ],
+   "methods": [
+    "Cathode: 2 H+ + 2 e- → H2 (E_eq = 0.000 V vs RHE)",
+    "Anode: 2 H2O → O2 + 4 H+ + 4 e- (E_eq = 1.229 V vs RHE)",
+    "E_rev = E_eq,anode − E_eq,cathode = 1.229 V at 25 °C; E_rev(T) = E_rev − (E_tn − E_rev)(T − 25) / 298.15 = 1.183 V at 80 °C",
+    "U = E_rev + η_kinetic + j x HFR + η_mass transport",
+    "η_kinetic = a + b log10 j, fitted on U − j x HFR − E_rev at low current density",
+    "Energy efficiency = 1.481 V x FE / U (HHV) or E_rev x FE / U (Gibbs)",
+    "Energy = n F U / (M x FE) = 26.59 kWh kg-1 per volt for H2 at FE = 100%; production rate = j x FE / (n F); partial current density = j x FE",
+    "H2O used = 2 per O2 (4 e-)",
+    "E_rev: at 80 °C, from 25 °C with constant ΔH and ΔS; liquid water, gases at 1 bar, standard states; for 0 to 100 °C.",
+    "E_tn: value at 25 °C, used at 80 °C as if ΔH were constant; liquid water, gases at 1 bar, standard states; for 0 to 100 °C."
+   ],
+   "thinned": false,
+   "digest": "b32c233f1ec03b279107ad69b5a6eb524b718398f1107e281621eda002e7e6a9"
+  }
+ ],
+ "view": {}
+}

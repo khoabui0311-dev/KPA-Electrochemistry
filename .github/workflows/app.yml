@@ -1,0 +1,141 @@
+name: app
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # the commit itself, not GitHub's test merge, so the package names the commit it was built from
+  COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+defaults:
+  run:
+    shell: bash
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    env:
+      BROWSER_CHANNEL: chrome
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.COMMIT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Vendored Library tools match library.lock.json
+        run: node tools/check_lib.mjs
+      - name: Unit tests
+        run: node --test "app/tests/*.test.mjs"
+      - name: Get a browser driver (not a dependency of the app)
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.56.1
+      - name: End-to-end check in Chrome, import to results
+        run: node app/e2e/acceptance.mjs
+      - name: End-to-end check in Chrome, fits, temperature series, figures
+        run: node app/e2e/v1.mjs
+      - name: Other techniques in the real app
+        run: node app/e2e/suite.mjs
+      - name: Excel, export and .mpr comparison in the real app
+        run: node app/e2e/io.mjs
+      - name: Simulation studies in the real app
+        run: node app/e2e/simulation.mjs
+      - name: Excel, Piezo-EIS and simulation studies in one project
+        run: node app/e2e/integration.mjs
+      - name: Targets, imports, demos and small screens in the real app
+        run: node app/e2e/ux.mjs
+      - name: Large fit view, batch check and the marked result in the real app
+        run: node app/e2e/fitting.mjs
+      - name: First screen, recovery of unsaved work, files of another technique
+        run: node app/e2e/start.mjs
+      - name: Home, simple view, temperature program, C-rate
+        run: node app/e2e/version2.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-${{ matrix.os }}
+          path: e2e-output/
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.COMMIT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the portable Windows folder
+        run: python tools/build_windows.py --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checksum-${{ matrix.os }}
+          path: dist/*.sha256
+          retention-days: 14
+      - name: Extract it to a path with spaces and non-ASCII letters
+        if: runner.os == 'Windows'
+        run: |
+          python - <<'PY'
+          import glob, os, zipfile
+          top = os.path.join(os.environ["RUNNER_TEMP"], "KPA thử nghiệm 膜 ü")
+          zipfile.ZipFile(glob.glob("dist/*.zip")[0]).extractall(top)
+          folder = glob.glob(os.path.join(glob.escape(top), "KPA-*"))[0]
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+              f.write(f"FOLDER={folder}\nAPP_COMMAND={os.path.join(folder, 'KPA Electrochemistry.cmd')}\n")
+              f.write("APP_PATH=C:\\Windows\\System32;C:\\Windows\n")
+          PY
+      - name: Start, stop, relaunch the packaged app without Python or Node on PATH
+        if: runner.os == 'Windows'
+        run: node app/e2e/package.mjs "$FOLDER"
+      - name: Drive the packaged app in Chrome
+        if: runner.os == 'Windows'
+        env:
+          BROWSER_CHANNEL: chrome
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright-core@1.56.1
+          node app/e2e/acceptance.mjs
+          node app/e2e/v1.mjs
+          node app/e2e/suite.mjs
+          node app/e2e/io.mjs
+          node app/e2e/simulation.mjs
+          node app/e2e/integration.mjs
+          node app/e2e/ux.mjs
+          node app/e2e/fitting.mjs
+          node app/e2e/start.mjs
+          node app/e2e/version2.mjs
+      - name: Keep the Windows zip
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-candidate-for-owner-testing
+          path: dist/*.zip
+          compression-level: 6
+          retention-days: 14
+  same-bytes:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: checksum-*
+      - name: Linux and Windows built the same zip
+        run: cat checksum-*/*.sha256 && test "$(cat checksum-*/*.sha256 | sort -u | wc -l)" = 1
