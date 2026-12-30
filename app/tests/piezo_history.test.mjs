@@ -75,3 +75,16 @@ test('a press without a hold is a press and a release', async () => {
   const at = [20, 80, 140, 200], hold = [1, 5, 10, 20], t = Array.from({ length: 2600 }, (_, i) => +(i * 0.1).toFixed(3)), on = s => at.reduce((v, a, j) => v + x(s - a) - x(s - a - hold[j]), 0), p = newProject();
   await add(p, 'piezo', 'piezo', 'p.csv', csv(['time (s)', 'voltage (mV)', 'stress (kPa)'], t, t.map((s, i) => 1 + at.reduce((v, a, j) => v + 3 * z(s - a, 5) - 3 * z(s - a - hold[j], 5), 0) + noise(i)), t.map(s => 10 * on(s)))); const r = ok(await run(p, 'pz-press')); assert.equal(val(r, 'Presses'), 4); col(r, 'Presses', 'Hold').forEach((h, i) => near(h, hold[i], 0.2));
 });
+/* a press at 5 s and its release at 6 s, typed; press: response while pressed, release: response after it (mV) */
+const shortPress = async (dt, { press = 3, release = -10, load = false } = {}) => {
+  const t = Array.from({ length: Math.round(30 / dt) + 1 }, (_, i) => +(i * dt).toFixed(4)), v = t.map(s => (s < 5 ? 0 : s < 6 - 1e-9 ? press * Math.min(1, (s - 5) / 0.3) : release * Math.exp(-(s - 6) / 2))), p = newProject();
+  await add(p, 'piezo', 'piezo', 's.csv', csv(['time (s)', 'voltage (mV)', ...(load ? ['stress (kPa)'] : [])], t, v, ...(load ? [t.map(s => 10 * (x((s - 5) * 2.5) - x((s - 6) * 2.5)))] : [])));
+  return run(p, 'pz-press', load ? {} : { loadFrom: 'none', from: 'manual', manual: [{ ts: '5', type: 'press' }, { ts: '6', type: 'release' }], hpre: '4' });
+};
+test('short press: the peak lies before the release; the larger answer to the release is given apart, not as the peak', async () => {
+  for (const sign of [1, -1]) { const r = ok(await shortPress(0.1, { press: 3 * sign, release: -10 * sign })); near(col(r, 'Presses', 'Peak above')[0], 3 * sign, 1e-9); assert.ok(col(r, 'Presses', 'Time to peak')[0] < 1); near(col(r, 'Presses', 'After the release')[0], -10 * sign, 1e-9); assert.equal(col(r, 'Presses', 'End of hold')[0], null); }
+  const l = ok(await shortPress(0.1, { load: true })); near(col(l, 'Presses', 'Peak above')[0], 3, 1e-9); near(col(l, 'Presses', 'After the release')[0], -10, 1e-9);
+});
+test('short press: with too few points before the release no peak is given', async () => {
+  assert.match((await shortPress(0.5)).errors.join(' '), /fewer than 3 points lie between each press and its release/);
+});
