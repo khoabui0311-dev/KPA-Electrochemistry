@@ -70,7 +70,8 @@ export const datasetsFor = (p, tech) => p.datasets.filter(d => Object.hasOwn(d.t
 export function payload(p, d) {
   const r = dataOf(p, d), out = new Set(d.exclude), cols = {};
   for (const [k, v] of Object.entries(r.cols)) cols[k] = Array.from(v, (x, i) => (out.size && out.has(r.line[i]) ? NaN : x));
-  return { id: d.id, name: d.name, slot: d.slot, kind: d.kind, meta: structuredClone(d.meta), basis: r.basis, cols, line: r.line, dropped: r.n.bad, excluded: d.exclude.length };
+  const f = fileOf(p, d), columns = Object.fromEntries(Object.keys(r.cols).map(k => { const c = d.mapping.cols[k]; return [k, { header: r.table.header[c.col], unit: c.unit || '', flip: !!c.flip }]; }));
+  return { id: d.id, source: { file: f.name, sha256: f.sha256, curve: d.mapping.group?.value ?? null, columns }, name: d.name, slot: d.slot, kind: d.kind, meta: structuredClone(d.meta), basis: r.basis, cols, line: r.line, dropped: r.n.bad, excluded: d.exclude.length };
 }
 /* what identifies the data of a dataset in a stored result */
 export const signature = (p, d, metaKeys) => ({ id: d.id, sha256: fileOf(p, d).sha256, mapping: { ...d.mapping, ack: undefined }, exclude: [...d.exclude].sort((a, b) => a - b), meta: Object.fromEntries((metaKeys || Object.keys(d.meta)).filter(k => String(d.meta[k] ?? '') !== '').sort().map(k => [k, d.meta[k]])), ...(d.byLabel ? { byLabel: true } : {}) });

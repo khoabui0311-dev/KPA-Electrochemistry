@@ -23,6 +23,7 @@ const role = (q, label, need, re, extra) => ({ q, label, need, re, ...extra });
 const T = role('time', 'Time', true, /^(elapsed ?|test ?|total ?)?(time|t)$|^zeit$|^temps$/i), CYC = role('count', 'Cycle number', false, /^cycle([ _](number|index|id|no\.?))?$/i);
 const E = label => role('volt', label, true, /^(<?e(we|cell)?>?|ewe-ece|u|v|potential|voltage|cell ?voltage|we ?potential|we\(1\)\.potential|ecell|vf|potential applied)$/i, { flip: true });
 const I = need => role('current', 'Current', need, /^(<i>|i|j|im|current|current ?density|control|we\(1\)\.current)$/i, { flip: true });
+const MOVED = (need, label = 'Displacement') => role('length', label, need, /^(displacement( beside the load)?|extension|position|settlement|u)$/i, { flip: true });
 const LOAD = need => role('load', 'Load', need, /^(applied ?)?(stress|pressure|force|load|strain|compression|displacement|analog.*|q)$/i, { flip: true });
 export const KINDS = {
   cv: { name: 'Cyclic voltammogram', roles: { E: E('Potential'), I: I(true), cycle: CYC }, meta: ['rate'] },
@@ -32,9 +33,9 @@ export const KINDS = {
   timeE: { name: 'Voltage against time', roles: { t: T, y: E('Voltage or potential') }, meta: [] },
   timeI: { name: 'Current against time', roles: { t: T, y: I(true) }, meta: [] },
   ocv: { name: 'Open-circuit voltage against SOC', roles: { soc: role('soc', 'State of charge', true, /^(soc|state ?of ?charge)$/i), V: E('Open-circuit voltage') }, meta: [] },
-  piezo: { name: 'Voltage recording under load', roles: { t: T, V: E('Voltage'), M: LOAD(false), sig: role('volt', 'Voltage uncertainty', false, /^(sigma|sd|std|uncertainty|error)( ?(of )?v(oltage)?)?$/i) }, meta: [] },
+  piezo: { name: 'Voltage recording under load', roles: { t: T, V: E('Voltage'), M: LOAD(false), sig: role('volt', 'Voltage uncertainty', false, /^(sigma|sd|std|uncertainty|error)( ?(of )?v(oltage)?)?$/i), u: MOVED(false, 'Displacement beside the load') }, meta: [] },
   load: { name: 'Separate load log', roles: { t: T, M: LOAD(true) }, meta: [] },
-  disp: { name: 'Load and displacement against time', roles: { t: T, u: role('length', 'Displacement', true, /^(displacement|extension|position|settlement|u)$/i, { flip: true }), M: LOAD(true) }, meta: [] },
+  disp: { name: 'Load and displacement against time', roles: { t: T, u: MOVED(true), M: LOAD(true) }, meta: [] },
 };
 export const WORKING = { time: 's', volt: 'V', length: 'm', soc: 'fraction', count: '' };
 
@@ -90,7 +91,8 @@ export function suggestMapping(text, kind, layout = suggestLayout(text)) {
   for (const [r, def] of Object.entries(KINDS[kind].roles)) {
     const hit = t.header.flatMap((c, i) => (!used.has(i) && def.re.test(splitHeader(c).name) ? [i] : []));
     // a measured current is preferred to a programmed one, as EC-Lab lists both
-    const best = hit.length > 1 && r === 'I' ? hit.filter(i => !/^control/i.test(t.header[i])) : hit;
+    // and a force or stress to a displacement beside it, which has a role of its own
+    const best = hit.length > 1 && r === 'I' ? hit.filter(i => !/^control/i.test(t.header[i])) : hit.length > 1 && r === 'M' && KINDS[kind].roles.u ? hit.filter(i => !KINDS[kind].roles.u.re.test(splitHeader(t.header[i]).name)) : hit;
     m.cols[r] = best.length === 1 ? { col: best[0], unit: statedUnit(def.q, t, best[0]).key } : { col: null, unit: null };
     if (best.length === 1) used.add(best[0]);
   }
