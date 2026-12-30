@@ -6,7 +6,7 @@ import { formOfCase } from '../src/suite/simulation.mjs';
 import { changeOf } from '../src/suite/simulation_virtual.mjs';
 import { isScene } from '../src/suite/scene.mjs';
 import { simulate, caseParams } from '../lib/kpa_pzsim.mjs';
-const near = (a, b, tol, m) => assert.ok(Number.isFinite(a) && Math.abs(a - b) <= tol, `${m || ''} ${a} vs ${b}`), ok = r => { assert.equal(r.errors, undefined, String(r.errors)); return r; }, table = (r, t) => r.tables.find(q => q.title === t), answer = (r, re) => table(r, 'What this recording says').rows.find(x => re.test(x[0]))[1];
+const near = (a, b, tol, m) => assert.ok(Number.isFinite(a) && Math.abs(a - b) <= tol, `${m || ''} ${a} vs ${b}`), ok = r => { assert.equal(r.errors, undefined, String(r.errors)); return r; }, table = (r, t) => r.tables.find(q => q.title === t), answer = (r, re) => table(r, 'What the comparison shows (exploratory)').rows.find(x => re.test(x[0]))[1];
 /* ramp of a load from 0 to 1 in R seconds, passed through dz/dt = dx/dt − z/τ */
 const R = 0.5, z = (u, tau) => (u <= 0 ? 0 : u < R ? tau / R * (1 - Math.exp(-u / tau)) : tau / R * (Math.exp(-(u - R) / tau) - Math.exp(-u / tau))), x = u => Math.min(1, Math.max(0, u / R));
 const T = Array.from({ length: 4001 }, (_, i) => +(i * 0.1).toFixed(3)), P = [40, 110, 180, 250, 320], HOLD = 30, noise = i => 2e-3 * Math.sin(i * 12.9898) * Math.cos(i * 78.233);
@@ -25,14 +25,16 @@ test('presses: a voltage that has not come back is named, and a false event is r
   const r = ok(await run(await rec({ tau: 60, back: 0.3 }), 'pz-press')); assert.match(r.warnings.join(' '), /did not start from the voltage of the first one/); assert.ok(col(r, 'Presses', 'Steady before').slice(1).includes('no')); assert.equal(col(r, 'Presses', 'Steady before')[0], 'yes');
   const bad = await run(await rec(), 'pz-press', { from: 'manual', manual: [{ ts: '40', type: 'press' }, { ts: '70', type: 'press' }] }); assert.match(bad.errors.join(' '), /40 s and 70 s are both a press/);
 });
-test('raw OCV: the model that made the data is chosen, its τ found, and presses it has not seen are predicted to the noise', async () => {
-  const r = ok(await run(await rec(), 'pz-raw')), t = table(r, 'Models'), row = t.rows.find(q => q[0] === 'M1'); assert.equal(val(r, 'Simplest model that predicts as well as the best'), 'M1'); near(row[5], 12, 0.1); assert.equal(row[9], 'yes'); assert.ok(row[4] < 0.02, `${row[4]}`);
-  assert.match(answer(r, /any model/), /^Yes/); assert.match(answer(r, /rest value/), /^It looks so/); assert.match(answer(r, /second relaxation/), /^Not shown/); assert.match(answer(r, /mechanism/), /cannot tell/);
-  const m0 = ok(await run(await rec({ K: 0 }), 'pz-raw')); assert.equal(val(m0, 'Simplest model that predicts as well as the best'), 'M0'); assert.match(answer(m0, /rest value/), /^Not decided/);
+test('raw OCV: the τ of the chosen model is found and later presses are predicted to the noise; the ranking does not choose', async () => {
+  const p = await rec(); assert.match((await run(p, 'pz-raw')).errors.join(' '), /Choose: Model of the voltage/); const r = ok(await run(p, 'pz-raw', { rmodel: 'M1' })), t = table(r, 'Comparison of the models (exploratory)'), row = t.rows.find(q => q[0] === 'M1'); assert.equal(val(r, 'Model chosen by you'), 'M1'); near(val(r, 'Relaxation time'), 12, 0.1); near(row[5], 12, 0.1); assert.equal(row[9], 'yes'); assert.equal(row[10], 'yes'); assert.ok(row[4] < 0.02, `${row[4]}`); assert.ok(val(r, 'Error on the holdout (rms)') < 0.02);
+  assert.match(answer(r, /any model/), /as good as the noise/); assert.match(answer(r, /rest value/), /^It looks so/); assert.match(answer(r, /second relaxation/), /^Not shown/); assert.match(answer(r, /mechanism/), /cannot tell/); assert.match(r.warnings.join(' '), /order of the models is exploratory/);
+  // a model that is worse stays the chosen one
+  const m0 = ok(await run(p, 'pz-raw', { rmodel: 'M0' })); assert.equal(val(m0, 'Model chosen by you'), 'M0'); assert.ok(val(m0, 'Error on the holdout (rms)') > 5 * val(r, 'Error on the holdout (rms)')); assert.deepEqual(table(m0, 'Comparison of the models (exploratory)').rows.map(q => q.slice(0, 10)), t.rows.map(q => q.slice(0, 10)));
+  assert.match(answer(ok(await run(await rec({ K: 0 }), 'pz-raw', { rmodel: 'M0' })), /rest value/), /^Not decided/);
 });
 test('raw OCV without a load: a release unlike a press is found; the number of presses is checked', async () => {
-  const p = await rec({ back: 0.4 }, false), r = ok(await run(p, 'pz-raw', { first: '1' })); assert.equal(val(r, 'Simplest model that predicts as well as the best'), 'M1, press and release apart'); assert.match(answer(r, /reverse/), /^No:/); near(table(r, 'Models').rows.find(q => q[0] === 'M1, press and release apart')[5], 12, 0.5); assert.match(r.warnings.join(' '), /equally strong/);
-  assert.match((await run(p, 'pz-raw', { train: '5' })).errors.join(' '), /at most 4/);
+  const p = await rec({ back: 0.4 }, false), r = ok(await run(p, 'pz-raw', { first: '1', rmodel: 'M1', rsplit: 'apart' })); assert.match(answer(r, /reverse/), /^It does not look so/); near(val(r, 'Relaxation time'), 12, 0.5); assert.match(r.warnings.join(' '), /equally strong/); assert.match(r.warnings.join(' '), /Nothing here says how large the force was/);
+  assert.match((await run(p, 'pz-raw', { train: '5' })).errors.join(' '), /at most 4/); assert.match((await run(p, 'pz-raw', { train: '3', apart: '2' })).errors.join(' '), /too few/);
 });
 const FAST = { ...formOfCase('neutral'), nr: '10', nz: '4', hold: '10', levels: '10' };
 test('virtual experiment: every run is the engine with one input changed, and its state is carried from press to press', async () => {

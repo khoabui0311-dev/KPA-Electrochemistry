@@ -44,7 +44,7 @@ await check('version 2: press a gel', async t => {
   });
   await step('mystery gel: a guess before the tests decide is called luck; the right tests prove it', async () => {
     await p.click('#play-mode-mystery'); await p.click('#test-thick'); await p.click('#test-stiff'); const slow = async id => { await p.click(id); return !/stays the same/.test(await text('#mystery-says')); }, thick = await slow('#test-thick'), stiff = await slow('#test-stiff');
-    await p.click(`#story-${!thick ? 'electrodes' : stiff ? 'liquid' : 'ions'}`); assert.match(await text('#mystery-says'), /^Yes/); assert.match(await text('#mystery-end'), /Proven with 2 tests/); assert.match(await text('#mystery-score'), /1 of 1/); await t.shot('v2-mystery');
+    await p.click(`#story-${!thick ? 'electrodes' : stiff ? 'liquid' : 'ions'}`); assert.match(await text('#mystery-says'), /^Yes/); assert.match(await text('#mystery-end'), /rules of this toy, 2 tests leave no other answer/); assert.match(await text('#mystery-score'), /1 of 1/); await t.shot('v2-mystery');
     await p.click('#mystery-new'); await p.click('#story-ions'); assert.match(await text('#mystery-says') + await text('#mystery-end'), /No, it was|luck/); await p.click('#play-mode-play'); await p.click('#play-model');
   });
   await step('simple view: a question, few inputs, one click; the picture follows the five steps', async () => {

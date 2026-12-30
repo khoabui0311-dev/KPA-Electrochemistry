@@ -43,11 +43,14 @@
 | `stepsOf`, `bandResistance`, `filmOf` | 4 bands: R from the slope of V against I over current steps or a sweep, sheet resistance R·w/L, σ = L/(R·w·d); offset, drift, a bent line and reversed leads are named | integrated; exploratory. Bands across the whole film only, not four point pins |
 
 ## KPA-PIEZO-01 (`app/lib/kpa_piezo.mjs`): technique Piezoionic
+Every screen and file of the two piezoionic techniques says what it is: toy, recording analysis, physical simulation, or a model fitted to a recording (`app/src/suite/nature.mjs`).
+
 | Library function | In the app | State |
 |---|---|---|
-| `detectEvents` (the rest is the app's own, `app/src/suite/piezo_history.mjs`) | Every press, what to test next, and τ from presses with different holds (not when the voltage already changes its sign during the hold); raw OCV fitted with M0 to M2 and tested on presses it has not seen | integrated; the models describe a curve and do not identify a mechanism |
+| `detectEvents` (the rest is the app's own, `app/src/suite/piezo_history.mjs`) | Every press, what to test next, and τ from presses with different holds (not when the voltage already changes its sign during the hold); raw OCV fitted with the model and the fixed times that the user chooses. The fit sees only its own presses; later ones compare the models (exploratory), the last ones are a holdout for the chosen model alone | integrated; the models describe a curve and do not identify a mechanism. A holdout from the same recording does not replace a fresh one |
+| `detectEvents` (the rest is the app's own, `app/src/suite/piezo_sync.mjs`) | Force, displacement and raw voltage on one clock: press, hold, release and recovery of each channel, with its file, column and unit; a separate unloaded recording to compare with | integrated; read from the points, nothing resampled, subtracted or filled in; no force from the voltage |
 | `loadChannel`, `detectEvents` | Load as stress, force, strain, displacement or analog signal; events from the load, the voltage or typed | integrated |
-| `analyzeEvents`, `medianTaus`, `sensitivitySummary` | Events: τ, amplitude, sensitivity; the model is chosen by the user | integrated |
+| `analyzeEvents`, `medianTaus`, `sensitivitySummary` | Events: τ, amplitude, sensitivity; the model is chosen by the user. “Compare all” gives a table and chooses none | integrated |
 | `fitWholeRecording` | Fit of the whole recording | integrated |
 | `periodicResponse`, `Piezo.fitBandpass`, `Piezo.hRD` | Lock-in and band-pass | integrated |
 | `alignLoadLog`, `Piezo.resample` | Align a load log; the shift is typed by the user, never applied by itself | integrated |

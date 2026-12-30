@@ -3,8 +3,8 @@
 import * as A from '../../lib/kpa_pzsim_analysis.mjs';
 const r3 = v => +(+v).toPrecision(3), n3 = v => String(Math.abs(v) < 1e-12 ? 0 : r3(v)).replace('-', '−');
 export const PHASES = { before: 'Before', press: 'Press', hold: 'Hold', release: 'Let go', rest: 'Rest' };
-/* why this gel makes a voltage, from its inputs */
-const cause = q => (q.kc || (q.sp && q.iface === 'leak') ? 'The electrode reacts to the pressure' : +q.zf && +q.cf ? 'The moving liquid carries more ions of one sign than of the other' : 'Positive and negative ions are not pushed equally');
+/* what makes the voltage in the model, from its inputs; it says nothing about a real gel */
+const cause = q => (q.kc || (q.sp && q.iface === 'leak') ? 'In this model the electrode reacts to the pressure' : +q.zf && +q.cf ? 'In this model the moving liquid carries more ions of one sign than of the other' : 'In this model positive and negative ions are not pushed equally');
 export function sceneOf(q, s, name) {
   if (q.cfg === 'plane' || q.dim !== '2d' || !s.needMech) return null;
   const G = s.G, o = s.out, a = q.rest0, b = a + q.ramp, c = b + q.hold, d = c + q.ramp, e = d + q.rest, V = t => A.interpolate(o.t, o.V, t) * 1e3, V0 = V(a), log = (x, y, n) => Array.from({ length: n }, (_, i) => (y > x ? x + (y - x) * (((1 + 60) ** ((i + 1) / n) - 1) / 60) : x));

@@ -17,7 +17,7 @@ const HEAD = {
   'film-4band': [['Films', 'σ (S/cm)', 'Conductivity σ'], ['Films', 'Sheet', 'Sheet resistance'], ['Films', 'R (', 'Resistance']],
   'pz-events': ['Sensitivity', 'Rise time', 'Decay time', 'Time constant'], 'pz-whole': ['Peak per load', 'Rise time', 'Decay time', 'Plateau'], 'pz-lockin': [['Lock-in', '|H|', 'Response |H|'], ['Lock-in', 'Phase', 'Phase lag'], ['Lock-in', 'Frequency', 'Frequency']], 'pz-align': ['Time shift', 'Correlation', 'Events matched'],
   'pz-bv': ['Exchange current', 'Transfer coefficient', 'Limiting', 'Series resistance'], 'pz-cv': ['Diffusion coefficient', 'Rate constant', 'α used'],
-  'pz-press': ['Presses', 'Peak above', 'OCV before the last', 'Rest between'], 'pz-raw': ['Model chosen', 'Relaxation time', 'Error on the holdout', 'Error on the comparison'], 'sim-virtual': ['Voltage when you press', 'Left at the end', 'Left after', 'Peak of the first', 'OCV left over'],
+  'pz-sync': ['Peak of the voltage', 'Peak of the load', 'Largest displacement', 'Largest change of the unloaded'], 'pz-press': ['Presses', 'Peak above', 'OCV before the last', 'Rest between'], 'pz-raw': ['Model chosen', 'Relaxation time', 'Error on the holdout', 'Error on the comparison'], 'sim-virtual': ['Voltage when you press', 'Left at the end', 'Left after', 'Peak of the first', 'OCV left over'],
   'sim-run': ['Largest voltage', 'Voltage at the end'], 'sim-mech': ['Young’s', 'Permeability'],
 };
 const unitOf = c => (/\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/.exec(c) || [])[1] || (/\((%)/.exec(c) || [])[1] || '';

@@ -138,6 +138,7 @@ Q1 to Q3, Q6 and Q8 were accepted on #35 (265ac68). The mesh warning in the volt
 | V3 | Temperatures from an oven program or a log, stable points found automatically | L | G2 | Ea of synthetic spectra; series without it unchanged | **built** |
 | V4 | C-rate and theoretical capacity, results per volume, values of insertion materials | M | S2, S3 | Agree with n·F/(3.6·M) and known synthetic cells | **built** |
 | V6 | Piezoionic gel: every press with what to test next, raw OCV fit that predicts unseen presses, "Press a gel" with a picture of the gel | L | V1 | Closed forms and raw engine runs recovered; e2e in the simple view | **built**; the wording waits for the owner |
+| V7 | Piezoionic analysis, first stage: raw OCV fit without leakage and with a holdout, the user chooses the model and what is fixed, force with displacement and OCV beside an unloaded control, toy / recording / simulation told apart | L | V6 | `app/tests/piezo_physics.test.mjs`; same numbers as b3f7f18 for unchanged inputs | **built**; needs real synchronized recordings and an independent review |
 | V8 | Play: a gel to press by hand, mystery gel | M | V6 | `gel_model.test.mjs`; e2e with mouse and space bar | **built** |
 | V9 | Film conductivity by 4 bands (PEDOT:PSS) | M | V1 | Known resistors and films recovered, `suite_film.test.mjs` | **built**; one real recording gives R, the sizes of that film are still needed to compare σ |
 | V7 | Plainer words on the older simulation screens | M | V6 | Owner agrees with V6 | open |

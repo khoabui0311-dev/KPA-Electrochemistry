@@ -31,7 +31,7 @@ export function sheetName(name, taken) {
 const NAMES = { t: 'Time', E: 'Potential', V: 'Voltage', I: 'Current', M: 'Load', u: 'Displacement', soc: 'SOC', sig: 'Uncertainty', cycle: 'Cycle number' };
 const LOAD = { P: 'kPa', F: 'N', S: '%', D: 'µm', A: 'V' }, UNIT = { time: 's', volt: 'V', length: 'm', soc: 'fraction', count: '' };
 export function columnName(kind, role, basis) {
-  const { q } = KINDS[kind].roles[role], name = NAMES[role] || (q === 'current' ? 'Current' : 'Voltage'), unit = q === 'current' ? basis : q === 'load' ? LOAD[basis] : UNIT[q];
+  const { q } = KINDS[kind].roles[role], name = (kind === 'piezo' && role === 'u' ? 'Displacement beside the load' : NAMES[role]) || (q === 'current' ? 'Current' : 'Voltage'), unit = q === 'current' ? basis : q === 'load' ? LOAD[basis] : UNIT[q];
   return unit ? `${name} (${unit})` : name;
 }
 const joined = cells => (cells || []).join(' | ').slice(0, 32000);
