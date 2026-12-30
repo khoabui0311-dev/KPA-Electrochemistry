@@ -12,7 +12,7 @@ const FIND = EVENTS.filter(f => !['dx', 'drop'].includes(f.k));
 /* presses and the release after each; presses and releases must take turns. A press without a hold is one event of the load that
    goes there and back: it is read as a press, and a release when half of the load is gone (D is the time between the two halves) */
 export function pressesOf(q, ev) {
-  ev = ev.flatMap(x => (x.type === 'pulse' && x.src === 'load' && x.D > 0 && x.dX > 0 ? [{ ...x, type: 'press' }, { ...x, type: 'release', ts: x.ts + x.D, dX: -x.dX }] : [x]));
+  ev = ev.flatMap(x => (x.type === 'pulse' && x.src === 'load' && x.D > 0 && x.dX > 0 ? [{ ...x, type: 'press' }, { ...x, type: 'release', ts: x.ts + x.D, dX: -x.dX, half: true }] : [x]));
   const e = ev.filter(x => x.type === 'press' || x.type === 'release'); if (e.length < ev.length) refuse('Pulses shorter than the detection window cannot be read as a press and a release. Lower "Longest load change", or type the times.');
   const bad = e.findIndex((x, i) => x.type !== (i % 2 ? 'release' : 'press'));
   if (bad >= 0) refuse(`${bad ? `The events at ${g3(e[bad - 1].ts)} s and ${g3(e[bad].ts)} s are both a ${e[bad].type}` : 'The first event is a release'}: presses and releases must take turns. Raise the threshold if one of them is not real, or type the times.`);
@@ -20,16 +20,22 @@ export function pressesOf(q, ev) {
 }
 const during = (q, a, b) => { const o = []; for (let i = 0; i < q.t.length; i++) if (q.t[i] >= a && q.t[i] <= b) o.push(i); return o; };
 /* what is read directly from the recording for each press; V in volts, times in s, slope in V/s */
+const CLEAN = 3;                                                                    // points between the press and its release that a peak needs
 export function readPresses(q, list, pre) {
-  const gap = Math.max(0.5, 3 * Piezo.dtOf(q.t));                                  // the start of an event is not known better than this
+  const dt = Piezo.dtOf(q.t), gap = Math.max(0.5, 3 * dt);                                  // the start of an event is not known better than this
   return list.map(({ press, release, next }, i) => {
     const s = press.ts, from = i ? list[i - 1].release.ts : q.t[0], rest = s - from, w = during(q, Math.max(s - pre, i ? from + rest / 2 : from), s - gap), r = { s, rest, first: !i, hold: release ? release.ts - s : null };
     if (w.length >= 3) { const x = w.map(j => q.t[j]), y = w.map(j => q.V[j]), mx = mean(x), sxx = x.reduce((a, v) => a + (v - mx) ** 2, 0); r.V0 = mean(y); r.slope = x.reduce((a, v, j) => a + (v - mx) * (y[j] - r.V0), 0) / sxx; }
     /* the first response gives the sign; a slow change to the other side during the hold can be larger and is not the peak */
-    const short = release && r.hold < 4 * gap, h = during(q, s, release ? (short ? Math.max(release.ts, s + Math.min(2, (next - s) / 3)) : release.ts - gap) : next - gap); if (!h.length || !fin(r.V0)) return r;
+    const short = release && r.hold < 4 * gap; let h = during(q, s, release ? release.ts - (short ? dt / 2 : gap) : next - gap); if (!h.length || !fin(r.V0)) return r;
+    /* a press that is released at once: its release is the time when half of the load is gone, so the points on the way down are left out */
+    if (short && release.half && q.X) { const on = h.map(j => Math.abs(q.X[j] - q.X[w.at(-1)])), top = Math.max(...on); h = h.slice(0, on.findLastIndex(v => v >= 0.9 * top) + 1); }
+    if (release && h.filter(j => q.t[j] > s).length < CLEAN) { r.few = true; return r; }
     const first = h.filter(j => q.t[j] <= s + Math.max(2, 1.5 * (press.R || 0))), sg = Math.sign(first.reduce((b, j) => (Math.abs(q.V[j] - r.V0) > Math.abs(b) ? q.V[j] - r.V0 : b), 0)) || 1, ip = h.reduce((b, j) => (sg * q.V[j] > sg * q.V[b] ? j : b), h[0]); r.peak = q.V[ip] - r.V0; r.tPeak = q.t[ip] - s;
     if (release && !short) { r.end = mean(h.filter(j => q.t[j] >= release.ts - gap - Math.min(1, r.hold / 10)).concat(h.at(-1)).map(j => q.V[j])) - r.V0;
       const after = during(q, release.ts, next - gap), ve = r.end + r.V0; if (after.length) { const dip = after.filter(j => q.t[j] <= release.ts + Math.max(r.hold / 2, 2)); r.back = (sg > 0 ? Math.min : Math.max)(...dip.map(j => q.V[j])) - ve; r.after = r.end + r.back; r.ratio = -r.after / r.peak; r.crossed = -r.end / r.peak > 0.1; } }
+    /* a short press has no end of the hold; what follows its release is read on its own, never as the peak */
+    if (short) { const after = during(q, release.ts, Math.min(release.ts + Math.max(r.hold / 2, 2), next - gap)); if (after.length) r.after = (sg > 0 ? Math.min : Math.max)(...after.map(j => q.V[j])) - r.V0; }
     return r;
   });
 }
@@ -53,11 +59,12 @@ export function nextTests(q, rows, tol) {
   return out;
 }
 const presses = {
-  id: 'pz-press', form: 'pz', start, title: 'Every press, and what to test next', tool: TOOL, library: PIEZO_COMMIT, kinds: ['piezo'], max: 1, about: 'Reads each press from the raw voltage: the voltage it starts from, whether that was steady, the rest before, the peak and the end of the hold. Then says which questions this recording cannot answer, and which test would.',
+  id: 'pz-press', version: 2, form: 'pz', start, title: 'Every press, and what to test next', tool: TOOL, library: PIEZO_COMMIT, kinds: ['piezo'], max: 1, about: 'Reads each press from the raw voltage: the voltage it starts from, whether that was steady, the rest before, the peak and the end of the hold. Then says which questions this recording cannot answer, and which test would.',
   fields: [...LOAD, ...FIND, { type: 'head', label: 'State before a press' }, { k: 'hpre', label: 'Read from the last', unit: 's before', type: 'num', pos: true, req: true, def: '10' }, { k: 'htol', label: 'Steady if it moves less than', unit: '% of the peak per min', type: 'num', pos: true, req: true, def: '5', help: 'Your choice. Also the limit for “back to the start”, in % of the peak.' }],
   run({ data, extra }, p, R) {
-    const q = recording(data[0], extra, p, R), rows = readPresses(q, pressesOf(q, eventsOf(q, p, R)), p.hpre), ok = rows.filter(r => fin(r.peak)); if (!ok.length) refuse('No press has enough points before and after it.');
+    const q = recording(data[0], extra, p, R), rows = readPresses(q, pressesOf(q, eventsOf(q, p, R)), p.hpre), ok = rows.filter(r => fin(r.peak)); if (!ok.length) refuse(rows.some(r => r.few) ? `No peak is given: fewer than ${CLEAN} points lie between each press and its release. Record more points per second, or hold the press longer.` : 'No press has enough points before and after it.');
     const top = mean(ok.map(r => Math.abs(r.peak))); rows.forEach((r, i) => { r.n = i + 1; r.unsteady = fin(r.slope) && Math.abs(r.slope) * 60 > p.htol / 100 * top; r.off = fin(r.V0) ? r.V0 - ok[0].V0 : NaN; });
+    const few = rows.filter(r => r.few); if (few.length) R.warn(`Press ${few.map(r => r.n).join(', ')}: fewer than ${CLEAN} points between the press and its release, so no peak is given. The voltage after the release is not taken for it.`);
     const pk = ok.map(r => k(r.peak)), last = ok.at(-1), rests = rows.slice(1).map(r => r.rest), say = a => (spread(a) < 1.02 ? `${g3(mean(a))}` : `${g3(Math.min(...a))} to ${g3(Math.max(...a))}`);
     R.value('Presses', rows.length, '').value('Peak above the voltage before, mean', mean(pk), 'mV', { note: `${g3(Math.min(...pk))} to ${g3(Math.max(...pk))}` });
     if (ok.length > 1) R.value('OCV before the last press, change from the first', k(last.off), 'mV', { note: `${g3(100 * Math.abs(last.off) / top)} % of the mean peak` }).value('Rest between presses', mean(rests), 's', { note: say(rests) });
@@ -79,7 +86,7 @@ const presses = {
     recFigure(R, [q], 'Recording, raw', [{ name: 'before each press', slot: 1, line: false, markers: true, kind: 'fit', x: ok.map(r => r.s), y: ok.map(r => k(r.V0)) }]);
     const line = (name, slot, f, x = r => r.n) => { const l = ok.filter(r => fin(f(r)) && fin(x(r))); return { name, slot, kind: 'fit', markers: true, x: l.map(x), y: l.map(r => k(f(r))) }; };
     R.figure('Press by press', { x: { label: 'Press' }, y: { label: 'Voltage (mV)' }, series: [line('OCV before', 1, r => r.V0), line('peak above before', 0, r => r.peak), line('end of hold above before', 2, r => r.end)] }, ...(rests.length > 1 && spread(rests) >= 1.5 ? [{ x: { label: 'Rest before (s)' }, y: { label: 'Voltage (mV)' }, series: [line('OCV before, change from the first', 1, r => r.off, r => (r.first ? NaN : r.rest)), line('peak above before', 0, r => r.peak, r => (r.first ? NaN : r.rest))].map(s => ({ ...s, line: false })) }] : []));
-    R.method('OCV before: mean of the raw points in the chosen time before the press, at most the second half of the rest. Slope: straight line through the same points.', 'Peak: the farthest measured point during the hold, on the side to which the voltage first moves. A press that is released at once has no end of the hold. Jump at the release: from the end of the hold to the lowest point (highest, if a press lowers the voltage) in the first half hold after it.', 'τ from the hold time: least squares on the negative to positive peak, for at least three different holds.', 'The raw data are not changed.');
+    R.method('OCV before: mean of the raw points in the chosen time before the press, at most the second half of the rest. Slope: straight line through the same points.', 'Peak: the farthest measured point during the hold, on the side to which the voltage first moves. The search ends before the release. A press that is released at once has no end of the hold. Jump at the release: from the end of the hold to the lowest point (highest, if a press lowers the voltage) in the first half hold after it.', 'τ from the hold time: least squares on the negative to positive peak, for at least three different holds.', 'The raw data are not changed.');
   },
 };
 
