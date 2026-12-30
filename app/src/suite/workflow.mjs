@@ -37,7 +37,7 @@ export function checkField(f, raw) {
   const s = String(raw ?? '').trim();
   if (!s) return f.req ? { bad: f.type === 'select' ? `Choose: ${f.label}.` : `Enter ${f.label}.` } : { v: f.type === 'nums' ? [] : null };
   if (f.type === 'select') return f.options.some(([v]) => v === s) ? { v: s } : { bad: `Choose: ${f.label}.` };
-  if (f.type === 'text') return { v: s };
+  if (f.type === 'text' || f.type === 'dataset') return { v: s };
   if (f.type === 'nums') {
     const out = [];
     for (const part of s.split(/[;\s]+|,\s+/).filter(Boolean)) { if (part.includes(',')) return { bad: `${f.label}: write "${s}" with points for decimals and spaces between the numbers.` }; const x = parseNum(part); if (x.bad) return { bad: `${f.label}: ${x.bad}.` }; const b = bounds(f, x.v); if (b) return b; out.push(x.v); }
