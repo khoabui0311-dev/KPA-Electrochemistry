@@ -1,6 +1,7 @@
 // A copy of unsaved work, kept in this browser on this computer, for a crash, a closed tab or a power cut. It is a project
 // file like that of Save project and is opened with the same checks. Every window keeps its own copy and holds a lock while
-// it lives: a copy without a window is work that was left behind. Saving, or a confirmed "without saving", removes the copy.
+// it lives: a copy without a window is work that was left behind. A browser does not tell whether a download was written, so a copy goes
+// only when the user confirms the saved file, when that file is opened, or after a confirmed "without saving".
 const DB = 'kpa-electrochemistry', STORE = 'recovery', LOCK = 'kpa-recovery-';
 const KEEP_DAYS = 30, WAIT = 1500;
 
@@ -30,28 +31,31 @@ export async function browserStore(idb = globalThis.indexedDB) {
 const browserLocks = { hold: name => new Promise(resolve => { navigator.locks.request(name, () => { resolve(); return new Promise(() => {}); }); }), held: async () => (await navigator.locks.query()).held.map(l => l.name) };
 
 /* make(): {name, about, text} of the present work, asked for only when a copy is written.
-   changed({at} | {error} | {}): what the screen should say about the copy */
+   changed({at} | {pending} | {error} | {}): what the screen should say about the copy. {at} is said only when the copy holds the
+   latest state; a failure stays until a copy was written */
 export function createRecovery({ make, changed, store = browserStore, locks = browserLocks, id = crypto.randomUUID(), wait = WAIT }) {
-  let turn = 0, timer = null, last = null, pause = wait;
+  let turn = 0, timer = null, last = null, pause = wait, want, failed = false;
   // one step after the other: a removal never overtakes the writing before it
   let line = (async () => { const s = await store(); await locks.hold(LOCK + id); return s; })();
   const ready = line;
   ready.catch(() => {});
   const next = fn => { const p = line.then(() => ready).then(fn); line = p.catch(() => {}); return p; };
   const write = () => { timer = null; const mine = turn; return next(async s => {
-    if (mine !== turn) return;
-    const from = Date.now(), c = { id, at: from, ...make() };
+    if (mine !== turn) return false;
+    const from = Date.now(), state = want, c = { id, at: from, ...make() };
     pause = Math.max(wait, 20 * (Date.now() - from));                          // a large project is copied less often
     await s.put(c);
-    if (mine === turn) { last = c.at; changed({ at: c.at }); }
-  }).catch(error => { if (mine === turn) changed({ error }); }); };
+    if (mine !== turn) return false;
+    failed = false; last = c.at; changed(state === want ? { at: c.at } : { pending: true }); return true;
+  }).catch(error => { if (mine === turn) { failed = true; changed({ error }); } return false; }); };
   return {
-    /* the work changed: a copy follows shortly, at most one per wait */
-    touch() { timer ??= setTimeout(write, pause); },
+    /* the work may have changed: a copy follows shortly, at most one per wait. state: a text that differs when the work does */
+    touch(state) { const news = last === null || state !== want; want = state; if (news && !failed) changed({ pending: true }); timer ??= setTimeout(write, pause); },
     pending: () => timer !== null,
+    /* -> true when the copy was written */
     flush() { clearTimeout(timer); return write(); },
     /* nothing is unsaved any more */
-    clear() { turn++; clearTimeout(timer); timer = null; if (last !== null) changed({}); last = null; return next(s => s.remove(id)).catch(() => {}); },
+    clear() { turn++; clearTimeout(timer); timer = null; changed({}); last = null; want = undefined; failed = false; return next(s => s.remove(id)).catch(() => {}); },
     async offers() {
       return next(async s => { const alive = (await locks.held()).filter(n => n.startsWith(LOCK)).map(n => n.slice(LOCK.length)), r = leftBehind(await s.list(), alive); for (const x of r.expired) await s.remove(x); return r.offer; });
     },

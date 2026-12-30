@@ -9,6 +9,7 @@ import { openProject, saveProject } from '../src/project_file.mjs';
 import { collect } from '../src/io/export_data.mjs';
 import { qualify, entryProblem, pairUp, compareColumns } from '../src/io/mpr_pairs.mjs';
 import { Mpr } from '../lib/kpa_instrument_io.mjs';
+import { techniqueOf } from '../src/ui/route.mjs';
 import { mprFile, mptFile, eisRows, EIS_IDS, EIS_HEAD, enc } from './io_util.mjs';
 
 const pair = async (seed, cycles = 1, { real = true, change = r => r, opt, ver, head = EIS_HEAD } = {}) => { const rows = eisRows(seed, cycles), a = mprFile({ ids: EIS_IDS, rows, ver }), t = mptFile(head, change(rows.map(r => r.slice(1))), opt); return checkPair(a, enc(t), t, 'test', { real }); };
@@ -50,4 +51,9 @@ test('what is missing is listed; a complete set gives an entry that still needs 
 test('pairs are found by name, never by guess', () => {
   const f = (...n) => n.map(name => ({ name })), names = r => r.pairs.map(p => p.map(x => x.name)); assert.deepEqual(names(pairUp(f('a.mpr', 'b.mpt'))), [['a.mpr', 'b.mpt']]);
   const r = pairUp(f('a.mpr', 'B.mpr', 'b.mpt', 'c.mpt', 'a.MPT')); assert.deepEqual(names(r), [['a.mpr', 'a.MPT'], ['B.mpr', 'b.mpt']]); assert.deepEqual(r.alone.map(x => x.name), ['c.mpt']);
+});
+test('.mpr: the kind of impedance is the one the settings name; the columns alone say impedance only', () => {
+  const kind = set => { const t = mprText('a.mpr', mprFile({ ids: EIS_IDS, rows: eisRows(3, 1), set })); assert.equal(review(t, suggest(t)).ready, true); assert.equal(techniqueOf(t), 'eis'); return t.split('\n')[3]; };
+  for (const k of ['Potentio', 'Galvano']) assert.equal(kind(`\0\x01${k} Electrochemical Impedance Spectroscopy\0`), `${k} Electrochemical Impedance Spectroscopy`);
+  assert.equal(kind('x'), 'Electrochemical Impedance Spectroscopy'); assert.equal(kind('Potentio Electrochemical Impedance Spectroscopy, Galvano Electrochemical Impedance Spectroscopy'), 'Electrochemical Impedance Spectroscopy');
 });

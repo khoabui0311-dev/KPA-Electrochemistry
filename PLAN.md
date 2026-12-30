@@ -164,6 +164,13 @@ R1 to R8 were accepted in the independent review of #30 (d194b72).
 | T3 | Second review of T1: limits for unknown switch times, one definition per peak, phase and range of E_rev and E_tn, every CE above 100 %, no ranked cause of a falling k⁰ | L | T1 | Each reported input gives limits that hold the true value, a stated definition or a refusal | **done**, accepted on #31 (6225941) |
 | T2 | Convergence study of the 2D and 3D voltage at the edge of the press | M | S6 | Absolute voltages stop changing with the mesh | **open**; until then the app calls them exploratory |
 
+### V — Findings of the review of 2.0.1
+| ID | Task | Size | Needs | Done when | Status |
+|---|---|---|---|---|---|
+| V1 | Wrong results and data loss: canceled save, close film currents, times and log units, peak of a short press | L | – | Each reported input gives the right value or none | **built**, not reviewed |
+| V2 | Kind of impedance in `.mpr`, measured capacity without mass or volume, pending and failed recovery copies, long names in warnings, qualification link | M | – | Each reported input is covered by a test | **built**, not reviewed |
+| V3 | Raw OCV training does not depend on later presses | M | – | An edit of a later press changes no training fit | separate pull request |
+
 **For the owner to decide** (the app only says what it does now):
 - a second arc at lower frequency: warned; refuse instead?
 - ± of σ covers the geometry only: add the error of R?

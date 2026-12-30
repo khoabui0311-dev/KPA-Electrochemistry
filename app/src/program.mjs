@@ -6,9 +6,13 @@ import { originalCells } from './project.mjs';
 import { readTable, linesOf, DELIMITERS } from './importer.mjs';
 
 const fin = Number.isFinite;
-const factor = head => (/(\/|\(|\[)\s*min/i.test(head) ? 60 : /(\/|\(|\[)\s*(h|hr|hours?)\s*[)\]]?\s*$/i.test(head) ? 3600 : /(\/|\(|\[)\s*ms\b/i.test(head) ? 1e-3 : 1);
+/* seconds per unit of a time column, from its name ("time/s", "Time (min)", "t_h"); null when the name has no unit */
+const UNITS = { ms: 1e-3, s: 1, sec: 1, secs: 1, second: 1, seconds: 1, min: 60, mins: 60, minute: 60, minutes: 60, h: 3600, hr: 3600, hrs: 3600, hour: 3600, hours: 3600 };
+export const timeUnit = head => UNITS[String(head ?? '').trim().toLowerCase().match(/[/([_\s,]\s*([a-z]+)\.?\s*[)\]]?$/)?.[1]] ?? null;
 
+const firstRow = f => [...f.cells].find(([, c]) => c.some(v => fin(Instr.num(String(v ?? '')))))?.[0];
 /* when each spectrum started: its first row in the time column, and the clock time at which the file says it was started.
+   Without a time in the file only the spectrum at its beginning has the start of the file; the others are not known.
    -> Map id -> {abs (ms) or null, rel (s) or null, importId} */
 export function spectrumTimes(project, list = project.spectra) {
   const files = new Map(), out = new Map();
@@ -16,8 +20,9 @@ export function spectrumTimes(project, list = project.spectra) {
     const imp = project.imports.find(i => i.id === x.importId), started = imp?.meta?.started ? Memb.dateOf(imp.meta.started) : NaN;
     if (!files.has(x.importId)) { let f = null; try { f = originalCells(project, x.importId); } catch { /* no times */ } files.set(x.importId, f); }
     const f = files.get(x.importId), k = f ? f.header.findIndex(q => Memb.roleOf(q) === 't') : -1, cell = k < 0 ? '' : String(f.cells.get(x.rows[0]?.line)?.[k] ?? '').trim();
-    const date = Memb.dateOf(cell), clock = cell.includes(':') ? Instr.hms(cell) : NaN, n = cell === '' ? NaN : Instr.num(cell), rel = fin(n) ? n * factor(f.header[k]) : fin(clock) && !fin(date) ? clock : null;
-    out.set(x.id, { importId: x.importId, rel, abs: fin(date) ? date : fin(started) ? started + (rel ?? 0) * 1000 : null });
+    const date = Memb.dateOf(cell), clock = cell.includes(':') ? Instr.hms(cell) : NaN, n = cell === '' ? NaN : Instr.num(cell), unit = k < 0 ? null : timeUnit(f.header[k]), rel = fin(n) && unit ? n * unit : fin(clock) && !fin(date) ? clock : null;
+    const begins = f && x.rows[0]?.line === firstRow(f);
+    out.set(x.id, { importId: x.importId, rel, abs: fin(date) ? date : fin(started) && (rel !== null || begins) ? started + (rel ?? 0) * 1000 : null });
   }
   return out;
 }
@@ -44,18 +49,25 @@ export function programOf(f, { series = [], zero = null } = {}) {
   const program = ovenProgram({ list: list ? typed : '', T0: num('T0'), T1: num('T1'), step: num('step'), back: !!f.back, hold: String(f.hold ?? ''), rate: num('rate'), rateDown: num('rateDown'), cool: f.cool === 'natural' ? 'natural' : '', start: start === null ? '' : f.start, delay: num('delay') ?? 0 }, { series: at });
   return program.err ? { error: program.err } : { program };
 }
-/* a temperature log -> {log} (s, °C) or {error}. The columns are found by their names */
-export function logOf(text, sheet) {
-  let log = null;
+/* a temperature log -> {log} (s, °C), {error}, or {ask: name of the column} when the file does not say that its first column is a
+   time, or in which unit. unit: the seconds per unit the user then states. Nothing is assumed about a column without a unit */
+export function logOf(text, sheet, unit = null) {
+  let log = null, table = null;
   // the line with the names is the one under which most rows have both a time and a temperature
   for (const d of sheet === undefined ? Object.keys(DELIMITERS) : ['\t']) {
     const lines = linesOf(text).slice(0, 60);
     for (let i = 0; i < lines.length; i++) {
       const names = lines[i].split(d); if (names.length < 2 || !names.some(c => /temp|^\W*T\W/i.test(`${c} `)) || !names.some(c => /[a-z]/i.test(c)) || names.some(c => /^\s*[-+]?\d+([.,]\d+)?\s*$/.test(c))) continue;
-      try { const t = readTable(text, { delimiter: d, headerLine: i + 1, sheet }), q = Memb.logFromTable(t.header, t.records.map(r => r.cells)); if (q && q.names.t && q.t.length > (log?.t.length ?? 0)) log = q; } catch { /* not a table with this separator */ }
+      try { const t = readTable(text, { delimiter: d, headerLine: i + 1, sheet }), q = Memb.logFromTable(t.header, t.records.map(r => r.cells)); if (q && q.names.t && q.t.length > (log?.t.length ?? 0)) { log = q; table = t; } } catch { /* not a table with this separator */ }
     }
   }
   if (!log) return { error: 'No time and temperature columns were found. The file needs one column with "time" or "date" in its name and one with "temp" or "T".' };
+  if (log.abs === null) {
+    const name = log.names.t, k = table.header.indexOf(name), clock = table.records.some(r => /^\s*\d+:\d\d/.test(r.cells[k] ?? '')), f = clock ? 1 : (/(^|[^a-z])time([^a-z]|$)|^\W*t([^a-z]|$)/i.test(name) ? timeUnit(name) ?? timeUnit(`/${table.units?.[k] ?? ''}`) : null) ?? unit;
+    if (!f) return { ask: name };
+    // read again under a name whose unit the tool takes as it is, so that the unit counts once
+    if (!clock) { const names = table.header.map((h, i) => (i === k ? 'time/s' : h)), q = Memb.logFromTable(names, table.records.map(r => r.cells)); log = { ...q, t: q.t.map(v => v * f), names: { ...q.names, t: name }, ...(timeUnit(name) || clock ? {} : { stated: f }) }; }
+  }
   if (log.t.some((v, i) => i && v < log.t[i - 1])) return { error: 'The times of the log do not increase from row to row.' };
   return { log };
 }

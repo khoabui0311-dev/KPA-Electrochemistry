@@ -16,6 +16,12 @@ const CONV = [{ k: 'dir', label: 'During charge the voltage', type: 'select', re
 const CHOICE = [{ k: 'cycle', label: 'Cycle', type: 'select', req: true, def: 'last', options: [['last', 'last complete cycle'], ['avg', 'average of all cycles'], ['n', 'cycle number…']] }, { k: 'cycleN', label: 'Cycle number', type: 'num', int: true, min: 1, req: true, show: f => f.cycle === 'n' }];
 const PER = [{ k: 'per', label: 'Give results per', type: 'select', req: true, def: '', options: [['none', 'as the current in the file'], ['mass', 'mass'], ['area', 'area'], ['volume', 'volume']] }, { k: 'mass', label: 'Active mass', unit: 'mg', type: 'num', pos: true, show: f => f.per === 'mass' }, { k: 'area', label: 'Electrode area', unit: 'cm²', type: 'num', pos: true, show: f => f.per === 'area' }, { k: 'volume', label: 'Electrode volume', unit: 'cm³', type: 'num', pos: true, show: f => f.per === 'volume', help: 'Thickness × area of the active layer; 1 mm³ = 0.001 cm³.' }];
 const amount = p => [p.per === 'mass' ? (p.mass === null ? null : p.mass / 1000) : p.per === 'area' ? p.area : p.per === 'volume' ? p.volume : null, p.per === 'mass' ? 'active mass' : p.per === 'volume' ? 'electrode volume' : 'electrode area'];
+/* the wanted basis of the results; where it cannot be reached, those of the file, with the reason: what was measured is never held back for it */
+function basisFor(basis, p, R) {
+  const [a, what] = amount(p), want = { mass: 'A/g', area: 'A/cm²', volume: 'A/cm³' }[p.per], file = `The results are given on the basis of the file (${basis === 'A' ? 'the whole cell' : `per ${basis.slice(2)}`}), not per ${p.per}:`;
+  if (want && basis !== want && (basis !== 'A' || !(a > 0))) { R.warn(`${file} ${basis !== 'A' ? `its current is already in ${basis}` : `the ${what} is missing`}.`); return { f: 1, basis }; }
+  return perSample(basis, p.per, a, what);
+}
 const cyc = p => (p.cycle === 'n' ? p.cycleN : p.cycle);
 
 /* the ticked files with their current: from the column, or the applied current stated by the user */
@@ -120,22 +126,24 @@ const pickSome = n => [...new Set([0, 1, Math.floor(n / 4), Math.floor(n / 2), M
 /* ---------- theoretical capacity and C-rate of a battery ---------- */
 const NF = 96485.33212 / 3600, BY_FORMULA = f => f.type === 'bat' && f.theory === 'nM';      // F in A·h/mol
 const THEORY = [{ k: 'theory', label: 'Theoretical capacity', type: 'select', def: '', options: [['value', 'given value'], ['nM', 'from electrons and molar mass']], show: f => f.type === 'bat', help: 'For the utilization, and for 1C.' },
-  { k: 'capth', label: 'Its value', unit: 'mAh/g', type: 'num', pos: true, req: true, show: f => f.type === 'bat' && f.theory === 'value' },
+  { k: 'capth', label: 'Its value', unit: 'mAh/g', type: 'num', pos: true, help: 'Empty: no utilization and no C-rate from it.', show: f => f.type === 'bat' && f.theory === 'value' },
   { type: 'presets', label: 'Material', title: 'Values of', options: MATERIALS.map(m => [m.k, m.name, { nth: String(m.x), Mth: String(m.M) }, `n = ${m.x}, M = ${m.M} g/mol`]), show: BY_FORMULA },
-  { k: 'nth', label: 'Electrons per formula', type: 'num', pos: true, req: true, show: BY_FORMULA }, { k: 'Mth', label: 'Molar mass', unit: 'g/mol', type: 'num', pos: true, req: true, show: BY_FORMULA },
+  { k: 'nth', label: 'Electrons per formula', type: 'num', pos: true, help: 'Empty: no theoretical capacity, no utilization.', show: BY_FORMULA }, { k: 'Mth', label: 'Molar mass', unit: 'g/mol', type: 'num', pos: true, help: 'Empty: no theoretical capacity, no utilization.', show: BY_FORMULA },
   { k: 'mact', label: 'Active mass', unit: 'mg', type: 'num', pos: true, show: f => f.type === 'bat' && !!f.theory && f.per !== 'mass', help: 'Leave empty when the file gives the current per gram.' },
   { k: 'oneC', label: '1C is the current for', type: 'select', req: true, def: 'auto', options: [['auto', 'the theoretical capacity, if given'], ['low', 'the capacity at the lowest current']], show: f => f.type === 'bat' }];
 /* I: current, Q: discharge capacity (C) of every row, both on the basis of the file */
 function cRates(R, r, z, p, basis) {
-  const per = p.theory === 'value' ? p.capth : p.theory === 'nM' ? 1000 * p.nth * NF / p.Mth : null, m = p.per === 'mass' ? p.mass : p.mact;      // mAh/g, mg
+  const per = p.theory === 'value' ? p.capth : p.theory === 'nM' && p.nth > 0 && p.Mth > 0 ? 1000 * p.nth * NF / p.Mth : null, m = p.per === 'mass' ? p.mass : p.mact;      // mAh/g, mg
   let full = null;
+  /* what the theoretical capacity still needs; only what follows from it is held back, never the measured capacity */
+  const miss = !p.theory ? '' : !per ? (p.theory === 'value' ? 'enter the theoretical capacity' : `enter ${[!(p.nth > 0) && 'the electrons per formula', !(p.Mth > 0) && 'the molar mass'].filter(Boolean).join(' and ')}`)
+    : basis === 'A/cm²' ? 'the theoretical capacity is per gram, and the current in the file is per area. Import the current itself' : basis === 'A' && !(m > 0) ? 'enter the active mass, because the theoretical capacity is per gram' : basis === 'A/g' && m > 0 ? 'the current is already per gram, and an active mass is given too. Leave it empty, or it would be counted twice' : '';
+  if (miss) R.warn(`No utilization${p.oneC === 'auto' ? ' and no C-rate' : ''}: ${miss}. The measured capacities do not depend on it.`);
   if (per) {
-    if (basis === 'A/cm²') refuse('The theoretical capacity is per gram, and the current in the file is per area. Import the current itself, or leave the theoretical capacity empty.');
-    if (basis === 'A' && !(m > 0)) refuse('Enter the active mass: the theoretical capacity is per gram.');
-    if (basis === 'A/g' && m > 0) refuse('The current is already per gram; leave the active mass empty, or it would be counted twice.');
-    full = per * 3.6 * (basis === 'A' ? m / 1000 : 1);
+    if (!miss) full = per * 3.6 * (basis === 'A' ? m / 1000 : 1);
     R.value('Theoretical capacity', per, 'mAh/g', { note: p.theory === 'nM' ? 'n·F/(3.6·M)' : 'given by you' });
   }
+  if (miss && p.oneC === 'auto') return;
   const low = r.rows.reduce((a, x, i) => (a < 0 || x.I < r.rows[a].I ? i : a), -1), ref = z[low]?.Q ?? NONE, near = ref.v === null && ref.lo > 0 && ref.hi / ref.lo < 1.02, measured = ref.v ?? (near ? (ref.lo + ref.hi) / 2 : null), byTheory = p.oneC === 'auto' && full !== null, one = byTheory ? full : measured, u = basis === 'A' ? [1e3, 'mA'] : basis === 'A/g' ? [1e3, 'mA/g'] : [1e3, 'mA/cm²'];
   if (!(one > 0)) R.warn('No C-rate is given: the capacity at the lowest current is not known well enough (the limits are more than 2 % apart).');
   if (near && one === measured) R.warn(`The capacity at the lowest current is known within ${(100 * (ref.hi / ref.lo - 1)).toPrecision(2)} %, because the switch times are not in the file; its middle is used for the C-rate.`);
@@ -157,7 +165,7 @@ const rate = {
   about: 'One cycle (or the average) of each ticked file: charge and discharge capacity, capacitance, IR drop, ESR, energy, power and efficiencies against the current.',
   fields: [TYPE, TWO, ...CONV, ...CHOICE, ...PER, { k: 'cmode', label: 'Capacitance from', type: 'select', req: true, def: 'slope', options: [['slope', 'I·Δt/ΔV after the IR drop'], ['int', 'the energy integral']], show: f => f.type === 'cap' }, { k: 'emode', label: 'Energy', type: 'select', req: true, def: 'int', options: [['int', '∫U·I dt of the discharge'], ['half', '½·C·ΔV²']], show: f => f.type === 'cap' && f.setup === '2E' }, ...THEORY],
   run({ data }, p, R) {
-    const { pairs, basis } = pairsOf(data, p, R), S = perSample(basis, p.per, ...amount(p)), U = UNITS[S.basis], bat = p.type === 'bat', two = p.setup === '2E', q = x => x * S.f;
+    const { pairs, basis } = pairsOf(data, p, R), S = basisFor(basis, p, R), U = UNITS[S.basis], bat = p.type === 'bat', two = p.setup === '2E', q = x => x * S.f;
     const r = calculate(gcdSeries, pairs, { ...engine(p), battery: bat, two, twoElectrode: two, int: p.cmode === 'int', half: !bat && two && p.emode === 'half', capacitance: p.cmode ?? 'slope', energy: p.emode ?? 'int' }, p, R);
     if (r.error) refuse(`${r.error} Check "During charge the voltage".`);
     report(r, R); const z = r.rows.map((x, i) => { const u = r.pairs[i].used, g = (k, v) => quantity(k, v, u); return { Q: g('Q', x.Q), Qch: g('Qch', x.Qch), CE: g('CE', x.CE), C: u.some(l => l.change) ? NaN : u.every(l => l.exact.d) ? x.C : u.reduce((a, l) => a + l.C, 0) / u.length, dVir: g('dVir', x.dVir), ESR: g('ESR', x.ESR), dV: g('dV', x.dV), tdis: g('tdis', x.tdis), E: g('E', x.E), P: g('P', x.P), EE: g('EE', x.EE), Vc: g('Vc', x.VavgCh), Vd: g('Vd', x.VavgDis) }; });
@@ -212,7 +220,7 @@ const cycling = {
   about: 'Every complete cycle of one long file: capacity or capacitance, retention, efficiencies and fade.',
   fields: [TYPE, TWO, ...CONV, ...PER, { k: 'ref', label: 'Retention relative to', type: 'select', req: true, def: 'first', options: [['first', 'the first complete cycle'], ['max', 'the best cycle']] }, { k: 'fadeFrom', label: 'Fade line from cycle', type: 'num', int: true, min: 1, def: '1', help: 'Leave out formation cycles here.' }],
   run({ data }, p, R) {
-    const { pairs, basis } = pairsOf(data, { ...p, cycle: 'last' }, R), S = perSample(basis, p.per, ...amount(p)), U = UNITS[S.basis], bat = p.type === 'bat', two = p.setup === '2E', q = x => x * S.f;
+    const { pairs, basis } = pairsOf(data, { ...p, cycle: 'last' }, R), S = basisFor(basis, p, R), U = UNITS[S.basis], bat = p.type === 'bat', two = p.setup === '2E', q = x => x * S.f;
     const r = calculate(rfbCycling, pairs, { ...engine({ ...p, cycle: 'last' }), battery: bat, two, twoElectrode: two, retentionRef: p.ref, fadeFrom: p.fadeFrom ?? 1 }, p, R);
     if (r.error) refuse(`${r.error} Check "During charge the voltage".`);
     report(r, R); const last = r.cyc.at(-1), y = perCycle(r, p, bat ? 'Q' : 'C'), ce = average(y.map(x => x.CE)); above(R, y.map(x => x.CE));

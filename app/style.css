@@ -41,7 +41,7 @@ dialog.import { width: min(1100px, 95vw); }
 .fields .bad { color: var(--bad); font-weight: 600; }
 .fields .bad select, .fields .bad input { border-color: var(--bad); background: var(--bad-bg); }
 .tick { display: inline-flex; align-items: center; gap: 5px; }
-.msg { margin: 4px 0; padding: 4px 8px; border-radius: 4px; }
+.msg { margin: 4px 0; padding: 4px 8px; border-radius: 4px; overflow-wrap: anywhere; min-width: 0; }
 .msg.error { color: var(--bad); background: var(--bad-bg); }
 .msg.warn { color: var(--warn); background: var(--warn-bg); }
 .messages { max-height: 22vh; overflow: auto; }
@@ -281,7 +281,7 @@ details.more { margin: 12px 0 8px; border: 1px solid var(--line); border-radius:
 /* figures drawn for paper keep their white ground */
 [data-theme=dark] :is(.figure svg:not(.plot), .map-card svg, .exp-view svg) { background: #fff; border-radius: 6px; }
 /* low and narrow screens: a lab laptop at 125 or 150 % */
-@media (max-width: 1250px) { .step { padding: 0 8px; } .step-name:not(:has(b:empty)) { font-size: 0; } .step-name b { font-size: 12px; margin: 0; } #tech-title { margin-right: 8px; font-size: 15px; } #kept { display: none; } }
+@media (max-width: 1250px) { #toolbar { flex-wrap: wrap; } .step { padding: 0 8px; } .step-name:not(:has(b:empty)) { font-size: 0; } .step-name b { font-size: 12px; margin: 0; } #tech-title { margin-right: 8px; font-size: 15px; } #kept:not(.bad) { display: none; } }
 @media (max-width: 1000px) { #rail { width: 62px; padding: 6px 4px; } #rail button { font-size: 10px; } #techs .dot { right: 9px; } .step { padding: 0 5px; gap: 2px; } .step button, .step button.quiet { padding: 2px 6px; } #flow { font-size: 13px; padding: 3px 8px; } #toolbar { font-size: 13px; padding: 4px 8px; gap: 3px; } #toolbar button { padding: 3px 7px; } #project-name { width: 120px; } figcaption { gap: 3px 4px; } figcaption .mini { padding: 0 5px; } .sum-open { display: none; } #tech-title { font-size: 14px; } }
 @media (max-height: 660px) { #rail { padding: 4px; gap: 0; } #rail .brand { display: none; } #techs { gap: 0; margin-top: 2px; padding-top: 2px; } #rail button { padding: 4px 2px 3px; gap: 0; } #rail .icon { width: 18px; height: 18px; } #techs .apart { margin-top: 4px; } #techs .apart::before { top: -2px; } #techs .dot { top: 4px; } #toolbar { padding-top: 3px; padding-bottom: 3px; } #flow { padding-top: 2px; padding-bottom: 3px; } .home { padding: 12px; } }
 /* oven program */

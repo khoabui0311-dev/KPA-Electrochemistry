@@ -49,7 +49,7 @@ export async function check(title, body, { home = false } = {}) {
     set: async (id, v) => { await t.p.fill(id, v); await t.p.press(id, 'Tab'); await t.tick(); },
     pick: name => t.p.locator('#datasets .pick', { hasText: name }).click(),
     // Chromium drops downloads beyond about ten a second, which only a script can reach: pause after each
-    save: async (click, name) => { const [d] = await Promise.all([t.p.waitForEvent('download'), t.p.click(click)]); const to = path.join(out, name); await d.saveAs(to); await t.p.waitForTimeout(120); return to; },
+    save: async (click, name) => { const [d] = await Promise.all([t.p.waitForEvent('download'), t.p.click(click)]); const to = path.join(out, name); await d.saveAs(to); await t.p.waitForTimeout(120); if (click === '#save' && await t.p.isVisible('#save-confirm')) await t.p.click('#save-confirm'); return to; },
     /* techniques: import with the suggested mapping, fill settings ({key: value} by field), run, read a value of the result */
     tech: async (id, tab) => { await t.p.click(`#tech-${id}`); await t.p.waitForSelector(`#tech-${id}[aria-pressed=true]`); if (tab) await t.p.click(`#tab-${tab}`); await t.tick(); },
     bring: async (files, act = null) => { await t.p.setInputFiles('#file-input', files); for (const f of files) { await t.p.locator('dialog h2', { hasText: path.basename(f) }).waitFor(); if (act) await act(f); await t.p.click('#ds-ok:enabled'); } await t.p.waitForSelector('dialog', { state: 'detached' }); await t.tick(); },

@@ -21,7 +21,14 @@ export function checkParsed(p, mods) {
   const cyc = CYCLES.filter(c => p.header.includes(c));
   return { version: data[0].ver, date: data[0].date, kind, cycle: cyc.length === 1 ? cyc[0] : null };
 }
-export function readMpr(bytes, reader = Mpr) { const p = reader.parse(bytes); return { p, info: checkParsed(p, reader.modules(bytes)) }; }
+/* The reader calls every impedance file potentiostatic, because it looks at the columns only. The kind is taken from the settings
+   in the file, where they name it; else the file is called impedance and nothing more */
+export function impedanceName(bytes, mods) {
+  const seen = new Set();
+  for (const m of mods.filter(q => /^VMP Set/i.test(q.name) && q.b > q.a)) { let s = ''; for (const c of bytes.subarray(m.a, m.b)) s += String.fromCharCode(c); for (const q of s.matchAll(/(Staircase )?(Potentio|Galvano)[ -]?Electrochemical Impedance( Spectroscopy)?/gi)) seen.add(q[0]); }
+  return seen.size === 1 ? [...seen][0] : 'Electrochemical Impedance Spectroscopy';
+}
+export function readMpr(bytes, reader = Mpr) { const p = reader.parse(bytes), mods = reader.modules(bytes), info = checkParsed(p, mods); if (info.kind === 'eis') p.meta.technique = impedanceName(bytes, mods); return { p, info }; }
 
 /* the file as an EC-Lab text export would look, for the normal import: every column with every digit, record k on line
    k + HEAD. All columns are always there, so that a saved mapping still fits when a version is qualified later. A version that

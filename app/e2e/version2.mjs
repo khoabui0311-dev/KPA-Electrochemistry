@@ -58,6 +58,26 @@ await check('version 2: press a gel', async t => {
   });
 });
 
+const CYCLES = file('two-cycles.mpt', ['EC-Lab ASCII FILE', 'Nb header lines : 5', `Acquisition started on : ${clock(0)}`, '', 'freq/Hz\tRe(Z)/Ohm\t-Im(Z)/Ohm\tcycle number', ...[1, 2].flatMap(c => [1000, 100, 10].map((f, i) => [f, 10 + i, 1 + i, c].join('\t')))].join('\r\n'));
+await check('version 2: times that the files do not give', async t => {
+  const { p, step, text } = t, minutes = () => p.locator('#pr-table tbody tr input.num').evaluateAll(a => a.map(e => e.value));
+  await step('two cycles without a time column: the second has no time until it is typed', async () => { await t.load([CYCLES]); await p.click('#tab-temp'); await p.click('#temp-program'); await p.waitForSelector('#program'); assert.deepEqual(await minutes(), ['0', '']); assert.match(await text('#pr-notime'), /do not say when/); });
+  await step('a log that only counts its rows is used after the unit is stated', async () => {
+    await p.click('#pr-mode-log'); await p.setInputFiles('#pr-file', file('log-index.csv', 'index,Temperature/°C\n0,20\n60,40\n')); await p.waitForSelector('#pr-ask'); assert.match(await text('#pr-ask'), /"index" is a time/); assert.equal(await p.isDisabled('#pr-ok'), true); assert.equal(await p.locator('#pr-log').count(), 0); await t.shot('v2-log-ask');
+    await p.selectOption('#pr-unit', '60'); await p.waitForSelector('#pr-log'); assert.match(await text('#pr-log'), /in minutes, as you stated/); await p.locator('#pr-table tbody tr').nth(1).locator('input.num').fill('30'); await p.keyboard.press('Tab'); await t.tick(); assert.match(await p.locator('#pr-table tbody tr').nth(1).innerText(), /30/); assert.equal(await p.isDisabled('#pr-ok'), false);
+    await p.setInputFiles('#pr-file', file('log-time.csv', 'time/s,Temperature/°C\n0,20\n60,40\n')); await p.waitForFunction(() => /time\/s/.test(document.querySelector('#pr-log')?.textContent)); assert.equal(await p.locator('#pr-ask').count(), 0); await p.click('#pr-cancel');
+  });
+});
+
+await check('version 2: long file names', async t => {
+  const { p, step } = t, rows = [1, 1.01, 1.02].flatMap((I, s) => Array.from({ length: 6 }, (_, k) => [s * 6 + k, 50 + 50 * I, I].join(',')));
+  await step('the warnings of a film with a long name stay inside the result, light and dark', async () => {
+    await p.setViewportSize({ width: 1366, height: 768 }); await t.tech('film'); await t.bring([file(`${'PEDOT_PSS_long_name_'.repeat(5)}.csv`, `time (s),V (mV),I (mA)\n${rows.join('\n')}\n`)]); for (const [k, v] of [['filmL', '5'], ['filmW', '10'], ['filmD', '100']]) await t.set(`#meta-${k}`, v); await p.click('#tab-film-4band'); await t.run();
+    near(await t.value('Electronic conductivity σ'), 1000, 1e-3);
+    for (let i = 0; i < 2; i++) { const wide = await p.locator('#suite-result .msg').evaluateAll(a => a.map(e => [e.scrollWidth, e.clientWidth])); assert.ok(wide.length > 1 && wide.every(([s, c]) => s <= c), JSON.stringify(wide)); await t.shot(`v2-long-${i}`); await p.click('#theme'); }
+  });
+});
+
 await check('version 2: temperature program', async t => {
   const { p, step, text } = t;
   await step('21 spectra from the home screen, one dialog', async () => { await p.click('#home'); await p.setInputFiles('#file-input', EIS); await p.waitForSelector('#im-ok:enabled'); await p.check('#im-same'); await p.click('#im-ok'); await p.waitForSelector('dialog', { state: 'detached' }); await p.waitForSelector('#datasets li'); assert.equal(await p.locator('#datasets li').count(), EIS.length); });

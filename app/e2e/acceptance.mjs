@@ -159,7 +159,7 @@ try {
     await p.fill('#project-name', 'Acceptance'); await p.press('#project-name', 'Tab');
     assert.match(await text('#unsaved'), /not saved/);
     saved = await save('#save', 'Acceptance.kpa.json');
-    assert.equal(await text('#unsaved'), '✓ saved');
+    assert.equal(await text('#unsaved'), '● save requested'); await p.click('#save-confirm'); assert.equal(await text('#unsaved'), '✓ saved');
     await shot('3-results');
   });
   await step('unsaved edits are protected', async () => {

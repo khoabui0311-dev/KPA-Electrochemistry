@@ -13,12 +13,12 @@ export const rowsXml = rows => `<sheetData>${rows.map((r, i) => `<row r="${i + 1
 
 /* a .mpr file in the layout the Library reader decodes (version 2, codes of one byte, records at 100), as in the Library's own test */
 const SIZE = { 1: 1, 4: 8, 6: 4, 8: 4, 24: 8, 32: 4, 37: 4, 38: 4 }, F8 = new Set([4, 24]);
-export function mprFile({ ids, rows, ver = 2 }) {
+export function mprFile({ ids, rows, ver = 2, set = 'x' }) {
   const R = ids.reduce((s, id) => s + SIZE[id], 0), data = new Uint8Array(100 + rows.length * R), dv = new DataView(data.buffer);
   dv.setUint32(0, rows.length, true); dv.setUint8(4, ids.length); ids.forEach((id, k) => dv.setUint8(5 + k, id));
   rows.forEach((r, j) => { let o = 100 + j * R; ids.forEach((id, k) => { if (id === 1) dv.setUint8(o, r[k]); else if (F8.has(id)) dv.setFloat64(o, r[k], true); else dv.setFloat32(o, r[k], true); o += SIZE[id]; }); });
   const mod = (name, body) => { const h = new Uint8Array(57 + body.length), v = new DataView(h.buffer); h.set(enc(`MODULE${name.padEnd(10, ' ')}`)); v.setUint32(41, body.length, true); v.setUint32(45, ver, true); h.set(enc('12/17/26'), 49); h.set(body, 57); return h; };
-  const parts = [enc('BIO-LOGIC MODULAR FILE\x1a                         \0\0\0\0'), mod('VMP Set', enc('x\r\n')), mod('VMP data', data)], out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
+  const parts = [enc('BIO-LOGIC MODULAR FILE\x1a                         \0\0\0\0'), mod('VMP Set', enc(`${set}\r\n`)), mod('VMP data', data)], out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
   let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
   return out;
 }
