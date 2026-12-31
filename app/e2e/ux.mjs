@@ -71,11 +71,8 @@ await check('ux: imports and demos', async t => {
   });
   await step('"Open the demo in a new project" asks for unsaved work', async () => { await t.set('#project-name', 'Mine'); await p.click('#demo'); await p.locator('dialog.ask button', { hasText: 'new project' }).click(); await p.locator('dialog.ask h2', { hasText: 'Unsaved changes' }).waitFor(); await p.locator('dialog.ask button', { hasText: 'Cancel' }).click(); assert.equal(await p.inputValue('#project-name'), 'Mine'); assert.equal(await p.locator('#datasets li').count(), 7); });
   await step('results of one calculation side by side, with their states', async () => { await p.click('#result-keep'); await p.click('#run'); await status(t, /: calculated/); await p.click('#compare'); assert.match(await text('#compare-table'), /latest[\s\S]*current[\s\S]*exploratory|kept[\s\S]*exploratory/); assert.match(await text('.side-by-side'), /Definition of E_p/); await tech('gcd'); await t.demo(); await p.click('#tab-gcd-rate'); await t.run(); await p.click('#result-keep'); await p.click('#run'); await status(t, /: calculated/); await p.click('#compare'); await p.waitForSelector('.side-by-side thead th'); assert.equal(await p.locator('.side-by-side thead th').count(), 4); assert.match(await text('.side-by-side tbody'), /ESR from the IR drop[\s\S]*0\.5[\s\S]*straight line through zero/); await t.shot('ux-compare'); });
-  await step('an example of the simulation replaces typed settings only after a question', async () => {
-    await tech('sim', 'sim-run'); await form({ E: '77' }); await p.click('#preset-plane'); assert.match(await text('dialog.ask'), /Young’s modulus: 77 → /); await p.locator('dialog.ask button', { hasText: 'Keep my settings' }).click(); assert.equal(await p.inputValue('#f-E'), '77'); await t.example('plane'); assert.notEqual(await p.inputValue('#f-E'), '77'); await p.click('#preset-bench'); assert.equal(await p.locator('dialog').count(), 0, 'an untouched example is replaced at once');
-  });
-  await step('a value that cannot be used opens its group; warnings and the mark stay on the page', async () => {
-    await form({ L: '' }); await p.click('#groups-all'); assert.equal(await p.locator('[data-group="Cell"]').getAttribute('open'), ''); await t.example('eutecto'); await form({ geo: '1d', nz: '24', levels: '10', hold: '5', rest: '2', d_top: true }); await t.run(); assert.equal(await text('#result-limit'), 'voltage not resolved'); assert.match(await text('#suite-result'), /do not use this voltage/); await p.click('#compare'); assert.match(await text('#compare-table'), /simulated, not measured[\s\S]*voltage not resolved/); await p.locator('#compare-table .link').first().click(); assert.equal(await p.locator('#suite-result').count(), 1);
+  await step('material values replace typed settings only after a question', async () => {
+    await p.click('#tab-gcd-rate'); await form({ type: 'bat', theory: 'nM' }); await form({ nth: '1', Mth: '77' }); await p.click('#preset-lfp'); assert.match(await text('dialog.ask'), /77 → 157\.76/); await p.locator('dialog.ask button', { hasText: 'Keep my settings' }).click(); assert.equal(await p.inputValue('#f-Mth'), '77'); await t.example('lfp'); assert.equal(await p.inputValue('#f-Mth'), '157.76'); await p.click('#preset-lco'); assert.equal(await p.locator('dialog').count(), 0, 'an untouched example is replaced at once');
   });
 });
 
@@ -91,8 +88,8 @@ await check('ux: screens', async t => {
   // a 1366 x 768 screen at 100, 125 and 150 %
   for (const [w, h] of [[1366, 768], [1093, 614], [911, 512]]) await step(`${w} × ${h}: every sheet and calculation can be reached, the page does not scroll sideways`, async () => {
     await p.setViewportSize({ width: w, height: h }); await tech('eis'); assert.ok(await inView('#tab-results'), 'tabs under the plots'); await p.click('#tab-fit'); await t.tick(); assert.ok((await box('#fit-sheet')).y < h - 100, 'the opened sheet is in view'); await p.locator('#center').evaluate(e => { e.scrollTop = 1e6; }); assert.ok(await inView('#tab-data')); await t.shot(`ux-eis-${w}`);
-    for (const id of ['gcd', 'sim']) { await tech(id); const [a, b] = [await p.locator('#tabs').isVisible(), await p.locator('#tab-pick').isVisible()]; assert.notEqual(a, b); if (b) { assert.ok(await inView('#tab-pick')); assert.equal(await p.locator('#tab-pick option').count(), await p.locator('#tabs [role=tab]').count()); await p.selectOption('#tab-pick', id === 'sim' ? 'sim-conv' : 'gcd-rate'); } else { for (const e of await p.locator('#tabs [role=tab]').all()) assert.ok((await e.boundingBox()).x < w); await p.click(`#tab-${id === 'sim' ? 'sim-conv' : 'gcd-rate'}`); } await t.tick(); assert.ok(await inView('#run')); await t.shot(`ux-${id}-${w}`); }
-    for (const s of ['#save', '#export-data', '#figure', '#compare', '#import', '#quit']) assert.ok(await inView(s), s); assert.deepEqual(await p.evaluate(() => ['html', '#side', '#panel', '#center'].filter(s => { const e = document.querySelector(s); return e.scrollWidth > e.clientWidth + 1; })), []); assert.match(await text('#summary'), /Piezoionic simulation/);
+    for (const id of ['gcd', 'rfb']) { await tech(id); const [a, b] = [await p.locator('#tabs').isVisible(), await p.locator('#tab-pick').isVisible()]; assert.notEqual(a, b); if (b) { assert.ok(await inView('#tab-pick')); assert.equal(await p.locator('#tab-pick option').count(), await p.locator('#tabs [role=tab]').count()); await p.selectOption('#tab-pick', id === 'rfb' ? 'rfb-self' : 'gcd-rate'); } else { for (const e of await p.locator('#tabs [role=tab]').all()) assert.ok((await e.boundingBox()).x < w); await p.click(`#tab-${id === 'rfb' ? 'rfb-self' : 'gcd-rate'}`); } await t.tick(); assert.ok(await inView('#run')); await t.shot(`ux-${id}-${w}`); }
+    for (const s of ['#save', '#export-data', '#figure', '#compare', '#import', '#quit']) assert.ok(await inView(s), s); assert.deepEqual(await p.evaluate(() => ['html', '#side', '#panel', '#center'].filter(s => { const e = document.querySelector(s); return e.scrollWidth > e.clientWidth + 1; })), []); assert.match(await text('#summary'), /Flow battery/);
   });
 });
 
@@ -109,11 +106,11 @@ async function covered(p, key) {
 }
 await check('ux: keyboard', async t => {
   const { p, step, tech, text } = t;
-  for (const id of ['gcd', 'cv', 'sim', 'eis']) { await tech(id); await p.click('#demo'); await p.waitForFunction(() => /Demo loaded/.test(document.querySelector('#status').textContent)); }
+  for (const id of ['gcd', 'cv', 'rfb', 'eis']) { await tech(id); await p.click('#demo'); await p.waitForFunction(() => /Demo loaded/.test(document.querySelector('#status').textContent)); }
   for (const [w, h] of [[1500, 1100], [1366, 768], [1093, 614], [911, 512]]) await step(`${w} × ${h}: a control with the focus is never covered by the Calculate bar, the list of calculations or a table head`, async () => {
     await p.setViewportSize({ width: w, height: h });
-    for (const [id, tab] of [['gcd', 'gcd-rate'], ['cv', 'cv-kinetics'], ['sim', 'sim-run'], ['eis', 'fit'], ['eis', 'temp'], ['gcd', 'data']]) {
-      await tech(id); if (id !== 'eis' && await p.locator('#tab-pick').isVisible()) await p.selectOption('#tab-pick', tab); else await p.click(`#tab-${tab}`); if (await p.locator('#groups-all', { hasText: 'Open all' }).count()) await p.click('#groups-all');
+    for (const [id, tab] of [['gcd', 'gcd-rate'], ['cv', 'cv-kinetics'], ['rfb', 'rfb-self'], ['eis', 'fit'], ['eis', 'temp'], ['gcd', 'data']]) {
+      await tech(id); if (id !== 'eis' && await p.locator('#tab-pick').isVisible()) await p.selectOption('#tab-pick', tab); else await p.click(`#tab-${tab}`);
       for (const key of ['Tab', 'Shift+Tab']) assert.deepEqual(await covered(p, key), [], `${id} ${tab}, ${key}`);
     }
   });

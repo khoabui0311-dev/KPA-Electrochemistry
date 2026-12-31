@@ -56,8 +56,7 @@ function bounds(f, v) {
 }
 export const defaults = wf => Object.fromEntries(wf.fields.filter(f => f.k).map(f => [f.k, f.def ?? (f.type === 'bool' ? false : f.type === 'grid' ? [] : '')]));
 export const formKey = wf => wf.form || wf.id;
-/* start(ticked datasets, own settings): first settings that depend on the data, such as a recording without a load */
-export const formOf = (p, wf) => { const own = p.forms[formKey(wf)]; return { ...defaults(wf), ...wf.start?.(selection(p, wf), own || {}), ...own }; };
+export const formOf = (p, wf) => ({ ...defaults(wf), ...p.forms[formKey(wf)] });
 export const shownFields = (wf, form, p) => wf.fields.filter(f => !f.show || f.show(form)).map(f => (typeof f.options === 'function' ? { ...f, options: f.options(form, p) } : f));
 
 /* ---------- a run: inputs checked, data collected ---------- */
@@ -65,13 +64,12 @@ export function selection(p, wf) { return wf.kinds ? datasetsFor(p, wf.tech).fil
 /* the Library commit of the tool that a calculation calls: its own pin, or that of all other tools. wf.library = {file, commit, blob}
    for one file, or a commit alone when the calculation calls several files that are all in that commit */
 export const libraryOf = wf => (typeof wf?.library === 'string' ? wf.library : wf?.library?.commit) || LIBRARY_COMMIT;
-/* the inputs a result depends on; also the staleness key. A workflow with `linked(p, form)` -> {errors, data, signature} also uses
-   other parts of the project that the user chose in its form (an EIS fit, a result); all other workflows are not affected */
+/* the inputs a result depends on; also the staleness key */
 function inputsOf(p, wf, list, form) {
   const params = {}, linked = [];
   for (const f of shownFields(wf, form, p)) if (f.k) { params[f.k] = form[f.k]; if (f.type === 'dataset' && form[f.k]) { const d = p.datasets.find(x => x.id === form[f.k]); if (d) linked.push(d); } }
   const seen = [...list, ...linked.filter(d => !list.includes(d))];
-  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: libraryOf(wf), ...(wf.library?.file ? { libraryFile: { file: wf.library.file, blob: wf.library.blob } } : {}), params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])), ...(wf.linked ? { linked: wf.linked(p, form).signature } : {}) }));
+  return JSON.parse(JSON.stringify({ workflow: wf.id, version: wf.version || 1, tool: wf.tool, library: libraryOf(wf), ...(wf.library?.file ? { libraryFile: { file: wf.library.file, blob: wf.library.blob } } : {}), params, use: list.map(d => d.id), datasets: seen.map(d => signature(p, d, wf.meta || [])) }));
 }
 export function prepareRun(p, wf) {
   const form = formOf(p, wf), errors = [], params = {}, list = selection(p, wf), extra = {};
@@ -96,9 +94,8 @@ export function prepareRun(p, wf) {
     for (const k of wf.meta || []) { const f = META[k], x = checkField({ ...f, label: `${d.name}: ${f.label}`, req: (wf.metaReq || []).includes(k) }, d.meta[k]); if (x.bad) errors.push(x.bad); else q.m[k] = x.v; }
     data.push(q);
   }
-  const link = errors.length ? null : wf.linked?.(p, form); if (link) errors.push(...link.errors);
   if (errors.length) return { errors };
-  return { job: { id: wf.id, data, extra, params, ...(link ? { linked: link.data } : {}) }, inputs: inputsOf(p, wf, list, form), names: Object.fromEntries([...data, ...Object.values(extra)].map(d => [d.id, d.name])) };
+  return { job: { id: wf.id, data, extra, params }, inputs: inputsOf(p, wf, list, form), names: Object.fromEntries([...data, ...Object.values(extra)].map(d => [d.id, d.name])) };
 }
 export const sameInputs = (p, wf, inputs) => JSON.stringify(inputsOf(p, wf, selection(p, wf), formOf(p, wf))) === JSON.stringify(inputs);
 
@@ -108,11 +105,10 @@ export const digestOf = ({ digest, kept, label, ...r }) => sha256(new TextEncode
 export function isStale(p, wf, r) {
   if (!wf || r.inputs.library !== libraryOf(wf) || r.inputs.version !== (wf.version || 1)) return true;
   if (!r.kept) return !sameInputs(p, wf, r.inputs);
-  if (wf.linked && JSON.stringify(wf.linked(p, r.inputs.params).signature) !== JSON.stringify(r.inputs.linked)) return true;
   return r.inputs.datasets.some(s => { const d = p.datasets.find(x => x.id === s.id); return !d || JSON.stringify(JSON.parse(JSON.stringify(signature(p, d, wf.meta || [])))) !== JSON.stringify(s); });
 }
 export async function storeResult(p, wf, { inputs, names }, result, now = new Date()) {
-  const r = { id: id(p, 'R'), workflow: wf.id, tech: wf.tech, title: wf.title, tool: wf.tool, simulated: !!wf.simulated, app: APP_VERSION, kept: false, computedAt: now.toISOString(), inputs, names, ...result };
+  const r = { id: id(p, 'R'), workflow: wf.id, tech: wf.tech, title: wf.title, tool: wf.tool, app: APP_VERSION, kept: false, computedAt: now.toISOString(), inputs, names, ...result };
   r.digest = await digestOf(r);
   const old = p.results.findIndex(q => q.workflow === wf.id && !q.kept);
   if (old >= 0) p.results.splice(old, 1, r); else p.results.push(r);
@@ -133,14 +129,12 @@ export function thin(x, y, max = MAX) {
   return [...keep].sort((a, b) => a - b);
 }
 export class Result {
-  constructor() { this.values = []; this.tables = []; this.figures = []; this.warnings = []; this.methods = []; this.maps = []; this.thinned = false; }
-  /* the voltage of this result cannot be used as a number: shown on the result, on its figures and in every file */
-  unresolved(why) { this.limit = why; this.warnings.unshift(why); return this; }
+  constructor() { this.values = []; this.tables = []; this.figures = []; this.warnings = []; this.methods = []; this.thinned = false; }
   note(name, text) { const v = this.values.find(q => q.name === name); if (v) v.note = v.note ? `${v.note}; ${text}` : text; return this; }
   /* a value that cannot be given keeps its reason in `note` */
   value(name, value, unit = '', { se = null, note = '', of = '' } = {}) { this.values.push({ of, name, value: clean(value), unit, se: clean(se), note }); return this; }
   table(title, columns, rows, note = '') { this.tables.push({ title, columns, rows: clean(rows), note }); return this; }
-  /* series: {name, slot, x, y, line?, markers?, gaps? (null = the line is interrupted), whole? (every point is kept), dash?, open?, color?, row? (file lines), ds? (dataset id), err?, kind: 'measured'|'fit'|'simulated'} */
+  /* series: {name, slot, x, y, line?, markers?, gaps? (null = the line is interrupted), whole? (every point is kept), dash?, open?, color?, row? (file lines), ds? (dataset id), err?, kind: 'measured'|'fit'} */
   figure(title, ...panels) {
     this.figures.push({ title, panels: panels.map(p => ({ x: { scale: 'linear', ...p.x }, y: { scale: 'linear', ...p.y }, zero: !!p.zero, series: p.series.filter(s => s && s.x.length).map(s => {
       const at = s.whole ? s.x.map((_, i) => i) : thin(s.x, s.y); if (at.length < s.x.length) this.thinned = true;
@@ -149,14 +143,9 @@ export class Result {
     }) })) });
     return this;
   }
-  /* a field map (fieldmap.mjs): every cell is kept, nothing is thinned */
-  map(m) { this.maps.push(m); return this; }
-  /* what happens in the gel, step by step (scene.mjs); a run without a picture gives null */
-  scene(l) { const a = l.filter(Boolean); if (a.length) this.scenes = a; return this; }
   warn(...t) { for (const x of t.flat()) if (x && !this.warnings.includes(x)) this.warnings.push(x); return this; }
   method(...t) { for (const x of t.flat()) if (x) this.methods.push(x); return this; }
-  done() { if (this.limit) for (const v of this.values) if (v.unit === 'mV' && v.value !== null) v.note = v.note ? `${v.note}; voltage not resolved` : 'voltage not resolved';
-    const { values, tables, figures, warnings, methods, maps, thinned } = this; return { values, tables, figures, warnings, methods, thinned, ...(maps.length ? { maps } : {}), ...(this.scenes ? { scenes: this.scenes } : {}), ...(this.limit ? { limit: this.limit } : {}) }; }
+  done() { const { values, tables, figures, warnings, methods, thinned } = this; return { values, tables, figures, warnings, methods, thinned }; }
 }
 export const refuse = text => { throw new Error(text); };
 /* rows where all named columns are numbers: {role: array…, line, at (index in the dataset)} */
@@ -179,7 +168,7 @@ export function perSample(basis, per, amount, what) {
 }
 export async function execute(wf, job, progress = () => {}) {
   const R = new Result();
-  await wf.run({ data: job.data, extra: job.extra, linked: job.linked, progress }, job.params, R);
+  await wf.run({ data: job.data, extra: job.extra, progress }, job.params, R);
   for (const d of job.data) { if (d.dropped) R.warn(`${d.name}: ${d.dropped} unusable row${d.dropped > 1 ? 's' : ''} of the file left out.`); if (d.excluded) R.warn(`${d.name}: ${d.excluded} row${d.excluded > 1 ? 's' : ''} left out by you.`); }
   return clean(R.done());
 }

@@ -1,8 +1,28 @@
-# KPA Electrochemistry 1.2 restricted beta: what is in it, what is qualified, how to test it
+# KPA Electrochemistry: what is qualified, known limits, owner test
 
-**State: draft candidate 1.2.0-beta.3 for the owner's test. Not a release, not merged into `main`.** It is 1.2.0-beta.2 (`594edfb`) with the changes under "New in beta.3"; these were tested by the session that made them, not reviewed by another. beta.2 starts from the accepted #39 (`0a6c3f51f8d9f4ef39289dbc6b90c14ace24f7d2`), which stays the fallback. The changes of beta.2 were accepted by an independent delta review for the restricted owner test (#40). `.mpr` import is on, with a warning. The commit and the SHA-256 of the Windows zip stand in the pull request.
+**Current version: 2.1.0, for the owner's restricted test. Not ready for general release.** The Library commit of every tool is in [`library.lock.json`](../library.lock.json); the file reader `kpa_instrument_io` is at `5c2202c97585c692e278f28805c5a2a6e95d964f` (Library #71). The sections [Qualification](#qualification) and [Owner test with real data](#owner-test-with-real-data) hold for this version.
 
-## Inputs
+## New in 2.1.0
+
+The piezoionic part is taken out: experiments, impedance of a gel cell, simulation and play. Version 2.0.1 is the last release that has it.
+- Projects that hold piezoionic recordings or results still open. The app says how many it does not show, and writes them back unchanged when you save, so 2.0.1 can still show them.
+- A CV, a polarization curve or a voltage recording that was imported there stays usable: open the technique of the data and choose it under *Also use*.
+- No other calculation was changed.
+
+## New in 2.0.2
+
+Corrections after the independent review of 2.0.1. Film conductivities saved before open *out of date*:
+- **Film conductivity**: currents that are close to each other were taken for one, so an offset of the voltage counted as resistance. Steps are now told apart by the scatter of the current; where that is not possible, no number is given.
+
+Also: a time the file does not give stays empty; a temperature log needs a time unit; a project counts as saved only when you confirm the file; the recovery copy says when it is pending or failed; `.mpr` impedance files keep the kind their settings name; a missing mass, volume or electron number no longer holds back the measured capacity.
+
+## History: 1.2.0-beta.3
+
+This part describes the beta of December 2026. Its state, commits and pins are not those of the current version.
+
+**State then: draft candidate 1.2.0-beta.3 for the owner's test. Not a release, not merged into `main`.** It is 1.2.0-beta.2 (`594edfb`) with the changes under "New in beta.3"; these were tested by the session that made them, not reviewed by another. beta.2 starts from the accepted #39 (`0a6c3f51f8d9f4ef39289dbc6b90c14ace24f7d2`), which stays the fallback. The changes of beta.2 were accepted by an independent delta review for the restricted owner test (#40). `.mpr` import is on, with a warning. The commit and the SHA-256 of the Windows zip stand in the pull request.
+
+### Inputs
 
 | Input | Exact head | Independent verdict |
 |---|---|---|
@@ -16,7 +36,7 @@
 | Library #68 (membrane, CV, GCD, piezo) | `287bad366790eac2f6f2d2be802410d0ddb086f3` | accepted within its scope; j₀ beside a limiting current is outside it. Keep this commit |
 | #36 check runner `tools/verify.mjs` | `9625fd864fa5f0ec7913d8e48025a42227ee44e3` | accepted; its settings here list every gate of the CI |
 
-## Library files
+### Library files of 1.2.0-beta.3
 
 | File in `app/lib/` | Library commit | Git hash |
 |---|---|---|
@@ -28,7 +48,7 @@
 
 Every result names the commit of its own tool. Simulation results name `6b7188a`: it holds both files they use, and its `kpa_pzsim` is the same as in `499e6c1`.
 
-## New in beta.3
+### New in beta.3
 
 - **Unsaved work** is copied in the browser of this computer shortly after each change. After a crash or a closed window the first screen offers it, for 30 days. Saving, or a confirmed "without saving", removes the copy. It is no backup: another browser, or another address of the app (a second copy started while the first runs), does not see it.
 - **Files of another technique**: a CV or charge–discharge file of EC-Lab, or any impedance file, dropped on the wrong technique is offered to the right one. The app asks; it never moves a file by itself.
@@ -37,7 +57,7 @@ Every result names the commit of its own tool. Simulation results name `6b7188a`
 - **`.mpr` files open directly** (owner's decision), each with a warning, because no file was compared with its EC-Lab text export. The reader (Library #70) used to take files of current EC-Lab versions for an old version.
 - No calculation was changed.
 
-## What changed since #39
+### What changed since #39
 
 - **CV peaks**: you choose one definition for both peaks of a cycle: top of the measured curve, or highest point above the baseline. Where it cannot be found, the value is left out with the reason. Before, one cycle could mix both. Results and files name the definition, the windows and the baseline.
 - **CV figures**: whole cycles are drawn, with their numbers, and the figure says which. Tables use every point.
@@ -57,18 +77,11 @@ Every result names the commit of its own tool. Simulation results name `6b7188a`
 | EIS | yes, reviewed | estimates of the named method | cut-off arcs, exchangeable arcs and unverified saved results ask or refuse |
 | CV, catalysis, electrolyzer, flow battery | yes, reviewed; the CV peaks of this candidate are not | exploratory | E_p is good to about half the point spacing; see the warnings of each result |
 | Charge–discharge | yes, reviewed | exploratory, limits where a switch is not recorded | paused or unresolved cycles, and discharges with a current step, get no capacitance |
-| Butler–Volmer with a limiting current | the fit can miss j₀ by 99.8 % without a warning | **no** | j₀, α and the resistance are withheld; the limiting current is exploratory |
-| Piezoionic, Piezo-EIS | yes, reviewed | exploratory; "derived" needs the circuit you confirmed | fits that miss their points are refused; no permittivity from a CPE |
-| Simulation 1D, closed electrodes | yes, against an independent solver | model prediction only | drained layers are 32–43 % low on usual meshes; warned, also in a voltage fit, whose parameters take up this error |
-| Simulation, open electrode with `k_C` or `s_p` | the voltage is wrong | **no** | **voltage not resolved**: marked in every file; no score, no mesh verdict, no fit |
-| Simulation, absolute 2D and 3D voltages | not settled | **no** | exploratory; resolved double layers in 3D are closed |
 | Excel and CSV in and out | yes, reviewed | values as stored in the file; formulas only after you confirm them | no workbook saved by Microsoft Excel was tested |
 | `.mpr` | made-up files; four real files only against a second decoding | check against EC-Lab first; every file warns | needs real `.mpr`/`.mpt` pairs |
 
 Other known limits:
-- The simulation couples one way: the electric field does not push the liquid. Nothing in it has been compared with a recording, so it cannot validate a gel.
 - A fit inside the limit of EIS can still be the wrong circuit.
-- Simulation results saved by rc.8 open unchanged and out of date.
 - Projects that hold a workbook are file version 4; rc.8 refuses them as newer.
 - Projects that hold a `.mpr` file need 1.2.0-beta.3 or later; older versions refuse them.
 - The Windows package is not signed.
@@ -86,7 +99,5 @@ Keep the files private and out of this repository. Write down the app version an
 | 5 | Save the same measurement as `.xlsx` with your own Excel, with one formula column | The app asks about the formulas; the results equal those of step 3 or 4 |
 | 6 | Import several sheets and files in one go, one of them damaged | **Details…** names the damaged one; the others are complete |
 | 7 | **For publication: Data…** as workbook and as French CSV, open both in Excel | Numbers are right, no cell calculates anything, *Provenance* names file, sheet, columns, commit |
-| 8 | Fit the impedance of a real gel cell, confirm it under Piezoionic, compare σ with step 3 | Same σ; every other value reads "exploratory" or "derived" |
-| 9 | Compare a real voltage recording with the model, with measured geometry, stiffness and permeability | You read it as a comparison only; "not resolved" cases give no score |
-| 10 | `/mpr_check.html` with real pairs, see [IO-1.2.md](IO-1.2.md) | Send the report; the warning stays until a reviewed change |
-| 11 | Save, quit, start again, open | Everything as before, nothing calculated again |
+| 8 | `/mpr_check.html` with real pairs, see [IO-1.2.md](IO-1.2.md) | Send the report; the warning stays until a reviewed change |
+| 9 | Save, quit, start again, open | Everything as before, nothing calculated again |

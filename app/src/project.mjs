@@ -6,7 +6,7 @@ import { newFit } from './fit.mjs';
 import { newTemp, pruneSeries } from './series.mjs';
 import { openSource } from './io/sources.mjs';
 
-export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [], series: [], doubts: {}, datasets: [], forms: {}, results: [] });
+export const newProject = () => ({ name: 'Untitled', nextId: 1, files: [], imports: [], spectra: [], series: [], doubts: {}, datasets: [], forms: {}, results: [], retired: { datasets: [], results: [] } });
 
 export const id = (p, prefix) => `${prefix}${p.nextId++}`;
 export async function sha256(bytes) {
@@ -70,7 +70,7 @@ export function applyRemap(p, { imp, file, r, pairs, removed }, settings) {
   p.spectra = [...rest.slice(0, at), ...list, ...rest.slice(at)];
   return removed;
 }
-export const pruneFiles = p => { p.files = p.files.filter(f => p.imports.some(i => i.fileId === f.id) || p.datasets.some(d => d.fileId === f.id)); };
+export const pruneFiles = p => { p.files = p.files.filter(f => p.imports.some(i => i.fileId === f.id) || [...p.datasets, ...p.retired.datasets].some(d => d.fileId === f.id)); };
 /* Remove spectra; a file whose spectra are all gone leaves the project too. */
 export function removeSpectra(p, ids) {
   p.spectra = p.spectra.filter(s => !ids.includes(s.id));

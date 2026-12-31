@@ -13,16 +13,14 @@ export const ABOUT = {
   ely: { short: 'Electrolyzer', name: 'Electrolyzer', asks: 'Where does my cell lose voltage and energy?', gives: ['Loss breakdown', 'Efficiency and kWh/kg', 'Durability'] },
   rfb: { short: 'Flow cell', name: 'Flow battery', asks: 'How efficient is my flow cell, and what fades?', gives: ['CE, VE, EE and utilization', 'Polarization and ASR', 'OCV and crossover'] },
   film: { short: 'Film σ', name: 'Film conductivity', asks: 'How well does my film conduct electrons?', gives: ['4-band method (PEDOT:PSS films)', 'Sheet resistance', 'Conductivity in S/cm'] },
-  piezo: { short: 'Piezoionic', name: 'Piezoionic', asks: 'What voltage does pressing the gel give?', gives: ['Rise and decay times', 'Sensitivity', 'Lock-in', 'Interface kinetics'] },
-  sim: { short: 'Simulate', name: 'Piezoionic simulation', asks: 'What would a model of my gel predict?', gives: ['Voltage in 1D, 2D, 3D', 'Field maps', 'Fit to a recording'] },
 };
 const FORMATS = 'EC-Lab .mpr and .mpt, Gamry .dta, CSV or text, Excel .xlsx.';
 const button = (id, label, onclick, cls, extra = {}) => h('button', { type: 'button', id, class: cls, onclick, ...extra }, label);
 
 export function homeScreen({ offers, busy, counts }, act) {
   return h('div', { class: 'home', id: 'start' },
-    offers.length > 0 && h('section', { class: 'tile left-behind', id: 'left-behind', 'aria-label': 'Unsaved work' }, h('h2', {}, 'Unsaved work was found'), h('p', {}, 'The app was closed before this was saved. The copy is on this computer only.'),
-      h('ul', {}, offers.map(o => h('li', { 'data-copy': o.id }, h('span', {}, h('strong', {}, o.name), h('small', {}, `${when(o.at)} · ${o.about}`)), h('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => act.restore(o) }, 'Restore'), h('button', { type: 'button', disabled: busy, 'aria-label': `Delete the copy of ${o.name}`, onclick: () => act.drop(o) }, 'Delete…'))))),
+    offers.length > 0 && h('section', { class: 'tile left-behind', id: 'left-behind', 'aria-label': 'Unsaved work' }, h('h2', {}, 'Unsaved work was found'), h('p', {}, 'The app was closed before this was known to be saved. The copy is on this computer only.'),
+      h('ul', {}, offers.map(o => h('li', { 'data-copy': o.id }, h('span', {}, h('strong', {}, o.name), h('small', {}, `${when(o.at)} · ${o.about}`), o.asked && h('small', {}, `Sent to the download folder as ${o.asked.file}. Open that file, or delete this copy when the file is there.`)), h('button', { type: 'button', class: 'primary', disabled: busy, onclick: () => act.restore(o) }, 'Restore'), h('button', { type: 'button', disabled: busy, 'aria-label': `Delete the copy of ${o.name}`, onclick: () => act.drop(o) }, 'Delete…'))))),
     h('section', { class: 'tile hero' }, h('div', {}, h('h1', {}, 'Open your measurements'), h('p', {}, 'Drop files anywhere in this window. Each file is opened in the technique it belongs to.'), h('p', { class: 'help' }, FORMATS)),
       h('div', { class: 'actions' }, button('start-import', 'Choose files…', act.choose, 'primary big'), button('start-open', 'Open a saved project…', act.open), button('start-paste', 'Paste cells…', act.paste))),
     h('h2', { class: 'home-head' }, 'What do you want to find out?'),

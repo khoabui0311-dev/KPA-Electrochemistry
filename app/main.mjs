@@ -176,33 +176,42 @@ function exportCsv(sep) {
 /* ---------- project file ---------- */
 /* what a saved project keeps and the user can change; the ◉ of other techniques is part of the view of the file */
 const stateNow = () => stateText(project) + JSON.stringify(studio?.view().plot ?? {});
-let studio = null, savedText = stateNow(), wasSaved = false;
+/* asked: a download of the project that was requested: {file, id, state}. The browser does not say whether it was written, so the work
+   counts as unsaved, and its copy stays, until the user confirms the file or opens it */
+let studio = null, savedText = stateNow(), wasSaved = false, asked = null;
 const dirty = () => stateNow() !== savedText;
 /* text still being typed counts too: leaving the field stores it */
 const commitTyping = () => { if (document.activeElement?.matches('input, textarea') && !document.querySelector('dialog[open]')) document.activeElement.blur(); };
 const nameInput = h('input', { id: 'project-name', value: project.name, 'aria-label': 'Project name', onchange: e => { project.name = e.target.value.trim() || 'Untitled'; e.target.value = project.name; showDirty(); } });
 const mark = h('span', { id: 'unsaved' });
-function showDirty() { const open = dirty(); if (open && hasOwn(project, studio.demoForms)) recovery.touch(); mark.textContent = open ? '● not saved' : wasSaved ? '✓ saved' : ''; mark.title = open ? 'Changes since the last Save project are not in a project file yet' : ''; if (!open) kept.textContent = ''; document.title = `${open ? '● ' : ''}${project.name} – KPA Electrochemistry`; }
+function showDirty() { const open = dirty(); const now = open ? stateNow() : null, waits = open && asked?.state === now; if (open && hasOwn(project, studio.demoForms)) recovery.touch(now); mark.textContent = waits ? '● save requested' : open ? '● not saved' : wasSaved ? '✓ saved' : ''; mark.title = waits ? `The browser does not say whether ${asked.file} was written. Look in your download folder.` : open ? 'Changes since the last Save project are not in a project file yet' : ''; confirmSave.hidden = !waits; if (!open) kept.textContent = ''; document.title = `${open ? '● ' : ''}${project.name} – KPA Electrochemistry`; }
 
 function save() {
   if (document.querySelector('dialog[open]')) return;
   commitTyping();
   const file = `${project.name.replace(/[^\p{L}\p{N} ._-]+/gu, '_')}${EXTENSION}`;
-  download(file, saveProject(project, viewNow()), 'application/json');
-  savedText = stateNow(); wasSaved = true; recovery.clear();
+  const text = saveProject(project, viewNow());
+  download(file, text, 'application/json');
+  if (dirty()) { asked = { file, id: JSON.parse(text).savedAt, state: stateNow() }; }
   showDirty();
-  setStatus(`Project saved to your download folder as ${file}.`);
+  setStatus(`${file} was sent to your download folder. ${dirty() ? 'The browser does not say whether it was written: when the file is there, press "File is there". Until then the work counts as not saved.' : ''}`.trim());
 }
+/* the user has seen the file */
+const confirmSave = h('button', { type: 'button', id: 'save-confirm', class: 'mini', hidden: true, title: 'The project file is in the download folder', onclick: () => { if (asked?.state !== stateNow()) return showDirty(); confirmed(); setStatus('Project saved.'); } }, 'File is there');
+function confirmed() { savedText = asked.state; asked = null; wasSaved = true; recovery.clear(); showDirty(); }
 /* a copy of unsaved work for a crash or a closed window */
 const kept = h('small', { id: 'kept' });
+let copied = false;                                          // the copy holds the present work
 const viewNow = () => ({ activeId: view.activeId, selected: view.selected, series: view.series ?? null, tab, technique, suite: studio.view(), equalAxes: plots.nyquist.equal });
 const aboutProject = p => [p.spectra.length && `${p.spectra.length} spectr${p.spectra.length === 1 ? 'um' : 'a'}`, p.datasets.length && `${p.datasets.length} other dataset${p.datasets.length === 1 ? '' : 's'}`].filter(Boolean).join(', ') || 'no data, settings only';
 const recovery = createRecovery({
-  make: () => ({ name: project.name, about: aboutProject(project), text: saveProject(project, viewNow()) }),
-  changed({ at, error }) {
+  make: () => ({ name: project.name, about: aboutProject(project), ...(asked?.state === stateNow() ? { asked: { file: asked.file, id: asked.id } } : {}), text: saveProject(project, viewNow()) }),
+  changed({ at, error, pending }) {
+    const failed = kept.classList.contains('bad'); copied = !!at;
     kept.classList.toggle('bad', !!error);
-    kept.textContent = error ? 'no recovery copy: save often' : at && dirty() ? `copy kept ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '';
-    kept.title = error ? `The browser could not keep a copy of unsaved work (${error.message || error.name}).` : at ? 'A copy of your unsaved work is on this computer. After a crash it is offered when the app starts.' : '';
+    kept.textContent = error ? 'no recovery copy: save often' : pending && dirty() ? 'copy pending…' : at && dirty() ? `copy kept ${new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : '';
+    kept.title = error ? `The browser could not keep a copy of unsaved work (${error.message || error.name}).` : pending ? 'The latest change is not in the recovery copy yet.' : at ? 'A copy of your unsaved work is on this computer. After a crash it is offered when the app starts.' : '';
+    if (error && !failed) setStatus('The browser cannot keep a recovery copy of unsaved work. A crash would lose it: save the project often.', 'error');
   },
 });
 let offers = [];
@@ -216,9 +225,9 @@ async function restore(o) {
     const { project: p, view: v, notes } = await openProject(c.text);
     if (!await mayLeave('Restore the copy')) return;
     useProject(p, v); savedText = null; offers = offers.filter(x => x.id !== o.id);
-    render(); await recovery.flush();
+    render(); const written = await recovery.flush();
     // the old copy goes only when this window has written its own
-    if (kept.textContent && !kept.classList.contains('bad')) await recovery.remove(o.id);
+    if (written) await recovery.remove(o.id);
     setStatus([`Restored "${p.name}" as it was on ${when(o.at)}. Save the project to keep it.`, ...notes].join(' '), 'warn');
   } catch (e) { setStatus(`"${o.name}" was not restored; the copy is still there. ${e.message}`, 'error'); } finally { busy = false; }
 }
@@ -229,10 +238,11 @@ async function dropCopy(o) {
 /* true when it is fine to leave the present project */
 async function mayLeave(what) {
   commitTyping();
+  if (dirty() && asked?.state === stateNow()) return !!await ask('Is the project file there?', `${asked.file} was sent to your download folder, but the browser does not say whether it was written. Look for it there first.`, [{ label: 'Cancel', value: false, primary: true }, { label: `The file is there: ${what.toLowerCase()}`, value: true }]);
   return !dirty() || !!await ask('Unsaved changes', `"${project.name}" has changes that are not saved. ${what} anyway?`, [{ label: 'Cancel', value: false, primary: true }, { label: `${what} without saving`, value: true }]);
 }
 function useProject(p, v = {}, opened = false) {
-  runner.cancel(); lastTargets = {}; sessionFiles.length = 0; recovery.clear();
+  runner.cancel(); lastTargets = {}; sessionFiles.length = 0; asked = null; recovery.clear();
   project = p;
   errorsOf.clear(); fitErrors.clear(); fitNotes.clear(); seriesErrors.clear();
   Object.assign(view, { activeId: v.activeId ?? null, selected: v.selected ?? null, series: v.series ?? null });
@@ -245,10 +255,14 @@ function useProject(p, v = {}, opened = false) {
   render();
 }
 async function openFile(file) {
-  if (busy || !await mayLeave('Open another project')) return;
+  if (busy) return;
   try {
-    const { project: p, view: v, notes } = await openProject(await file.text());
+    const text = await file.text(), { project: p, view: v, notes } = await openProject(text), id = JSON.parse(text).savedAt;
+    // the file that was asked for is there and complete: its work is saved
+    if (asked?.id === id && asked.state === stateNow()) confirmed();
+    if (!await mayLeave('Open another project')) return;
     useProject(p, v, true);
+    for (const o of offers.filter(q => q.asked?.id === id)) recovery.remove(o.id).then(() => { offers = offers.filter(q => q !== o); }).catch(() => {});
     setStatus([`Opened ${file.name}: ${p.spectra.length} spectra, ${p.datasets.length} other datasets. Results are shown as saved, not recalculated.`, ...notes].join(' '), notes.length ? 'warn' : 'info');
   } catch (e) { setStatus(`${file.name} was not opened. ${e.message}`, 'error'); }
 }
@@ -370,7 +384,7 @@ const openTechnique = id => { commitTyping(); setTimeout(() => { technique = id;
 function renderNav() {
   const has = t => !!(t.id === 'eis' ? project.spectra.length : project.datasets.some(d => Object.hasOwn(d.techs, t.id)) || project.results.some(r => r.tech === t.id));
   homeButton.setAttribute('aria-pressed', String(home)); document.body.classList.toggle('at-home', home);
-  fill(nav, [{ id: 'eis' }, ...studio.techs].map(t => h('button', { type: 'button', id: `tech-${t.id}`, class: t.id === 'sim' ? 'apart' : '', title: ABOUT[t.id].name, 'aria-pressed': String(!home && technique === t.id), onclick: () => openTechnique(t.id) }, icon(t.id), h('span', {}, ABOUT[t.id].short), has(t) && h('span', { class: 'dot', title: 'has data' }))));
+  fill(nav, [{ id: 'eis' }, ...studio.techs].map(t => h('button', { type: 'button', id: `tech-${t.id}`, title: ABOUT[t.id].name, 'aria-pressed': String(!home && technique === t.id), onclick: () => openTechnique(t.id) }, icon(t.id), h('span', {}, ABOUT[t.id].short), has(t) && h('span', { class: 'dot', title: 'has data' }))));
 }
 /* the lower part of the page under the plots: brought into view when it is opened */
 function openTab(id) {
@@ -596,7 +610,7 @@ async function quit() {
 const fileInput = h('input', { type: 'file', id: 'file-input', multiple: true, hidden: true, accept: '.mpt,.mpr,.csv,.txt,.tsv,.dat,.dta,.xlsx,.xlsm', onchange: async e => { const f = [...e.target.files]; e.target.value = ''; await pickFiles(f); } });
 const button = (id, label, onclick, cls) => h('button', { type: 'button', id, onclick, class: cls }, label);
 const projectInput = h('input', { type: 'file', id: 'project-input', hidden: true, accept: '.json', onchange: e => { const f = e.target.files[0]; if (f) openFile(f).finally(() => { e.target.value = ''; }); } });
-$('toolbar').append(fileInput, projectInput, nameInput, mark, kept, h('span', { class: 'gap' }), button('new', 'New', startNew, 'quiet'), button('open', 'Open…', () => projectInput.click(), 'quiet'), button('save', 'Save project', save), h('span', { class: 'rule' }), startLayout($('workspace')), detailSwitch(() => render()), themeButton(), button('quit', 'Quit', quit, 'quiet'));
+$('toolbar').append(fileInput, projectInput, nameInput, mark, confirmSave, kept, h('span', { class: 'gap' }), button('new', 'New', startNew, 'quiet'), button('open', 'Open…', () => projectInput.click(), 'quiet'), button('save', 'Save project', save), h('span', { class: 'rule' }), startLayout($('workspace')), detailSwitch(() => render()), themeButton(), button('quit', 'Quit', quit, 'quiet'));
 /* the same four steps in every technique */
 const importButton = button('import', '', () => fileInput.click(), 'primary'), compareButton = button('compare', '', () => { commitTyping(); setTimeout(() => (technique === 'eis' ? active() && openTab('results') : studio.open('compare'))); }), analyzeButton = button('analyze', 'Settings', () => { commitTyping(); setTimeout(analyze); });
 const step = (n, name, ...kids) => h('div', { class: 'step', role: 'group', 'aria-label': name }, h('span', { class: 'step-name' }, h('b', {}, n), name), kids);
@@ -620,13 +634,13 @@ function eisCounts() {
 }
 function renderFlow() {
   const name = techName(technique), s = technique === 'eis' ? eisCounts() : studio.summary(technique), n = Object.values(s.counts).reduce((a, b) => a + b, 0);
-  title.textContent = ABOUT[technique].name; importButton.textContent = technique === 'sim' ? 'Import recording…' : 'Import files…'; importButton.title = `Import files into ${name}`; importButton.setAttribute('aria-label', `Import files into ${name}`);
+  title.textContent = ABOUT[technique].name; importButton.textContent = 'Import files…'; importButton.title = `Import files into ${name}`; importButton.setAttribute('aria-label', `Import files into ${name}`);
   compareButton.textContent = `Results (${n - s.counts.refused})`; compareButton.title = `All results of ${name}, side by side`;
   fill($('summary'), h('strong', {}, name), s.open && h('span', { class: 'sum-open' }, `open: ${s.open}`), h('span', {}, s.scope), Object.entries(s.counts).filter(([, k]) => k).map(([k, v]) => h('span', { class: `chip ${{ current: '', refused: 'bad' }[k] ?? 'old'}`, 'data-state': k }, `${v} ${k}`)), !n && h('span', {}, 'no results'), s.note && h('span', { class: 'chip' }, s.note));
 }
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && recovery.pending()) recovery.flush(); });
-window.addEventListener('beforeunload', e => { commitTyping(); if (dirty()) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { commitTyping(); if (dirty() && !(asked?.state === stateNow() && copied)) e.preventDefault(); });
 const dropping = on => document.body.classList.toggle('dropping', on);
 document.addEventListener('dragover', e => { e.preventDefault(); dropping(!document.querySelector('dialog[open]')); });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget) dropping(false); });

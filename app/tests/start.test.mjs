@@ -27,6 +27,12 @@ test('a copy follows a change, holds the latest state, and goes when the work is
   r.touch(); await r.clear(); await later(30); assert.equal(f.disk.size, 0, 'a copy that was still waiting is not written after saving');
   const w = r.flush(); await r.clear(); await w; assert.equal(f.disk.size, 0, 'nor one that was being written');
 });
+test('the copy counts as kept only when it holds the latest state; a failure stays until a copy is written', async () => {
+  const f = fake(); let hold = null, bad = false; const r = f.open('a', () => 'x', { put: async c => { if (bad) throw new Error('quota'); if (hold) await hold; f.disk.set(c.id, c); } });
+  r.touch('one'); assert.deepEqual(f.said.at(-1), { pending: true }); assert.equal(await r.flush(), true); assert.ok(f.said.at(-1).at); const n = f.said.length; r.touch('one'); assert.equal(f.said.length, n, 'nothing new'); await later(30);
+  let go; hold = new Promise(q => { go = q; }); r.touch('two'); const w = r.flush(); await later(5); r.touch('three'); go(); await w; assert.deepEqual(f.said.at(-1), { pending: true }, 'the copy of "two" does not hold "three"'); hold = null; await later(30); assert.ok(f.said.at(-1).at);
+  bad = true; r.touch('four'); assert.equal(await r.flush(), false); r.touch('five'); assert.match(f.said.at(-1).error.message, /quota/); bad = false; await r.flush(); assert.ok(f.said.at(-1).at); await r.clear();
+});
 test('only copies without a living window are offered, newest first; old ones go', async () => {
   const f = fake(), a = f.open('a', () => 'x'), b = f.open('b', () => 'y'); await a.flush(); await b.flush(); assert.deepEqual(await b.offers(), []);
   f.locks.delete('kpa-recovery-a'); assert.deepEqual((await b.offers()).map(c => c.id), ['a']); assert.equal((await b.get('a')).text, 'x');
@@ -40,7 +46,7 @@ test('a full or missing storage is said and does not stop the app', async () => 
 test('a file is sent where its columns and header say; a file that says nothing stays', () => {
   assert.deepEqual([EIS, cv([10, 10]), GCD, 'E (V),I (mA)\n0.1,1\n0.2,2\n', mpt('Open Circuit Voltage', ['time/s', 'Ewe/V'], [[0, 1], [1, 1]])].map(t => techniqueOf(t)), ['eis', 'cv', 'gcd', null, null]);
   assert.equal(techniqueOf('Frequency (Hz),Re(Z) (ohm),Im(Z) (ohm)\n1000,1,2\n100,2,3\n'), 'eis'); assert.equal(techniqueOf(mpt('Cyclic Voltammetry', ['time/s', 'x'], [[0, 1], [1, 1]])), null, 'no offer that leads nowhere');
-  assert.deepEqual([['cat', 'cv'], ['rfb', 'gcd'], ['cat', 'gcd'], ['eis', null], ['eis', 'cv'], ['cv', 'eis'], ['cv', 'gcd'], ['piezo', 'eis']].map(a => takes(...a)), [true, true, true, true, false, false, false, false]);
+  assert.deepEqual([['cat', 'cv'], ['rfb', 'gcd'], ['cat', 'gcd'], ['eis', null], ['eis', 'cv'], ['cv', 'eis'], ['cv', 'gcd'], ['film', 'eis']].map(a => takes(...a)), [true, true, true, true, false, false, false, false]);
   const g = sortFiles([EIS, cv([10, 10]), 'nothing', null, EIS], 'eis', t => { if (!t) throw new Error('unreadable'); return t; }); assert.deepEqual(g.map(x => [x.id, x.items.length]), [['eis', 4], ['cv', 1]]);
 });
 test('the scan rate is measured from full sweeps, and only when the file does not state it', () => {

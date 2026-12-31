@@ -11,7 +11,6 @@ import { headOf } from '../src/ui/headline.mjs';
 import { workflow } from '../src/suite/registry.mjs';
 import { formOf, shownFields } from '../src/suite/workflow.mjs';
 import { MATERIALS } from '../src/suite/materials.mjs';
-import { suggestMapping, readColumns } from '../src/suite/columns.mjs';
 import { add, run, csv, val, col } from './suite_util.mjs';
 
 const R = 8.31446261815324, rel = (a, b, tol, m = '') => assert.ok(Math.abs(a / b - 1) <= tol, `${m} ${a} vs ${b}`), sigmaOf = C => 40 * Math.exp(-25000 / (R * (C + 273.15)));
@@ -43,6 +42,20 @@ test('temperature log: clock times are matched, a log without them needs the off
   const min = logOf(csv(['Time (min)', 'T (K)'], [0, 10, 20], [300, 310, 320])).log; const T = temperaturesAt(min, at, { offset: 600 }); assert.ok(Math.abs(T.get('a') - 36.85) < 1e-9 && Math.abs(T.get('b') - 41.85) < 1e-9 && T.get('c') === null);
   assert.match(logOf('a,b\n1,2\n3,4\n').error, /No time and temperature/);
 });
+test('temperature log: a row number or a time without a unit is not taken for seconds until the user says so', () => {
+  const rows = [[0, 60], [20, 40]], at = new Map([['a', 30]]), T = l => temperaturesAt(l, at).get('a');
+  for (const name of ['index', 'Time', 'Point']) { const r = logOf(csv([name, 'Temperature/°C'], ...rows)); assert.equal(r.log, undefined, name); assert.equal(r.ask, name); }
+  assert.equal(T(logOf(csv(['time/s', 'Temperature/°C'], ...rows)).log), 30);
+  const m = logOf(csv(['index', 'Temperature/°C'], [0, 1], [20, 40]), undefined, 60).log; assert.equal(T(m), 30); assert.equal(m.names.t, 'index'); assert.equal(m.stated, 60);
+  for (const [name, end] of [['Time (min)', 1], ['time_min', 1], ['Elapsed Time [h]', 1 / 60], ['Time (sec)', 60]]) assert.ok(Math.abs(T(logOf(csv([name, 'Temp (°C)'], [0, end], [20, 40])).log) - 30) < 1e-9, name);
+  assert.equal(T(logOf(csv(['Time', 'Temp (°C)'], ['00:00:00', '00:01:00'], [20, 40])).log), 30);
+});
+test('a file with two cycles and no time column: only the first has the start of the file, the second is not known', async () => {
+  const two = (cols, rows) => ['EC-Lab ASCII FILE', 'Nb header lines : 5', 'Acquisition started on : 03/01/2026 10:00:00', '', cols.join('\t'), ...rows.map(r => r.join('\t'))].join('\n'), C = ['freq/Hz', 'Re(Z)/Ohm', '-Im(Z)/Ohm', 'cycle number'], D = [1, 2].flatMap(c => [100, 10, 1].map((f, i) => [f, i + c, i + 1, c]));
+  const times = async t => { const p = newProject(); await addImport(p, { name: 'c.mpt', bytes: new TextEncoder().encode(t), source: 'file', settings: suggest(t) }); assert.equal(p.spectra.length, 2); return { p, a: timeAxis(spectrumTimes(p)) }; };
+  const { p, a } = await times(two(C, D)); assert.deepEqual([...a.at.values()], [0, null]); assert.equal(a.zero, Date.UTC(2026, 2, 1, 10)); p.spectra.shift(); assert.deepEqual([...timeAxis(spectrumTimes(p)).at.values()], [null], 'the later cycle alone');
+  assert.deepEqual([...(await times(two(['time/s', ...C], D.map((r, i) => [i * 100, ...r])))).a.at.values()], [0, 300]);
+});
 test('programs that cannot be read say why; files without a clock need typed times', async () => {
   const f = { way: 'steps', T0: '30', T1: '50', step: '10', hold: '60', rate: '1', cool: 'rate', zero: 'first', delay: '0' };
   assert.match(programOf({ ...f, T0: '3,5' }).error, /first temperature/); assert.match(programOf({ ...f, hold: '' }).error, /hold/i); assert.match(programOf({ ...f, rate: '' }).error, /heating rate/i); assert.match(programOf({ ...f, zero: 'clock' }).error, /no clock time/);
@@ -60,14 +73,13 @@ test('C-rate and utilization: LiFePO₄ from n and M, 1C from the theory or from
   rel(val(r, 'Theoretical capacity'), Qt, 1e-9); rel(val(r, 'Current at 1C'), Qt * 0.005, 1e-9);
   col(r, 'C-rate and utilization', 'C-rate').forEach((v, i) => rel(v, [0.1, 1][i] / (Qt * 0.005), 1e-9)); col(r, 'C-rate and utilization', 'Utilization').forEach((v, i) => rel(v, 100 * [0.8, 0.6][i] / (Qt * 0.005), 1e-3));
   const m = await run(p, 'gcd-rate', { theory: '', mact: '' }); rel(val(m, 'Current at 1C'), 0.8, 1e-3); rel(col(m, 'C-rate and utilization', 'C-rate')[1], 1.25, 1e-3); assert.equal(val(m, 'Theoretical capacity'), undefined);
-  assert.match((await run(p, 'gcd-rate', { theory: 'value', capth: '170' })).errors.join(), /active mass/);
   assert.ok(headOf('gcd-rate', r).some(q => q.name === 'Utilization'));
 });
 test('results per volume: charge–discharge, cycling and CV', async () => {
   const p = newProject(); await add(p, 'gcd', 'gcd', 'a.csv', cell(0.1, 8));
   const r = await run(p, 'gcd-rate', { ...BAT, per: 'volume', volume: '0.002' }); rel(col(r, 'Results at each current', 'Discharge capacity (mAh/cm³)')[0], 400, 1e-3);
   const c = await run(p, 'gcd-cycling', { ...BAT, per: 'volume', volume: '0.002' }); rel(col(c, 'Cycles', 'Discharge capacity (mAh/cm³)')[0], 400, 1e-3);
-  assert.match((await run(p, 'gcd-rate', { volume: '' })).errors.join(), /electrode volume/);
+  assert.match((await run(p, 'gcd-rate', { volume: '' })).warnings.join(), /electrode volume is missing/);
   // an ideal capacitor of 10 mF: i = C·v
   const E = [], I = []; for (let k = 0; k <= 100; k++) { E.push(k / 100); I.push(1); } for (let k = 100; k >= 0; k--) { E.push(k / 100); I.push(-1); }
   await add(p, 'cv', 'cv', 'cv.csv', csv(['E (V)', 'I (mA)'], E, I), { rate: '100' }); const s = await run(p, 'cv-storage', { setup: '3E', per: 'volume', volume: '0.5' }); assert.ok(!s.errors, s.errors?.join()); rel(col(s, 'Storage', 'Capacitance (F cm⁻³)')[0], 0.02, 0.01);
@@ -79,22 +91,17 @@ test('material values: the theoretical capacities known from the literature, off
 });
 test('simple view: no setting is lost, everything needed is in front, changed folded settings are named', () => {
   const p = newProject();
-  for (const id of ['cv-dunn', 'cv-kinetics', 'gcd-rate', 'cat-lsv', 'ely-cell', 'rfb-cycling', 'pz-events']) {
+  for (const id of ['cv-dunn', 'cv-kinetics', 'gcd-rate', 'cat-lsv', 'ely-cell', 'rfb-cycling']) {
     const wf = workflow(id), form = formOf(p, wf), all = shownFields(wf, form, p), { main, more } = splitForm(wf, all), k = l => l.filter(f => f.k).map(f => f.k).sort();
     assert.deepEqual([...k(main), ...k(more)].sort(), k(all), id); for (const f of more) if (f.req) assert.notEqual(f.def ?? '', '', `${id} ${f.k}`);
     const f = more.find(q => q.type === 'num'); if (f) assert.match(saysOf(more, { ...form, [f.k]: '7' }).text, /Changed: .*7/);
   }
 });
-test('EC-Lab voltage recording: the status column "error" is not taken as a voltage uncertainty, so the file imports as it is', () => {
-  const text = ['EC-Lab ASCII FILE', 'Nb header lines : 5', 'Open Circuit Voltage', '', 'mode\terror\ttime/s\t<Ewe>/V', ...Array.from({ length: 30 }, (_, i) => `3\t0\t${i / 10}\t${1e-3 * (i > 9)}`)].join('\n');
-  const m = suggestMapping(text, 'piezo'), r = readColumns(text, m);
-  assert.equal(m.cols.sig.col, null); assert.deepEqual(r.problems, []); assert.equal(r.ready, true); assert.equal(r.n.ok, 30);
-  assert.equal(suggestMapping('time (s),voltage (V),error (V)\n0,1,0.1\n1,2,0.1\n2,3,0.1', 'piezo').cols.sig.col, 2);
-});
-test('a recording without a load column starts with "not recorded" and events from the voltage; own settings stay', async () => {
-  const p = newProject(), t = Array.from({ length: 40 }, (_, i) => i), wf = workflow('pz-events'), now = () => { const f = formOf(p, wf); return [f.loadFrom, f.from]; };
-  assert.deepEqual(now(), ['own', 'load']);
-  await add(p, 'piezo', 'piezo', 'v.csv', csv(['time (s)', 'voltage (mV)'], t, t)); assert.deepEqual(now(), ['none', 'volt']);
-  p.forms.pz = { loadFrom: 'log' }; assert.deepEqual(now(), ['log', 'load']); p.forms.pz = {};
-  await add(p, 'piezo', 'piezo', 'l.csv', csv(['time (s)', 'voltage (mV)', 'force (N)'], t, t, t)); assert.deepEqual(now(), ['own', 'load']);
+test('a missing input of a derived quantity does not hold back the measured capacity: 0.6 mAh stays', async () => {
+  const p = newProject(); await add(p, 'gcd', 'gcd', 'b.csv', cell(0.6, 1)); const cap = (r, unit = 'mAh') => col(r, 'Results at each current', `Discharge capacity (${unit})`)[0], NONE = { theory: '', capth: '', nth: '', Mth: '', mact: '', volume: '' };
+  for (const [o, why] of [[{ theory: 'value', capth: '170' }, /enter the active mass/], [{ theory: 'nM', Mth: '157.76', mact: '5' }, /enter the electrons per formula/], [{ theory: 'nM', nth: '1', mact: '5' }, /enter the molar mass/], [{ per: 'volume' }, /basis of the file \(the whole cell\), not per volume: the electrode volume is missing/]]) {
+    const r = await run(p, 'gcd-rate', { ...BAT, ...NONE, ...o }); assert.equal(r.errors, undefined, String(r.errors)); rel(cap(r), 0.6, 1e-3); assert.match(r.warnings.join(), why); if (o.theory) { assert.equal(r.tables.some(t => t.title === 'C-rate and utilization'), false); assert.equal(val(r, 'Current at 1C'), undefined); }
+  }
+  const low = await run(p, 'gcd-rate', { ...BAT, ...NONE, theory: 'value', capth: '170', oneC: 'low' }); rel(val(low, 'Current at 1C'), 0.6, 1e-3); assert.ok(!low.tables.some(t => t.columns.some(c => c.startsWith('Utilization'))));
+  rel(cap(await run(p, 'gcd-rate', { ...BAT, ...NONE, oneC: 'auto', per: 'volume', volume: '0.004' }), 'mAh/cm³'), 150, 1e-3); const c = await run(p, 'gcd-cycling', { ...BAT, ...NONE, per: 'volume' }); assert.equal(c.errors, undefined); rel(col(c, 'Cycles', 'Discharge capacity (mAh)')[0], 0.6, 1e-3);
 });

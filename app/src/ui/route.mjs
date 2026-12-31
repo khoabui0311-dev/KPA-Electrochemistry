@@ -25,7 +25,7 @@ function filmLike(text) {
   const at = r.line.map((_, i) => i).filter(i => Number.isFinite(r.cols.V[i]) && Number.isFinite(r.cols.I[i])); return at.length > 8 && ohmic(at.map(i => r.cols.V[i]), at.map(i => r.cols.I[i]));
 }
 /* can the open technique use it? A recording at constant current is also a voltage against time */
-const USABLE = { eis: [], cv: ['cv'], gcd: ['gcd', 'timeE', 'piezo', 'film'], film: ['film'] };
+const USABLE = { eis: [], cv: ['cv'], gcd: ['gcd', 'timeE', 'film'], film: ['film'] };
 export const takes = (open, want) => want === null || open === want || USABLE[want].some(k => tech(open)?.kinds.includes(k));
 /* files -> [{id, items}] by the technique they belong to; files that say nothing stay with the open one */
 export function sortFiles(items, open, textOf) {

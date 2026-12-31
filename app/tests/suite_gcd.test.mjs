@@ -23,7 +23,7 @@ test('the same data with stated current, reversed sign, falling charge voltage a
   near(C(await one(file({ sign: -1 }), {}, { sign: 'neg' })), 200, 2e-3); assert.match((await one(file({ sign: -1 }), {})).errors[0], /Charging current/);
   near(C(await one(csv(['time (s)', 'V (V)', 'I (mA)'], d.t, d.V.map(v => -v), d.I.map(x => x * 1e3)), {}, { dir: 'down' })), 200, 2e-3);
   near(C(await one(file({}, ['time (s)', 'V (V)', 'I (A/g)'], 100), {}, { mass: '' })), 200, 2e-3); assert.match((await one(file({}, ['time (s)', 'V (V)', 'I (A/g)'], 100), {})).errors[0], /divided twice/);
-  assert.match((await one(csv(['time (s)', 'V (V)'], d.t, d.V), {})).errors[0], /no current/); assert.match((await one(file({}), {}, { mass: '' })).errors[0], /active mass/); assert.match((await one(file({}), {}, { mass: '0' })).errors[0], /above zero/);
+  assert.match((await one(csv(['time (s)', 'V (V)'], d.t, d.V), {})).errors[0], /no current/); const bare = await one(file({}), {}, { mass: '' }); assert.equal(bare.errors, undefined); assert.match(bare.warnings.join(), /not per mass: the active mass is missing/); assert.match((await one(file({}), {}, { mass: '0' })).errors[0], /above zero/);
 });
 test('cycling: coulombic efficiency below 100 %, a truncated last cycle is left out and named, time going back refused', async () => {
   let p = newProject(); await add(p, 'gcd', 'gcd', 'a.csv', file({ leak: 1.05, n: 5, cut: 1 }));

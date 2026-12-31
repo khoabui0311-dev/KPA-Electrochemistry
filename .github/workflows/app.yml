@@ -50,10 +50,8 @@ jobs:
         run: node app/e2e/suite.mjs
       - name: Excel, export and .mpr comparison in the real app
         run: node app/e2e/io.mjs
-      - name: Simulation studies in the real app
-        run: node app/e2e/simulation.mjs
-      - name: Excel, Piezo-EIS and simulation studies in one project
-        run: node app/e2e/integration.mjs
+      - name: A project of an earlier version with piezoionic data
+        run: node app/e2e/saved.mjs
       - name: Targets, imports, demos and small screens in the real app
         run: node app/e2e/ux.mjs
       - name: Large fit view, batch check and the marked result in the real app
@@ -116,8 +114,7 @@ jobs:
           node app/e2e/v1.mjs
           node app/e2e/suite.mjs
           node app/e2e/io.mjs
-          node app/e2e/simulation.mjs
-          node app/e2e/integration.mjs
+          node app/e2e/saved.mjs
           node app/e2e/ux.mjs
           node app/e2e/fitting.mjs
           node app/e2e/start.mjs

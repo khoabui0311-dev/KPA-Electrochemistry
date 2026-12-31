@@ -55,7 +55,7 @@ await check('io: batch and round trip', async t => {
   });
   await t.step('cancel all remaining stops a batch', async () => { await p.setInputFiles('#file-input', [eis(4), eis(5), eis(6)]); await p.click('#im-stop'); await status(p, /3 files cancelled/); assert.equal(await p.locator('#datasets li').count(), 3); });
   await t.step('demo data of every technique, exported as one workbook, comes back with the same numbers', async () => {
-    for (const id of ['cv', 'gcd', 'cat', 'ely', 'rfb', 'piezo', 'sim']) { await t.tech(id); await t.demo(); }
+    for (const id of ['cv', 'gcd', 'cat', 'ely', 'rfb', 'film']) { await t.tech(id); await t.demo(); }
     await p.click('#export-data'); await p.selectOption('#xd-scope', 'project'); const n = +(await t.text('#xd-count')).split(' ')[0]; assert.ok(n > 15); await t.shot('io-4-export'); const book = await t.save('#xd-ok', 'all.xlsx'); await status(p, /Saved to your download folder as/);
     const same = await p.evaluate(async b64 => {
       const { openWorkbook } = await import('./src/io/xlsx.mjs'), u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), w = await openWorkbook(u8); return { n: w.sheets.length, formulas: w.sheets.reduce((s, x) => s + (x.formulas || 0), 0), last: w.sheets.at(-1).name };

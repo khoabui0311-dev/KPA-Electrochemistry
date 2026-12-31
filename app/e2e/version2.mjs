@@ -10,12 +10,12 @@ const EIS = Array.from({ length: 21 }, (_, i) => file(`oven-${String(i).padStart
 await check('version 2: home and views', async t => {
   const { p, step, text } = t;
   await step('home: every technique with a question; an example opens its technique', async () => {
-    assert.equal(await p.locator('.tech-card').count(), 9); assert.equal(await p.locator('#flow').isVisible(), false); await t.shot('v2-home');
+    assert.equal(await p.locator('.tech-card').count(), 7); assert.equal(await p.locator('#flow').isVisible(), false); await t.shot('v2-home');
     await p.click('#example-cv'); await p.waitForFunction(() => /Demo loaded/.test(document.querySelector('#status').textContent)); assert.match(await text('#tech-title'), /Cyclic voltammetry/);
     await p.click('#home'); assert.match(await text('.tech-card[data-tech=cv]'), /6 in this project/); await p.click('#tech-cv'); await p.waitForSelector('#datasets li'); assert.equal(await p.locator('#datasets li').count(), 6);
   });
   await step('every example lands in its own technique', async () => {
-    for (const id of ['sim', 'gcd', 'cat', 'ely', 'rfb', 'film', 'piezo']) { await p.click('#home'); await t.answer(`#example-${id}`, 'beside my data'); await p.waitForSelector(`#tech-${id}[aria-pressed=true]`); await p.waitForSelector('#datasets li'); await p.waitForSelector(`#tech-${id} .dot`); }
+    for (const id of ['gcd', 'cat', 'ely', 'rfb', 'film']) { await p.click('#home'); await t.answer(`#example-${id}`, 'beside my data'); await p.waitForSelector(`#tech-${id}[aria-pressed=true]`); await p.waitForSelector('#datasets li'); await p.waitForSelector(`#tech-${id} .dot`); }
     await p.click('#new'); const b = p.locator('dialog button', { hasText: /Discard|without/ }); if (await b.count()) await b.first().click(); await p.waitForSelector('#start'); await p.click('#example-cv'); await p.waitForSelector('#datasets li');
   });
   await step('simple view: what is needed in front, the rest in one line that names changes; the result is the same', async () => {
@@ -34,27 +34,23 @@ await check('version 2: home and views', async t => {
   });
 }, { home: true });
 
-await check('version 2: press a gel', async t => {
-  const { p, step, text } = t;
-  await step('play: press with the mouse and with the space bar, let the app press, look without the start values', async () => {
-    const volt = async () => parseFloat((await text('#play-volt')).replace('−', '-')); await p.click('#tech-sim'); await p.waitForSelector('#play-pad'); assert.match(await text('#gel-play'), /a toy, not a calculation/); const b = await p.locator('#play-pad').boundingBox(); await p.click('#play-speed-1');
-    await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.waitForFunction(() => parseFloat(document.querySelector('#play-volt').textContent) > 3); await p.mouse.move(b.x + b.width / 2, b.y - 40); await p.mouse.up(); assert.match(await text('#play-says'), /You let go/);
-    await p.click('#play-clear'); assert.equal(await volt(), 0); await p.focus('#play-pad'); await p.keyboard.down(' '); await p.waitForFunction(() => /holding|jump/.test(document.querySelector('#play-says').textContent)); await p.keyboard.up(' ');
-    await p.click('#play-script-rest'); await p.waitForFunction(() => /its memory/.test(document.querySelector('#play-says').textContent), null, { timeout: 15000 }); await p.click('#play-view-zero'); assert.match(await text('#gel-play'), /hides drift and memory/); await t.shot('v2-play'); await p.click('#play-clear');
+const CYCLES = file('two-cycles.mpt', ['EC-Lab ASCII FILE', 'Nb header lines : 5', `Acquisition started on : ${clock(0)}`, '', 'freq/Hz\tRe(Z)/Ohm\t-Im(Z)/Ohm\tcycle number', ...[1, 2].flatMap(c => [1000, 100, 10].map((f, i) => [f, 10 + i, 1 + i, c].join('\t')))].join('\r\n'));
+await check('version 2: times that the files do not give', async t => {
+  const { p, step, text } = t, minutes = () => p.locator('#pr-table tbody tr input.num').evaluateAll(a => a.map(e => e.value));
+  await step('two cycles without a time column: the second has no time until it is typed', async () => { await t.load([CYCLES]); await p.click('#tab-temp'); await p.click('#temp-program'); await p.waitForSelector('#program'); assert.deepEqual(await minutes(), ['0', '']); assert.match(await text('#pr-notime'), /do not say when/); });
+  await step('a log that only counts its rows is used after the unit is stated', async () => {
+    await p.click('#pr-mode-log'); await p.setInputFiles('#pr-file', file('log-index.csv', 'index,Temperature/°C\n0,20\n60,40\n')); await p.waitForSelector('#pr-ask'); assert.match(await text('#pr-ask'), /"index" is a time/); assert.equal(await p.isDisabled('#pr-ok'), true); assert.equal(await p.locator('#pr-log').count(), 0); await t.shot('v2-log-ask');
+    await p.selectOption('#pr-unit', '60'); await p.waitForSelector('#pr-log'); assert.match(await text('#pr-log'), /in minutes, as you stated/); await p.locator('#pr-table tbody tr').nth(1).locator('input.num').fill('30'); await p.keyboard.press('Tab'); await t.tick(); assert.match(await p.locator('#pr-table tbody tr').nth(1).innerText(), /30/); assert.equal(await p.isDisabled('#pr-ok'), false);
+    await p.setInputFiles('#pr-file', file('log-time.csv', 'time/s,Temperature/°C\n0,20\n60,40\n')); await p.waitForFunction(() => /time\/s/.test(document.querySelector('#pr-log')?.textContent)); assert.equal(await p.locator('#pr-ask').count(), 0); await p.click('#pr-cancel');
   });
-  await step('mystery gel: a guess before the tests decide is called luck; the right tests prove it', async () => {
-    await p.click('#play-mode-mystery'); await p.click('#test-thick'); await p.click('#test-stiff'); const slow = async id => { await p.click(id); return !/stays the same/.test(await text('#mystery-says')); }, thick = await slow('#test-thick'), stiff = await slow('#test-stiff');
-    await p.click(`#story-${!thick ? 'electrodes' : stiff ? 'liquid' : 'ions'}`); assert.match(await text('#mystery-says'), /^Yes/); assert.match(await text('#mystery-end'), /Proven with 2 tests/); assert.match(await text('#mystery-score'), /1 of 1/); await t.shot('v2-mystery');
-    await p.click('#mystery-new'); await p.click('#story-ions'); assert.match(await text('#mystery-says') + await text('#mystery-end'), /No, it was|luck/); await p.click('#play-mode-play'); await p.click('#play-model');
-  });
-  await step('simple view: a question, few inputs, one click; the picture follows the five steps', async () => {
-    await p.click('#detail-simple'); assert.equal(await p.inputValue('#f-vary'), 'none'); assert.ok(await p.locator('#more-sim-virtual').evaluate(e => !e.open)); await t.run(); await p.waitForSelector('#scene');
-    for (const [id, re] of [['before', /Nothing moves/], ['press', /squeezes the liquid/], ['hold', /flows out/], ['release', /load goes away/], ['rest', /pressure of the liquid/]]) { await p.click(`#scene-${id}`); assert.match(await text('#scene-says'), re); }
-    assert.match(await text('#suite-result'), /simulated, not measured/); assert.match(await text('#suite-result'), /not as a number for your gel/); await p.click('#scene-play'); await p.waitForFunction(() => !/Nothing moves/.test(document.querySelector('#scene-says').textContent)); await p.click('#scene-play'); await t.shot('v2-press-a-gel');
-  });
-  await step('another question compares two gels; the picture comes back with the project', async () => {
-    await p.selectOption('#f-vary', 'level'); await t.set('#f-v_x_level', '5 20'); await t.set('#f-vn', '1'); await t.run(); await p.waitForSelector('#scene-run-1'); await p.click('#scene-run-1'); assert.equal(await p.getAttribute('#scene-run-1', 'aria-pressed'), 'true');
-    const f = await t.save('#save', 'gel.kpa.json'); await p.setInputFiles('#project-input', f); await p.waitForFunction(() => /[Oo]pened/.test(document.querySelector('#status').textContent)); await p.click('#tech-sim'); await p.waitForSelector('#scene-run-1');
+});
+
+await check('version 2: long file names', async t => {
+  const { p, step } = t, rows = [1, 1.01, 1.02].flatMap((I, s) => Array.from({ length: 6 }, (_, k) => [s * 6 + k, 50 + 50 * I, I].join(',')));
+  await step('the warnings of a film with a long name stay inside the result, light and dark', async () => {
+    await p.setViewportSize({ width: 1366, height: 768 }); await t.tech('film'); await t.bring([file(`${'PEDOT_PSS_long_name_'.repeat(5)}.csv`, `time (s),V (mV),I (mA)\n${rows.join('\n')}\n`)]); for (const [k, v] of [['filmL', '5'], ['filmW', '10'], ['filmD', '100']]) await t.set(`#meta-${k}`, v); await p.click('#tab-film-4band'); await t.run();
+    near(await t.value('Electronic conductivity σ'), 1000, 1e-3);
+    for (let i = 0; i < 2; i++) { const wide = await p.locator('#suite-result .msg').evaluateAll(a => a.map(e => [e.scrollWidth, e.clientWidth])); assert.ok(wide.length > 1 && wide.every(([s, c]) => s <= c), JSON.stringify(wide)); await t.shot(`v2-long-${i}`); await p.click('#theme'); }
   });
 });
 
@@ -82,8 +78,8 @@ await check('version 2: every technique at the size of a lab laptop', async t =>
   const { p, step } = t;
   for (const [w, hh] of [[1366, 768], [1093, 614], [911, 512]]) await step(`${w} × ${hh}`, async () => {
     await p.setViewportSize({ width: w, height: hh });
-    for (const id of ['home', 'tech-eis', 'tech-cv', 'tech-gcd', 'tech-cat', 'tech-ely', 'tech-rfb', 'tech-film', 'tech-piezo', 'tech-sim']) {
-      await p.click(`#${id}`); await t.tick(); const bad = await p.evaluate(() => [document.documentElement.scrollWidth > innerWidth && 'page is wider than the window', document.documentElement.scrollHeight > innerHeight && 'page is higher', ...['#save', '#quit', '#theme', '#home', '#tech-sim', ...(document.body.classList.contains('at-home') ? [] : ['#import', '#export-data', '#figure', '#compare'])].filter(s => { const r = document.querySelector(s)?.getBoundingClientRect(); return !r || !r.width || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; })].filter(Boolean));
+    for (const id of ['home', 'tech-eis', 'tech-cv', 'tech-gcd', 'tech-cat', 'tech-ely', 'tech-rfb', 'tech-film']) {
+      await p.click(`#${id}`); await t.tick(); const bad = await p.evaluate(() => [document.documentElement.scrollWidth > innerWidth && 'page is wider than the window', document.documentElement.scrollHeight > innerHeight && 'page is higher', ...['#save', '#quit', '#theme', '#home', '#tech-film', ...(document.body.classList.contains('at-home') ? [] : ['#import', '#export-data', '#figure', '#compare'])].filter(s => { const r = document.querySelector(s)?.getBoundingClientRect(); return !r || !r.width || r.right > innerWidth + 1 || r.bottom > innerHeight + 1; })].filter(Boolean));
       assert.deepEqual(bad, [], `${id} at ${w}`);
     }
     await t.shot(`v2-${w}`);

@@ -16,12 +16,12 @@ const near = (a, b, tol = 1e-12) => assert.ok(Math.abs(a - b) <= tol * Math.max(
 
 test('a workbook of openpyxl: every kind of data with its columns, units, basis and row numbers', async () => {
   const b = file('techniques_openpyxl'), all = { sheet: {}, kind: {} };
-  for (const [sheet, kind] of [['CV 50 mVs-1', 'cv'], ['GCD', 'gcd'], ['Polarization', 'iv'], ['OCV', 'ocv'], ['Piezo', 'piezo'], ['Creep', 'disp']]) { const { text, m } = await map(b, sheet, kind), r = readColumns(text, m); assert.deepEqual(r.problems, [], sheet); assert.ok(r.ready, sheet); assert.equal(r.n.bad, 0); all.sheet[sheet] = r; all.kind[sheet] = m; }
+  for (const [sheet, kind] of [['CV 50 mVs-1', 'cv'], ['GCD', 'gcd'], ['Polarization', 'iv'], ['OCV', 'ocv'], ['Piezo', 'timeE']]) { const { text, m } = await map(b, sheet, kind), r = readColumns(text, m); assert.deepEqual(r.problems, [], sheet); assert.ok(r.ready, sheet); assert.equal(r.n.bad, 0); all.sheet[sheet] = r; all.kind[sheet] = m; }
   const { sheet: s } = all;
   assert.equal(s['CV 50 mVs-1'].basis.I, 'A/cm²'); near(s['CV 50 mVs-1'].cols.I[1], 2.01e-3); assert.equal(s['CV 50 mVs-1'].line[0], 3, 'row 1 names, row 2 units');
   assert.equal(statedMeta('book.xlsx', decodeBytes('b', b, 'CV 50 mVs-1'), all.kind['CV 50 mVs-1']).from.rate, 'from the sheet name');
   near(s.GCD.cols.t[60], 60); near(s.GCD.cols.V[100], 1); near(s.GCD.cols.I[150], -5e-3); assert.equal(s.GCD.cols.cycle[0], 1);
-  near(s.OCV.cols.soc[0], 0.1); near(s.Creep.cols.u[20], 1e-4 * (1 - Math.exp(-1))); assert.equal(s.Creep.basis.M, 'F'); assert.equal(s.Piezo.basis.M, 'P');
+  near(s.OCV.cols.soc[0], 0.1); near(s.Piezo.cols.y[10], 3e-3);
 });
 test('impedance from a sheet: title, remark column, two cycles, sign, and the unusable row with its Excel row number', async () => {
   const b = file('techniques_openpyxl'); await openSource('b.xlsx', b);
