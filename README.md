@@ -12,7 +12,7 @@ Local app for electrochemistry in six techniques next to impedance, all in one p
 | **Flow battery** | Cycling, polarization (ASR, peak power), OCV/Nernst, pseudo-OCV, crossover |
 | **Film conductivity** | 4-band method: resistance, sheet resistance and electronic conductivity σ of a film such as PEDOT:PSS |
 
-Status: **version 2.1.0**, without the piezoionic part: 2.0.1 was the last release that had it, and piezoionic data in your saved projects stay in the file. Film conductivities calculated with 2.0.1 have to be calculated again. All calculations are tested with calculated data; comparison with real measurements is still open. The Library tools are those of `library.lock.json`; what is qualified, known limits and the owner test: **[docs/BETA-1.2.md](docs/BETA-1.2.md)**. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
+Status: **version 2.1.1**, without the piezoionic part: 2.0.1 was the last release that had it, and piezoionic data in your saved projects stay in the file. Film conductivities calculated with 2.0.1 have to be calculated again, and so do charge–discharge and flow battery results of 2.1.0 or older. All calculations are tested with calculated data; comparison with real measurements is still open. The Library tools are those of `library.lock.json`; what is qualified, known limits and the owner test: **[docs/BETA-1.2.md](docs/BETA-1.2.md)**. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
 
 ## Start
 

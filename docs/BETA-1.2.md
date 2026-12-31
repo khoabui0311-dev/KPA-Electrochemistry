@@ -1,6 +1,15 @@
 # KPA Electrochemistry: what is qualified, known limits, owner test
 
-**Current version: 2.1.0, for the owner's restricted test. Not ready for general release.** The Library commit of every tool is in [`library.lock.json`](../library.lock.json); the file reader `kpa_instrument_io` is at `5c2202c97585c692e278f28805c5a2a6e95d964f` (Library #71). The sections [Qualification](#qualification) and [Owner test with real data](#owner-test-with-real-data) hold for this version.
+**Current version: 2.1.1, for the owner's restricted test. Not ready for general release.** The Library commit of every tool is in [`library.lock.json`](../library.lock.json); the file reader `kpa_instrument_io` is at `5c2202c97585c692e278f28805c5a2a6e95d964f` (Library #71). The sections [Qualification](#qualification) and [Owner test with real data](#owner-test-with-real-data) hold for this version.
+
+## New in 2.1.1
+
+Corrections after a review of the whole app. Saved charge–discharge and flow battery cycling results open *out of date*; calculate them again:
+- **Current of a charge–discharge file**: it was the middle one of all recorded currents, so a cell charged slowly and discharged fast was listed at its charging current. This also moved its C-rate, its place in the plots against current, and the current density and flow factor of a flow cell. It is now the discharge current of the cycles in use. Capacities, energies, efficiencies and ESR were right.
+- **Fade after formation cycles**: only the cycles of the fade line have to be at one current.
+- **1C** is no longer given as 0 mA when the capacity it rests on is not known.
+- **Oven program**: `7,5` was read as 7 and then 5. A comma between two digits is now refused, and so are text and a wrong number of hold times.
+- **Temperature log**: the day or the month may come first (the app asks when a date can be read both ways), AM and PM are read, and the date and the time may stand in two columns.
 
 ## New in 2.1.0
 

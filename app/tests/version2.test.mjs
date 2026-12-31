@@ -56,6 +56,20 @@ test('a file with two cycles and no time column: only the first has the start of
   const { p, a } = await times(two(C, D)); assert.deepEqual([...a.at.values()], [0, null]); assert.equal(a.zero, Date.UTC(2026, 2, 1, 10)); p.spectra.shift(); assert.deepEqual([...timeAxis(spectrumTimes(p)).at.values()], [null], 'the later cycle alone');
   assert.deepEqual([...(await times(two(['time/s', ...C], D.map((r, i) => [i * 100, ...r])))).a.at.values()], [0, 300]);
 });
+test('a comma between digits, text and a wrong number of holds are refused in an oven program, never read as other numbers', () => {
+  const f = { way: 'list', list: '30; 40; 50', hold: '60', rate: '1', cool: 'rate', zero: 'first', delay: '0' }, holds = o => programOf({ ...f, ...o }).program.holds, says = (o, re) => { const r = programOf({ ...f, ...o }); assert.equal(r.program, undefined); assert.match(r.error, re); };
+  assert.deepEqual(holds({}), [60, 60, 60]); assert.deepEqual(holds({ hold: '60; 30; 7.5' }), [60, 30, 7.5]); assert.deepEqual(programOf({ ...f, list: '30, 40.5, −5' }).program.sp, [30, 40.5, -5]);
+  says({ hold: '7,5' }, /comma in the hold times/); says({ list: '30,5; 40,5' }, /comma in the temperatures/); says({ hold: '60; 1h; 30' }, /"1h" is not a number/); says({ hold: '60; 30' }, /2 hold times are given for 3 steps/);
+});
+test('dates of a temperature log: day or month first, AM and PM, date and time in two columns; an ambiguous date is asked for', () => {
+  const read = (head, rows, order) => logOf(csv(head, ...rows), undefined, null, order), H = ['Date', 'Temp (°C)'], at = (r, abs, t) => { assert.equal(r.error, undefined); assert.equal(r.log.abs, abs); assert.deepEqual(r.log.t, t); };
+  at(read(H, [['12/03/2024 23:50', '13/03/2024 00:10'], [30, 31]]), Date.UTC(2024, 2, 12, 23, 50), [0, 1200]); at(read(H, [['03/12/2024 11:50 PM', '03/13/2024 12:10 AM'], [30, 31]]), Date.UTC(2024, 2, 12, 23, 50), [0, 1200]);
+  at(read(H, [['2024-03-05 11:00:00 AM', '2024-03-05 1:00:00 PM'], [30, 31]]), Date.UTC(2024, 2, 5, 11), [0, 7200]); assert.deepEqual(read(['Time', 'Temp'], [['11:50:00 AM', '1:00:00 PM'], [30, 31]]).log.t, [42600, 46800]);
+  const two = read(['No.', 'Datum', 'Uhrzeit', 'Temperatur'], [[1, 2], ['13.03.2024', '13.03.2024'], ['10:00', '10:10'], [30, 31]]); at(two, Date.UTC(2024, 2, 13, 10), [0, 600]); assert.equal(two.log.names.t, 'Datum + Uhrzeit');
+  at(read(['Date', 'Time', 'Temp'], [['2024-03-05 00:00:00', '2024-03-05 00:00:00'], ['10:00:00', '10:10:00'], [30, 31]]), Date.UTC(2024, 2, 5, 10), [0, 600]);     // a day alone in Excel
+  const both = [['05/03/2024 10:00', '05/03/2024 10:10'], [30, 31]], r = read(H, both); assert.equal(r.log, undefined); assert.deepEqual([r.ask, r.date], ['Date', '05/03/2024 10:00']);
+  at(read(H, both, 'dmy'), Date.UTC(2024, 2, 5, 10), [0, 600]); at(read(H, both, 'mdy'), Date.UTC(2024, 4, 3, 10), [0, 600]);
+});
 test('programs that cannot be read say why; files without a clock need typed times', async () => {
   const f = { way: 'steps', T0: '30', T1: '50', step: '10', hold: '60', rate: '1', cool: 'rate', zero: 'first', delay: '0' };
   assert.match(programOf({ ...f, T0: '3,5' }).error, /first temperature/); assert.match(programOf({ ...f, hold: '' }).error, /hold/i); assert.match(programOf({ ...f, rate: '' }).error, /heating rate/i); assert.match(programOf({ ...f, zero: 'clock' }).error, /no clock time/);

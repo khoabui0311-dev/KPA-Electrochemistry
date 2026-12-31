@@ -38,6 +38,32 @@ test('flow cell: utilization, charge balance, fade; total capacity given twice a
   near(val(r, 'Mean coulombic efficiency'), 98, 1e-3); near(val(r, 'Mean voltage efficiency'), 100 * 1.1 / 1.4, 1e-3); near(val(r, 'Mean energy efficiency'), 98 * 1.1 / 1.4, 1e-3); near(val(r, 'Utilization, first cycle'), 100 * Q0 / (96485.33 * 0.005), 1e-3); near(val(r, 'Capacity fade per cycle'), 1, 1e-3);
   assert.match((await run(p, 'rfb-cycling', { ...f, Qth: '100' })).errors[0], /disagree/); assert.match((await run(p, 'rfb-cycling', { area: '' })).errors[0], /Membrane area/);
 });
+/* steps of constant current, one line every 10 s: [charge current, discharge current (A), capacity (C)] for each cycle */
+function steps(list) {
+  const t = [], V = [], I = []; let T = 0;
+  for (const [ic, id, Q] of list) for (const [s, i] of [[1, ic], [-1, id]]) { const D = Q / i, n = Math.round(D / 10); for (let k = 0; k <= n; k++) { t.push(+(T + D * k / n).toFixed(6)); V.push(s > 0 ? 3.35 + 0.3 * k / n : 3.55 - 0.3 * k / n); I.push(s * i * 1e3); } T += D; }
+  return csv(['time (s)', 'V (V)', 'I (mA)'], t, V, I);
+}
+const BAT = { type: 'bat', setup: '2E', per: 'none' }, TABLE = 'Results at each current';
+test('the current of a file is that of the discharge, also after a slower charge, and that of the cycle in use', async () => {
+  const p = newProject(); for (const i of [0.04, 0.01, 0.02]) await add(p, 'gcd', 'gcd', `${i * 1e3}.csv`, steps([[0.001, i, 10], [0.001, i, 10]]));
+  const r = await run(p, 'gcd-rate', { ...BAT, theory: 'value', capth: '100', mact: '10' }); assert.equal(r.errors, undefined, r.errors);
+  assert.deepEqual(col(r, TABLE, 'Current'), [10, 20, 40]); col(r, 'C-rate and utilization', 'C-rate').forEach((x, i) => near(x, [10, 20, 40][i], 1e-9));
+  const q = newProject(); await add(q, 'gcd', 'gcd', 'rate.csv', steps([[0.001, 0.01, 10], [0.001, 0.02, 9.5], [0.001, 0.04, 9]]));
+  assert.deepEqual(col(await run(q, 'gcd-rate', { ...BAT, cycle: 'n', cycleN: '2' }), TABLE, 'Current'), [20]); assert.deepEqual(col(await run(q, 'gcd-rate', { cycle: 'last' }), TABLE, 'Current'), [40]); assert.match((await run(q, 'gcd-rate', { cycle: 'avg' })).warnings.join(), /averaged cycles were discharged at different currents \(10 to 40 mA\)/);
+  const f = newProject(); await add(f, 'rfb', 'gcd', 'f.csv', steps(Array(3).fill([0.1, 0.5, 100]))); const c = await run(f, 'rfb-cycling', { area: '5', n: '1', conc: '0.5', volCls: '10', flow: '20' });
+  near(val(c, 'Current density'), 100, 1e-9); near(val(c, 'Stoichiometric flow factor'), 20 / 60000 * 0.5 * 96485.33 / 0.5, 1e-6);
+});
+test('formation cycles at another current do not hold back the fade of the cycles after them', async () => {
+  const p = newProject(); await add(p, 'gcd', 'gcd', 'c.csv', steps([[0.001, 0.001, 10], [0.001, 0.001, 10], ...Array.from({ length: 11 }, (_, i) => [0.01, 0.01, 9.5 - 0.095 * i])]));
+  const all = await run(p, 'gcd-cycling', { ...BAT, fadeFrom: '1' }); assert.equal(val(all, 'Capacity fade per cycle'), undefined); assert.match(all.warnings.join(), /no fade is given/);
+  const r = await run(p, 'gcd-cycling', { fadeFrom: '3' }); near(val(r, 'Capacity fade per cycle'), 1, 1e-6); assert.match(r.warnings.join(), /Retention then follows the current as well as the ageing\. The fade line from cycle 3 is at one current/);
+});
+test('no current at 1C when the capacity it rests on is not known', async () => {
+  const L = ['time (s),V (V),I (mA)']; let T = 0; for (let c = 0; c < 2; c++) for (const s of [1, -1]) for (let k = 0; k < 6; k++) { L.push(`${T},${s > 0 ? 3 + 0.1 * k : 3.5 - 0.1 * k},${s * 10}`); T += 100; }
+  const p = newProject(); await add(p, 'gcd', 'gcd', 'c.csv', `${L.join('\n')}\n`); const r = await run(p, 'gcd-rate', { ...BAT, oneC: 'low' }); assert.equal(r.errors, undefined, r.errors);
+  assert.match(r.warnings.join(), /No C-rate is given/); assert.equal(val(r, 'Current at 1C'), undefined);
+});
 test('flow cell: ASR and peak power of a straight line; per-area data are not divided again; Nernst slope at 60 °C; crossover', async () => {
   const j = Array.from({ length: 21 }, (_, k) => k * 0.02), p = newProject(); await add(p, 'rfb', 'iv', 'p.csv', csv(['I (A)', 'V (V)'], j.map(x => x * 5), j.map(x => 1.2 - 0.9 * x)), { area: '5' });
   const r = await run(p, 'rfb-pol', { hi: '300' }); near(col(r, 'Polarization', 'ASR, discharge')[0], 0.9, 1e-6); near(col(r, 'Polarization', 'Peak power')[0], 0.4 * (1.2 - 0.36) * 1e3, 1e-6); assert.match(r.warnings.join(), /true peak is higher/);

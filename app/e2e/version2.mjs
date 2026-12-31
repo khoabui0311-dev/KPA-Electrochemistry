@@ -41,7 +41,8 @@ await check('version 2: times that the files do not give', async t => {
   await step('a log that only counts its rows is used after the unit is stated', async () => {
     await p.click('#pr-mode-log'); await p.setInputFiles('#pr-file', file('log-index.csv', 'index,Temperature/°C\n0,20\n60,40\n')); await p.waitForSelector('#pr-ask'); assert.match(await text('#pr-ask'), /"index" is a time/); assert.equal(await p.isDisabled('#pr-ok'), true); assert.equal(await p.locator('#pr-log').count(), 0); await t.shot('v2-log-ask');
     await p.selectOption('#pr-unit', '60'); await p.waitForSelector('#pr-log'); assert.match(await text('#pr-log'), /in minutes, as you stated/); await p.locator('#pr-table tbody tr').nth(1).locator('input.num').fill('30'); await p.keyboard.press('Tab'); await t.tick(); assert.match(await p.locator('#pr-table tbody tr').nth(1).innerText(), /30/); assert.equal(await p.isDisabled('#pr-ok'), false);
-    await p.setInputFiles('#pr-file', file('log-time.csv', 'time/s,Temperature/°C\n0,20\n60,40\n')); await p.waitForFunction(() => /time\/s/.test(document.querySelector('#pr-log')?.textContent)); assert.equal(await p.locator('#pr-ask').count(), 0); await p.click('#pr-cancel');
+    await p.setInputFiles('#pr-file', file('log-time.csv', 'time/s,Temperature/°C\n0,20\n60,40\n')); await p.waitForFunction(() => /time\/s/.test(document.querySelector('#pr-log')?.textContent)); assert.equal(await p.locator('#pr-ask').count(), 0);
+    await p.setInputFiles('#pr-file', file('log-date.csv', 'Date,Temperature/°C\n05/03/2024 10:00,20\n05/03/2024 11:00,40\n')); await p.waitForSelector('#pr-order'); assert.match(await text('#pr-ask'), /two ways/); assert.equal(await p.isDisabled('#pr-ok'), true); await t.shot('v2-log-order'); await p.selectOption('#pr-order', 'dmy'); await p.waitForSelector('#pr-log'); assert.equal(await p.locator('#pr-ask').count(), 0); await p.click('#pr-cancel');
   });
 });
 
