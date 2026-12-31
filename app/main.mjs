@@ -384,7 +384,7 @@ const openTechnique = id => { commitTyping(); setTimeout(() => { technique = id;
 function renderNav() {
   const has = t => !!(t.id === 'eis' ? project.spectra.length : project.datasets.some(d => Object.hasOwn(d.techs, t.id)) || project.results.some(r => r.tech === t.id));
   homeButton.setAttribute('aria-pressed', String(home)); document.body.classList.toggle('at-home', home);
-  fill(nav, [{ id: 'eis' }, ...studio.techs].map(t => h('button', { type: 'button', id: `tech-${t.id}`, class: t.id === 'sim' ? 'apart' : '', title: ABOUT[t.id].name, 'aria-pressed': String(!home && technique === t.id), onclick: () => openTechnique(t.id) }, icon(t.id), h('span', {}, ABOUT[t.id].short), has(t) && h('span', { class: 'dot', title: 'has data' }))));
+  fill(nav, [{ id: 'eis' }, ...studio.techs].map(t => h('button', { type: 'button', id: `tech-${t.id}`, title: ABOUT[t.id].name, 'aria-pressed': String(!home && technique === t.id), onclick: () => openTechnique(t.id) }, icon(t.id), h('span', {}, ABOUT[t.id].short), has(t) && h('span', { class: 'dot', title: 'has data' }))));
 }
 /* the lower part of the page under the plots: brought into view when it is opened */
 function openTab(id) {
@@ -634,7 +634,7 @@ function eisCounts() {
 }
 function renderFlow() {
   const name = techName(technique), s = technique === 'eis' ? eisCounts() : studio.summary(technique), n = Object.values(s.counts).reduce((a, b) => a + b, 0);
-  title.textContent = ABOUT[technique].name; importButton.textContent = technique === 'sim' ? 'Import recording…' : 'Import files…'; importButton.title = `Import files into ${name}`; importButton.setAttribute('aria-label', `Import files into ${name}`);
+  title.textContent = ABOUT[technique].name; importButton.textContent = 'Import files…'; importButton.title = `Import files into ${name}`; importButton.setAttribute('aria-label', `Import files into ${name}`);
   compareButton.textContent = `Results (${n - s.counts.refused})`; compareButton.title = `All results of ${name}, side by side`;
   fill($('summary'), h('strong', {}, name), s.open && h('span', { class: 'sum-open' }, `open: ${s.open}`), h('span', {}, s.scope), Object.entries(s.counts).filter(([, k]) => k).map(([k, v]) => h('span', { class: `chip ${{ current: '', refused: 'bad' }[k] ?? 'old'}`, 'data-state': k }, `${v} ${k}`)), !n && h('span', {}, 'no results'), s.note && h('span', { class: 'chip' }, s.note));
 }

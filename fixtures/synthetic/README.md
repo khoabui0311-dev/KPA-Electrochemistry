@@ -11,6 +11,7 @@ Made-up data for automated tests. No real lab measurements go in this repository
   `runaway_cpe_rc3` (same commit) holds one correct fit whose electrode CPE ran away: its Q is stored as `null`.
 
   `saved_by_rc4` (commit 2685111) holds results of the technique review on purpose: ESR 1.4 Ω and one capacity for a 2 Ω cell with unknown switch times, and electrolyzer voltages at −20 °C.
+  `saved_by_2.0.1` holds one spectrum, one CV and piezoionic recordings and results, for the versions without that part.
   `draft_40d8e45` and `draft_91a09b7` (drafts of #34, named by their commit) hold a workbook with curves labelled `-`, 10 and `10` (text). The second one holds wrong results on purpose: 1.808 V instead of 1.710 V, because the rows labelled `-` were added to sample A.
 
 Files in `import/` are stored byte-for-byte (see `.gitattributes`); do not re-save them in an editor.

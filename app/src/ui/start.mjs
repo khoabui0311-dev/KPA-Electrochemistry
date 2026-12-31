@@ -13,8 +13,6 @@ export const ABOUT = {
   ely: { short: 'Electrolyzer', name: 'Electrolyzer', asks: 'Where does my cell lose voltage and energy?', gives: ['Loss breakdown', 'Efficiency and kWh/kg', 'Durability'] },
   rfb: { short: 'Flow cell', name: 'Flow battery', asks: 'How efficient is my flow cell, and what fades?', gives: ['CE, VE, EE and utilization', 'Polarization and ASR', 'OCV and crossover'] },
   film: { short: 'Film σ', name: 'Film conductivity', asks: 'How well does my film conduct electrons?', gives: ['4-band method (PEDOT:PSS films)', 'Sheet resistance', 'Conductivity in S/cm'] },
-  piezo: { short: 'Piezoionic', name: 'Piezoionic', asks: 'What voltage does pressing the gel give?', gives: ['Rise and decay times', 'Sensitivity', 'Lock-in', 'Interface kinetics'] },
-  sim: { short: 'Simulate', name: 'Piezoionic simulation', asks: 'What would a model of my gel predict?', gives: ['Voltage in 1D, 2D, 3D', 'Field maps', 'Fit to a recording'] },
 };
 const FORMATS = 'EC-Lab .mpr and .mpt, Gamry .dta, CSV or text, Excel .xlsx.';
 const button = (id, label, onclick, cls, extra = {}) => h('button', { type: 'button', id, class: cls, onclick, ...extra }, label);

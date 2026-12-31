@@ -46,7 +46,7 @@ test('a full or missing storage is said and does not stop the app', async () => 
 test('a file is sent where its columns and header say; a file that says nothing stays', () => {
   assert.deepEqual([EIS, cv([10, 10]), GCD, 'E (V),I (mA)\n0.1,1\n0.2,2\n', mpt('Open Circuit Voltage', ['time/s', 'Ewe/V'], [[0, 1], [1, 1]])].map(t => techniqueOf(t)), ['eis', 'cv', 'gcd', null, null]);
   assert.equal(techniqueOf('Frequency (Hz),Re(Z) (ohm),Im(Z) (ohm)\n1000,1,2\n100,2,3\n'), 'eis'); assert.equal(techniqueOf(mpt('Cyclic Voltammetry', ['time/s', 'x'], [[0, 1], [1, 1]])), null, 'no offer that leads nowhere');
-  assert.deepEqual([['cat', 'cv'], ['rfb', 'gcd'], ['cat', 'gcd'], ['eis', null], ['eis', 'cv'], ['cv', 'eis'], ['cv', 'gcd'], ['piezo', 'eis']].map(a => takes(...a)), [true, true, true, true, false, false, false, false]);
+  assert.deepEqual([['cat', 'cv'], ['rfb', 'gcd'], ['cat', 'gcd'], ['eis', null], ['eis', 'cv'], ['cv', 'eis'], ['cv', 'gcd'], ['film', 'eis']].map(a => takes(...a)), [true, true, true, true, false, false, false, false]);
   const g = sortFiles([EIS, cv([10, 10]), 'nothing', null, EIS], 'eis', t => { if (!t) throw new Error('unreadable'); return t; }); assert.deepEqual(g.map(x => [x.id, x.items.length]), [['eis', 4], ['cv', 1]]);
 });
 test('the scan rate is measured from full sweeps, and only when the file does not state it', () => {

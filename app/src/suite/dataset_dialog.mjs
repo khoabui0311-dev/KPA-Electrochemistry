@@ -7,7 +7,7 @@ import { importContext } from '../ui/import_context.mjs';
 import { META, metaFor, checkField } from './workflow.mjs';
 
 const PREVIEW = 100;
-export const workingUnit = (def, r, role) => (def.q === 'current' ? r.basis[role] : def.q === 'load' ? { P: 'kPa', F: 'N', S: '%', D: 'µm', A: 'V' }[r.basis[role]] : WORKING[def.q]) || '';
+export const workingUnit = (def, r, role) => (def.q === 'current' ? r.basis[role] : WORKING[def.q]) || '';
 
 export function metaFields(keys, meta, set, prefix, from = {}) {
   return keys.map(k => { const f = META[k], bad = checkField(f, meta[k]).bad, id = `${prefix}-${k}`;

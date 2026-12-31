@@ -70,7 +70,6 @@ Size: S ≈ 1–2 days, M ≈ 3–5 days.
 - GCD `stepStart` misses rests by the voltage alone (2.4 s sampling, 8 s rest: 0.31 mAh for 0.267), also where every switch is recorded on both sides, and may cut a step at a pause; it does not say so. The app checks every step and withholds the cycle.
 - GCD `cycleMetrics` reads an IR drop smaller than half the voltage step between two samples as zero, without a word (ESR 0, C a few percent low).
 - ECHEM-BASIC `ErevT` has no temperature limits (it answers at 800 °C and −20 °C), E_tn is not corrected and not said to be the 25 °C value, no phase is stated, and it returns the 25 °C value without a word when E_tn is unknown; `cell` drops the sign of the current.
-- PIEZO-01 `shape` averages up to 21 points at the peak, set by the window length (test D4: −27 %). `modelPeak` is the peak for a sudden load change, without the duration and delay that the fitted curve has, and is not labelled so. `detectEvents` finds 0.12 to 0.15 s for a load change of 0.05 s (10 and 20 ms sampling), which raises that peak by 3 to 5 %.
 
 ### F — Circuit fit
 | ID | Task | Size | Needs | Done when | Status |
@@ -101,12 +100,14 @@ What each Library function became: [FEATURES.md](FEATURES.md).
 | S2 | Charge–discharge and cycling (GCD-01) | L | S0 | Known capacity, C, ESR recovered | **done** |
 | S3 | Electrocatalysis and electrolyzer (ECHEM-BASIC-01) | L | S0 | Known Tafel, FE, kWh/kg recovered | **done** |
 | S4 | Redox flow battery (GCD-01) | M | S2 | Known ASR, Nernst slope recovered | **done** |
-| S5 | Piezoionic experiments (PIEZO-01) | L | S0 | Known τ, sensitivity, j₀ recovered | **done** |
-| S6 | Piezoionic simulation (PZSIM-01) | L | S0 | Limits agree; can be stopped | **done** |
-| S8 | Time scales and transport from a circuit fit in Piezoionic (PIEZO-EIS-01) | M | F3, S5 | Hand-calculated values recovered; nothing used without confirmation or from a fit that misses its points | **built**, accepted on #33 (a84cde9); needs a real cell |
+| S5 | Piezoionic experiments (PIEZO-01) | L | S0 | Known τ, sensitivity, j₀ recovered | taken out in 2.1.0 (V10) |
+| S6 | Piezoionic simulation (PZSIM-01) | L | S0 | Limits agree; can be stopped | taken out in 2.1.0 (V10) |
+| S8 | Time scales and transport from a circuit fit in Piezoionic (PIEZO-EIS-01) | M | F3, S5 | Hand-calculated values recovered; nothing used without confirmation or from a fit that misses its points | taken out in 2.1.0 (V10) |
 | S7 | Mixed projects, feature matrix, Windows package | M | S1–S6 | CI green on Linux and Windows | **built**; real recordings and an independent review still open |
 
 ### Q — Simulation studies (candidate for 1.2; needs Library PZSIM-02)
+Taken out in 2.1.0 (V10); nothing here is open any more.
+
 | ID | Task | Size | Needs | Done when | Status |
 |---|---|---|---|---|---|
 | Q1 | Field maps in 1D, 2D, 3D from the solver's cells | L | S6 | Every drawn cell equals the raw array | **built** |
@@ -137,10 +138,11 @@ Q1 to Q3, Q6 and Q8 were accepted on #35 (265ac68). The mesh warning in the volt
 | V2 | Simple and Advanced settings; folded settings name what was changed | M | V1 | No setting is lost; `version2.test.mjs` | **built** |
 | V3 | Temperatures from an oven program or a log, stable points found automatically | L | G2 | Ea of synthetic spectra; series without it unchanged | **built** |
 | V4 | C-rate and theoretical capacity, results per volume, values of insertion materials | M | S2, S3 | Agree with n·F/(3.6·M) and known synthetic cells | **built** |
-| V6 | Piezoionic gel: every press with what to test next, raw OCV fit that predicts unseen presses, "Press a gel" with a picture of the gel | L | V1 | Closed forms and raw engine runs recovered; e2e in the simple view | **built**; the wording waits for the owner |
-| V8 | Play: a gel to press by hand, mystery gel | M | V6 | `gel_model.test.mjs`; e2e with mouse and space bar | **built** |
+| V6 | Piezoionic gel: every press with what to test next, raw OCV fit that predicts unseen presses, "Press a gel" with a picture of the gel | L | V1 | Closed forms and raw engine runs recovered; e2e in the simple view | taken out in 2.1.0 (V10) |
+| V8 | Play: a gel to press by hand, mystery gel | M | V6 | e2e with mouse and space bar | taken out in 2.1.0 (V10) |
 | V9 | Film conductivity by 4 bands (PEDOT:PSS) | M | V1 | Known resistors and films recovered, `suite_film.test.mjs` | **built**; one real recording gives R, the sizes of that film are still needed to compare σ |
-| V7 | Plainer words on the older simulation screens | M | V6 | Owner agrees with V6 | open |
+| V7 | Plainer words on the older simulation screens | M | V6 | Owner agrees with V6 | dropped (V10) |
+| V10 | Take out everything piezoionic: experiments (S5, S8), simulation (S6, Q1 to Q8), play (V6, V8) | M | — | Other techniques unchanged; piezoionic data in saved projects are kept in the file; `saved_projects.test.mjs`, `app/e2e/saved.mjs` | **built** as 2.1.0 |
 | V5 | Owner test with real data | L | V1–V4 | Checklist in docs/BETA-1.2.md | open |
 
 ### R — Findings of the independent EIS review (comments on #24)

@@ -12,10 +12,6 @@ export const UNITS = {
   volt: { V: [1, /^(V|volts?)$/i], mV: [1e-3, /^mV$/i], 'µV': [1e-6, /^uV$/i] },
   current: { A: [1, /^(A|amps?|amperes?)$/, 'A'], mA: [1e-3, /^mA$/, 'A'], 'µA': [1e-6, /^uA$/, 'A'], nA: [1e-9, /^nA$/, 'A'],
     'A/cm²': [1, /^A\/cm2$/, 'A/cm²'], 'mA/cm²': [1e-3, /^mA\/cm2$/, 'A/cm²'], 'µA/cm²': [1e-6, /^uA\/cm2$/, 'A/cm²'], 'A/m²': [1e-4, /^A\/m2$/, 'A/cm²'], 'A/g': [1, /^A\/g$/, 'A/g'], 'mA/g': [1e-3, /^mA\/g$/, 'A/g'] },
-  // basis = the load role of KPA-PIEZO-01: P kPa, F N, S %, D µm, A V
-  load: { kPa: [1, /^kPa$/, 'P'], Pa: [1e-3, /^Pa$/, 'P'], MPa: [1e3, /^MPa$/, 'P'], N: [1, /^N$/, 'F'], mN: [1e-3, /^mN$/, 'F'], kN: [1e3, /^kN$/, 'F'], '% strain': [1, /^%$/, 'S'], 'strain (fraction)': [100, /^(mm\/mm|m\/m)$/, 'S'],
-    'µm': [1, /^um$/, 'D'], mm: [1e3, /^mm$/, 'D'], 'V (analog channel)': [1, /^V$/, 'A'], 'mV (analog channel)': [1e-3, /^mV$/, 'A'] },
-  length: { 'µm': [1e-6, /^um$/], mm: [1e-3, /^mm$/], nm: [1e-9, /^nm$/], m: [1, /^m$/] },
   soc: { '%': [0.01, /^%$/], 'fraction (0–1)': [1, /^(-|1|fraction)$/] },
   count: { '': [1, /^$/] },
 };
@@ -23,7 +19,6 @@ const role = (q, label, need, re, extra) => ({ q, label, need, re, ...extra });
 const T = role('time', 'Time', true, /^(elapsed ?|test ?|total ?)?(time|t)$|^zeit$|^temps$/i), CYC = role('count', 'Cycle number', false, /^cycle([ _](number|index|id|no\.?))?$/i);
 const E = label => role('volt', label, true, /^(<?e(we|cell)?>?|ewe-ece|u|v|potential|voltage|cell ?voltage|we ?potential|we\(1\)\.potential|ecell|vf|potential applied)$/i, { flip: true });
 const I = need => role('current', 'Current', need, /^(<i>|i|j|im|current|current ?density|control|we\(1\)\.current)$/i, { flip: true });
-const LOAD = need => role('load', 'Load', need, /^(applied ?)?(stress|pressure|force|load|strain|compression|displacement|analog.*|q)$/i, { flip: true });
 export const KINDS = {
   cv: { name: 'Cyclic voltammogram', roles: { E: E('Potential'), I: I(true), cycle: CYC }, meta: ['rate'] },
   gcd: { name: 'Charge–discharge (time, voltage)', roles: { t: T, V: E('Voltage'), I: I(false), cycle: CYC }, meta: ['current'] },
@@ -32,11 +27,8 @@ export const KINDS = {
   timeE: { name: 'Voltage against time', roles: { t: T, y: E('Voltage or potential') }, meta: [] },
   timeI: { name: 'Current against time', roles: { t: T, y: I(true) }, meta: [] },
   ocv: { name: 'Open-circuit voltage against SOC', roles: { soc: role('soc', 'State of charge', true, /^(soc|state ?of ?charge)$/i), V: E('Open-circuit voltage') }, meta: [] },
-  piezo: { name: 'Voltage recording under load', roles: { t: T, V: E('Voltage'), M: LOAD(false), sig: role('volt', 'Voltage uncertainty', false, /^(sigma|sd|std|uncertainty|error)( ?(of )?v(oltage)?)?$/i) }, meta: [] },
-  load: { name: 'Separate load log', roles: { t: T, M: LOAD(true) }, meta: [] },
-  disp: { name: 'Load and displacement against time', roles: { t: T, u: role('length', 'Displacement', true, /^(displacement|extension|position|settlement|u)$/i, { flip: true }), M: LOAD(true) }, meta: [] },
 };
-export const WORKING = { time: 's', volt: 'V', length: 'm', soc: 'fraction', count: '' };
+export const WORKING = { time: 's', volt: 'V', soc: 'fraction', count: '' };
 
 /* ---------- unit words ---------- */
 const plain = u => String(u || '').replace(/[μµ]/g, 'u').replace(/[⁻−–]/g, '-').replace(/¹/g, '1').replace(/²/g, '2').replace(/\^/g, '').replace(/(?<!\s)\s+vs\.?.*$/i, '').replace(/[·⋅*]|\.(?=\D)/g, ' ').replace(/\s+/g, ' ').trim()
@@ -85,8 +77,6 @@ export function suggestMapping(text, kind, layout = suggestLayout(text)) {
   const m = { v: 1, kind, ...layout, decimal: null, cols: {}, group: null, ack: [] };
   if (m.headerLine === null) return m;
   const t = table(text, m), used = new Set();
-  // EC-Lab writes a status "error" (0 or 1) beside every point: never an uncertainty
-  if (isMpt(linesOf(text))) t.header.forEach((c, i) => { if (c.trim() === 'error') used.add(i); });
   for (const [r, def] of Object.entries(KINDS[kind].roles)) {
     const hit = t.header.flatMap((c, i) => (!used.has(i) && def.re.test(splitHeader(c).name) ? [i] : []));
     // a measured current is preferred to a programmed one, as EC-Lab lists both

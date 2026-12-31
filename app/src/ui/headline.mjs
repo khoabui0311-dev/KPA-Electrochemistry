@@ -15,10 +15,6 @@ const HEAD = {
   'ely-cell': [['At the chosen currents', 'U (V)', 'Cell voltage'], ['At the chosen currents', 'Energy efficiency, E_tn', 'Efficiency (E_tn)'], ['At the chosen currents', 'Energy (kWh', 'Energy'], ['At the chosen currents', 'Ohmic', 'Ohmic loss']], 'ely-dur': [['Durability', 'Rise', 'Voltage rise'], ['Durability', 'Duration', 'Duration']],
   'rfb-cycling': ['Mean energy', 'Mean coulombic', 'Utilization', 'Capacity fade per cycle'], 'rfb-pol': [['Polarization', 'Peak power', 'Peak power'], ['Polarization', 'ASR, discharge', 'ASR, discharge'], ['Polarization', 'OCV', 'OCV']], 'rfb-ocv': ['E⁰ (', 'Slope m', 'Apparent n, both'], 'rfb-pseudo': ['E⁰ (', 'Slope m', 'Charged part'], 'rfb-self': [['Self-discharge', 'Crossover (mA', 'Crossover'], ['Self-discharge', 'Capacity loss', 'Capacity loss'], ['Self-discharge', 'Voltage loss', 'Voltage change']],
   'film-4band': [['Films', 'σ (S/cm)', 'Conductivity σ'], ['Films', 'Sheet', 'Sheet resistance'], ['Films', 'R (', 'Resistance']],
-  'pz-events': ['Sensitivity', 'Rise time', 'Decay time', 'Time constant'], 'pz-whole': ['Peak per load', 'Rise time', 'Decay time', 'Plateau'], 'pz-lockin': [['Lock-in', '|H|', 'Response |H|'], ['Lock-in', 'Phase', 'Phase lag'], ['Lock-in', 'Frequency', 'Frequency']], 'pz-align': ['Time shift', 'Correlation', 'Events matched'],
-  'pz-bv': ['Exchange current', 'Transfer coefficient', 'Limiting', 'Series resistance'], 'pz-cv': ['Diffusion coefficient', 'Rate constant', 'α used'],
-  'pz-press': ['Presses', 'Peak above', 'OCV before the last', 'Rest between'], 'pz-raw': ['Simplest model', 'Prediction error', 'Noise'], 'sim-virtual': ['Voltage when you press', 'Left at the end', 'Left after', 'Peak of the first', 'OCV left over'],
-  'sim-run': ['Largest voltage', 'Voltage at the end'], 'sim-mech': ['Young’s', 'Permeability'],
 };
 const unitOf = c => (/\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/.exec(c) || [])[1] || (/\((%)/.exec(c) || [])[1] || '';
 /* -> [{name, value (text), unit, note}] */

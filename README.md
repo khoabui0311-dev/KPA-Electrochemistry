@@ -1,6 +1,6 @@
 # KPA Electrochemistry
 
-Local app for electrochemistry in eight techniques next to impedance, all in one project file:
+Local app for electrochemistry in six techniques next to impedance, all in one project file:
 
 | Technique | What it calculates |
 |---|---|
@@ -11,10 +11,8 @@ Local app for electrochemistry in eight techniques next to impedance, all in one
 | **Electrolyzer** | Losses, efficiency, kWh/kg, durability |
 | **Flow battery** | Cycling, polarization (ASR, peak power), OCV/Nernst, pseudo-OCV, crossover |
 | **Film conductivity** | 4-band method: resistance, sheet resistance and electronic conductivity σ of a film such as PEDOT:PSS |
-| **Piezoionic** | Rise and decay times, sensitivity, lock-in, load-log alignment, Butler–Volmer, D and k⁰; time scales and transport from a circuit fit that you confirm |
-| **Piezoionic simulation** | Voltage of a gel under load (1D, 2D, 3D); E, permeability and up to five parameters from measurements; field maps, parts of the voltage, comparison with a recording, mesh and time-step study |
 
-Status: **version 2.0.2**, which corrects wrong results of 2.0.1: calculate film conductivities and the peaks of short presses again. All calculations are tested with calculated data; comparison with real measurements is still open. The Library tools are those of `library.lock.json`; what is qualified, known limits and the owner test: **[docs/BETA-1.2.md](docs/BETA-1.2.md)**. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
+Status: **version 2.1.0**, without the piezoionic part: 2.0.1 was the last release that had it, and piezoionic data in your saved projects stay in the file. Film conductivities calculated with 2.0.1 have to be calculated again. All calculations are tested with calculated data; comparison with real measurements is still open. The Library tools are those of `library.lock.json`; what is qualified, known limits and the owner test: **[docs/BETA-1.2.md](docs/BETA-1.2.md)**. Function by function: **[FEATURES.md](FEATURES.md)**. Milestones and tasks: **[PLAN.md](PLAN.md)**.
 
 ## Start
 
@@ -46,7 +44,6 @@ Your browser opens the app. Stop it with **Quit** in the app, or close its conso
 
 Limits:
 - All results of the techniques next to EIS are exploratory: tested with calculated data only.
-- A simulation is a prediction of a model. That it converged does not say that it describes your gel; tick the finer mesh to see whether the numbers depend on it. The change it shows is not a bound of the error, and absolute voltages of 2D and 3D cells are exploratory. **Mesh and time steps** repeats the run on several levels; even a steady trend there is no proof. The mark **voltage not resolved** means: look at the curves, do not use the number. The model couples one way: pressure moves liquid and ions, the electric field does not push the liquid back.
 - Charge–discharge: a switch of the current is known only when the file has a line on both sides of it at the same time. Otherwise charge, energy, efficiencies, power and ESR are given as lowest and highest value, not as one number. The limits cover the switch time, not the noise, and hold only under the conditions listed with the result. Every switch and rest of a cycle is checked; if one cannot be established, the cycle gets no charge, efficiency, capacitance or ESR at all. Without a current column a rest cannot be told from slow charge or discharge: import the current, or untick the rests if there are none.
 - Electrolyzer voltages hold from 0 to 100 °C (liquid water, gases at 1 bar); E_tn is the 25 °C value. For steam or below 0 °C, choose the custom product and type the reversible voltage.
 - Not yet compared with real instrument files or with EC-Lab Z Fit.
@@ -70,7 +67,7 @@ Still open. Until it is done, check the values you publish against EC-Lab or you
 
 ## Tests
 
-`node --test "app/tests/*.test.mjs"` and, with Playwright available, `node app/e2e/acceptance.mjs`, `node app/e2e/v1.mjs`, `node app/e2e/suite.mjs`, `node app/e2e/io.mjs`, `node app/e2e/ux.mjs`, `node app/e2e/fitting.mjs`, `node app/e2e/simulation.mjs`, `node app/e2e/start.mjs`, `node app/e2e/version2.mjs` and `node app/e2e/integration.mjs` (drive the real app). `node app/e2e/package.mjs <folder>` checks the extracted Windows version.
+`node --test "app/tests/*.test.mjs"` and, with Playwright available, `node app/e2e/acceptance.mjs`, `node app/e2e/v1.mjs`, `node app/e2e/suite.mjs`, `node app/e2e/io.mjs`, `node app/e2e/ux.mjs`, `node app/e2e/fitting.mjs`, `node app/e2e/start.mjs`, `node app/e2e/version2.mjs` and `node app/e2e/saved.mjs` (drive the real app). `node app/e2e/package.mjs <folder>` checks the extracted Windows version.
 
 | Path | What |
 |---|---|

@@ -147,19 +147,6 @@ test('D3 a constant-voltage tail keeps its charge', async () => {
   const u = await gcd(make(false), { type: 'bat' }); holds(u, 'Discharge capacity', Q / 3.6, 'tail'); holds(u, 'Coulombic efficiency', 100, 'tail');
 });
 
-test('D4 a sharp piezoionic peak is not averaged away; a broad one is read as before', async () => {
-  const make = async (tr, td, dt, hold, noise = 0, peak = 'data') => { const G = t => (t <= 0 ? 0 : 5e-3 * (td * (1 - Math.exp(-t / td)) - tr * (1 - Math.exp(-t / tr)))), st = [[20, 10], [20 + hold, -10]], t = seq(Math.round((20 + 2 * hold) / dt) + 1, (_, i) => +(i * dt).toFixed(4)), f = (x, g) => st.reduce((a, [q, l]) => a + l * g(x - q), 0), V = t.map((x, i) => 1e3 * f(x, y => (G(y) - G(y - 0.05)) / 0.05) + noise * Math.sin(12.9898 * i * i)); const p = newProject(); await add(p, 'piezo', 'piezo', 'v.csv', csv('time (s),voltage (mV),stress (kPa)', t, V, t.map(x => f(x, y => Math.min(1, Math.max(0, y / 0.05)))))); return { r: await run(p, 'pz-events', { model: 'rd', peak }), top: Math.max(...V) }; };
-  for (const [dt, hold] of [[0.01, 60], [0.02, 60]]) { const { r, top } = await make(0.05, 0.3, dt, hold); near(col(r, 'Peak (mV)')[0], top, 0.01, `peak at ${dt} s`); near(Math.abs(val(r, 'Sensitivity, presses and releases').value), top / 10, 0.015, 'sensitivity'); if (dt === 0.01) assert.ok(warned(r, /sharp peaks.*21 points/)); }
-  const { r } = await make(0.5, 6, 0.01, 60, 0.05); assert.ok(!warned(r, /sharp/)); assert.deepEqual(col(r, 'Points averaged'), [21, 21]);
-  /* closed form of the response to a 50 ms ramp: maximum on a fine grid */
-  const G = (t, tr, td) => (t <= 0 ? 0 : 5 * (td * (1 - Math.exp(-t / td)) - tr * (1 - Math.exp(-t / tr)))), ramp = (tr, td) => { let m = [0, 0]; for (let t = 0; t < 5 * td; t += 1e-4) { const v = 10 * (G(t, tr, td) - G(t - 0.05, tr, td)) / 0.05; if (v > m[1]) m = [t, v]; } return m; }, step = (tr, td) => { const t = Math.log(td / tr) / (1 / tr - 1 / td); return [t, 50 * (Math.exp(-t / td) - Math.exp(-t / tr))]; };
-  for (const [tr, td, dt, hold] of [[0.05, 0.3, 0.01, 60], [0.05, 0.3, 0.02, 300], [0.08, 0.41, 0.01, 40], [0.08, 0.41, 0.04, 90], [0.7, 4, 0.02, 35]]) for (const [peak, want] of [['curve', ramp(tr, td)], ['fit', step(tr, td)]]) {
-    const z = (await make(tr, td, dt, hold, 0, peak)).r, s = `${peak} ${tr}/${td} s, every ${dt} s`; const tol = peak === 'curve' ? 0.006 : 0.05;   // the tool finds 0.12 to 0.15 s for the 0.05 s change, which raises the peak calculated for a sudden one
-    near(col(z, 'Peak (mV)')[0], want[1], tol, s); const at = col(z, 'Time to peak')[0] + (peak === 'curve' ? col(z, 'Start (s)')[0] - 20 : 0); assert.ok(Math.abs(at - want[0]) < Math.max(dt, 0.05 * want[0]), `time ${s}: ${at}, expected ${want[0]}`); assert.deepEqual(col(z, 'Points averaged'), [null, null], 'no width of an average with a calculated peak'); near(Math.abs(val(z, 'Sensitivity, presses and releases').value), want[1] / 10, tol + 0.002, `S ${s}`); assert.equal(warned(z, /is an extrapolation. It depends/), peak === 'fit' && tr < 0.1, `extrapolation ${s}`); assert.match(val(z, 'Sensitivity, presses and releases').note, peak === 'fit' ? /sudden load change, without/ : /of the fitted curve/);
-    if (peak === 'curve') { const c = z.figures.find(f => f.title === 'Response of each event').panels[0].series.find(q => q.name === 'fits'), m = Math.max(...c.y); assert.ok(m <= col(z, 'Peak (mV)')[0] * (1 + 1e-9), 'nothing drawn above the peak'); near(m, col(z, 'Peak (mV)')[0], 0.01, 'drawn curve'); }
-  }
-});
-
 const J = [0.02, 0.05, 0.1, 0.2, 0.5, 1];
 async function cell(form, j = J, meta = { hfr: '.1' }) { const p = newProject(); await add(p, 'ely', 'iv', 'u.csv', csv('j (A/cm2),U (V)', j, j.map(x => 1.4 + 0.3 * Math.abs(x))), meta); return run(p, 'ely-cell', { type: 'water', catP: 'H2', anP: 'O2', T: '25', jT: '1', feC: '100', feA: '100', refK: 'none', ...form }); }
 test('D5 electrolyzer voltages only where they are known', async () => {

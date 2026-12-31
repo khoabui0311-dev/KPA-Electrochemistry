@@ -8,7 +8,6 @@ import { show } from '../scale.mjs';
 import { swatch } from '../sidebar.mjs';
 import { FitRunner } from '../fit_runner.mjs';
 import { TECHS, tech, workflow } from './registry.mjs';
-import { asShown, limitName } from './simulation.mjs';
 import { KINDS, readColumns } from './columns.mjs';
 import { datasetDialog, metaFields, workingUnit } from './dataset_dialog.mjs';
 import { addDatasets, removeDataset, remap, datasetsFor, dataOf, fileOf, textOf } from './datasets.mjs';
@@ -16,31 +15,27 @@ import { META, metaFor, formOf, formKey, shownFields, selection, prepareRun, sam
 import { panelsOf, resultCsv, resultRecord, resultRowsOf, figureSource } from './output.mjs';
 import { settingsFor, notesOf, labelOf } from '../io/sources.mjs';
 import { bookOf } from '../io/export_data.mjs';
-import { mapCards } from './map_view.mjs';
 import { compareView } from './compare_view.mjs';
-import { PARTS, grouped, partOfTab, partsOfForm, partOfTable } from './groups.mjs';
 import { chooseTargets, plotToggle } from '../ui/targets.mjs';
 import { columns } from '../ui/layout.mjs';
 import { emptyState } from '../ui/start.mjs';
 import { more, isSimple } from '../ui/prefs.mjs';
 import { splitForm, saysOf, tabName } from '../ui/simple.mjs';
 import { headline } from '../ui/headline.mjs';
-import { sceneView } from '../ui/scene_view.mjs';
-import { gelPlay } from '../ui/gel_play.mjs';
 import { replaced } from '../ui/examples.mjs';
 import { ranges, parseRanges } from '../ranges.mjs';
 
 const PAGE = 200, TABLE_MAX = 200;
 /* what a raw plot shows, per kind: [title, x role, y role, x label, y label] */
-const RAW = { cv: [['CV', 'E', 'I']], gcd: [['Voltage', 't', 'V'], ['Current', 't', 'I']], film: [['Voltage', 't', 'V'], ['Current', 't', 'I'], ['Voltage against current', 'I', 'V']], iv: [['Current and voltage', 'I', 'E']], timeE: [['Voltage', 't', 'y']], timeI: [['Current', 't', 'y']], ocv: [['Open-circuit voltage', 'soc', 'V']], piezo: [['Voltage', 't', 'V'], ['Load', 't', 'M']], load: [['Load', 't', 'M']], disp: [['Displacement', 't', 'u'], ['Load', 't', 'M']] };
+const RAW = { cv: [['CV', 'E', 'I']], gcd: [['Voltage', 't', 'V'], ['Current', 't', 'I']], film: [['Voltage', 't', 'V'], ['Current', 't', 'I'], ['Voltage against current', 'I', 'V']], iv: [['Current and voltage', 'I', 'E']], timeE: [['Voltage', 't', 'y']], timeI: [['Current', 't', 'y']], ocv: [['Open-circuit voltage', 'soc', 'V']] };
 const BIG = { V: [[1e-3, 'mV'], [1e-6, 'µV']], A: [[1e-3, 'mA'], [1e-6, 'µA'], [1e-9, 'nA']], 'A/cm²': [[1e-3, 'mA/cm²'], [1e-6, 'µA/cm²']], 'A/g': [], m: [[1e-3, 'mm'], [1e-6, 'µm'], [1e-9, 'nm']], fraction: [] };
 /* a unit prefix that keeps the axis numbers readable */
 function prefix(u, max) { let best = [1, u]; for (const o of BIG[u] || []) if (max < 0.5 * best[0]) best = o; return best; }
 
 export function createStudio({ project, render, setStatus, download, details, choose, example: tryExample }) {
   const el = { side: h('nav', { id: 'side', 'aria-label': 'Datasets' }), center: h('section', { id: 'center' }), panel: h('aside', { id: 'panel', 'aria-label': 'Settings' }) }, cols = columns(el.side, el.center, el.panel);
-  // plot: {technique: {dataset: shown}}, only where it differs from "used in calculations"; heads: opened groups of settings
-  const v = { tab: {}, active: {}, selected: null, page: 0, shown: {}, plot: {} }, heads = new Set(), errors = new Map(), plots = new Map();
+  // plot: {technique: {dataset: shown}}, only where it differs from "used in calculations"
+  const v = { tab: {}, active: {}, selected: null, page: 0, shown: {}, plot: {} }, errors = new Map(), plots = new Map();
   let now = 'cv', progress = '';
   const P = () => project(), list = () => datasetsFor(P(), now), wfNow = () => workflow(v.tab[now]), active = () => list().find(d => d.id === v.active[now]) || list()[0] || null;
   const runner = new FitRunner(() => { if (el.side.isConnected) render(); }, new URL('./worker.mjs', import.meta.url));
@@ -81,33 +76,26 @@ export function createStudio({ project, render, setStatus, download, details, ch
   const resultsOf = wf => P().results.filter(r => r.workflow === wf.id);
   function shownResult(wf) { const all = resultsOf(wf); return all.find(r => r.id === v.shown[wf.id]) || all.find(r => !r.kept) || all.at(-1) || null; }
   function resultView(wf) {
-    const all = resultsOf(wf), stored = shownResult(wf), r = asShown(stored); if (!r) return null;
+    const all = resultsOf(wf), r = shownResult(wf); if (!r) return null;
     const stale = isStale(P(), wf, r), name = `${P().name}_${r.title}`.replace(/[^\p{L}\p{N} ._-]+/gu, '_'), save = (ext, text, type) => { download(`${name}.${ext}`, text, type); setStatus(`Saved to your download folder.${stale ? ' The result is marked OUT OF DATE in the file.' : ''}`, stale ? 'warn' : 'info'); };
     const b = (id, label, fn, title) => h('button', { type: 'button', id, onclick: fn, title }, label);
     return h('div', { class: `result${stale ? ' stale' : ''}`, id: 'suite-result' },
-      h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), r.simulated && h('span', { class: 'chip sim' }, workflow(r.workflow)?.compares ? 'measured and simulated' : 'simulated, not measured'), h('span', { class: 'chip' }, 'exploratory'), r.limit && h('span', { class: 'chip old', id: 'result-limit' }, limitName(r)),
+      h('div', { class: 'line' }, h('h2', {}, r.title), h('span', { class: `chip${stale ? ' old' : ''}`, id: 'result-state' }, stale ? 'out of date' : r.kept ? 'kept' : 'current'), h('span', { class: 'chip' }, 'exploratory'),
         all.length > 1 && h('label', {}, 'Show ', h('select', { id: 'result-pick', value: r.id, onchange: e => { v.shown[wf.id] = e.target.value; render(); } }, all.map(q => h('option', { value: q.id }, `${q.kept ? q.label || 'kept' : 'latest'} · ${q.computedAt.slice(0, 19).replace('T', ' ')}`)))),
-        h('span', { class: 'gap' }), h('span', { class: 'meta' }, 'This result:'), !r.kept ? b('result-keep', 'Keep', () => { stored.kept = true; stored.label = `kept ${all.filter(q => q.kept).length + 0}`; render(); setStatus('Kept. The next calculation is stored next to it.'); }, 'Keep this result next to the next calculation') : b('result-drop', 'Delete', () => { P().results = P().results.filter(q => q !== stored); delete v.shown[wf.id]; render(); }),
+        h('span', { class: 'gap' }), h('span', { class: 'meta' }, 'This result:'), !r.kept ? b('result-keep', 'Keep', () => { r.kept = true; r.label = `kept ${all.filter(q => q.kept).length + 0}`; render(); setStatus('Kept. The next calculation is stored next to it.'); }, 'Keep this result next to the next calculation') : b('result-drop', 'Delete', () => { P().results = P().results.filter(q => q !== r); delete v.shown[wf.id]; render(); }),
         b('result-csv', 'CSV', () => save('csv', resultCsv(r, stale), 'text/csv'), 'Commas between cells, decimal points'), b('result-csv-semi', 'CSV (1,5 ;)', () => save('csv', resultCsv(r, stale, ';'), 'text/csv'), 'Semicolons and decimal commas'), b('result-xlsx', 'Excel', async () => { const f = await bookOf([{ name: r.title, rows: resultRowsOf(r, stale, x => x) }], name); save('xlsx', f.data, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }, 'One Excel sheet; numbers are not rounded'), b('result-json', 'Record', () => save('result.json', resultRecord(r, stale), 'application/json'), 'The complete record: inputs, settings, values, tables, figures')),
       h('p', { class: 'meta' }, `${r.tool} · ${r.computedAt.slice(0, 19).replace('T', ' ')} UTC${r.inputs.datasets.length ? ` · ${r.inputs.datasets.map(d => r.names[d.id] || d.id).join(', ')}` : ''}`),
       stale && h('p', { class: 'msg warn' }, 'Data or settings have changed since this was calculated. The values below are the old ones; press Calculate for new ones.'),
       headline(wf.id, r, stale),
-      r.scenes && sceneView(r),
-      r.scenes && isSimple() ? [r.limit && h('p', { class: 'msg warn' }, r.limit), h('p', { class: 'msg warn' }, 'A simulation, not a measurement. Read it as a direction, not as a number for your gel.'), more('scene-warnings', `${r.warnings.length} remarks on the accuracy of these numbers`, r.warnings.map(w => h('p', { class: 'msg warn' }, w)))] : r.warnings.map(w => h('p', { class: 'msg warn' }, w)),
+      r.warnings.map(w => h('p', { class: 'msg warn' }, w)),
       r.values.length > 0 && h('div', { class: 'scroll-x values' }, h('table', { id: 'result-values' }, h('thead', {}, h('tr', {}, r.values.some(q => q.of) && h('th', {}, 'Of'), ['Quantity', 'Value', '± (standard error)', 'Unit', 'Remark'].map(t => h('th', {}, t)))), h('tbody', {}, r.values.map(q => h('tr', {}, r.values.some(z => z.of) && h('td', { class: 'left' }, q.of), h('td', { class: 'left' }, q.name), h('td', { class: 'wrap' }, cell(q.value) || '–'), h('td', {}, cell(q.se)), h('td', { class: 'left' }, q.unit), h('td', { class: 'left wrap' }, q.note)))))),
       h('div', { class: 'figs' }, r.figures.flatMap((f, i) => panelsOf(f).map((p, k) => { const o = plotOf(`res-${wf.id}-${i}-${k}`, { title: `${f.title}${f.panels.length > 1 ? ` (${k + 1})` : ''}`, x: p.x.scale, y: p.y.scale, xl: p.x.label, yl: p.y.label, zero: p.zero }, id => f.panels[k].series[+id.slice(1)].ds), key = r.id;
         if (o.owner !== key) { o.view = null; o.owner = key; }
         queueMicrotask(() => o.update(p.series.map((s, j) => (f.panels[k].series[j].ds ? s : { ...s, points: s.points.map(({ rowId, ...q }) => q) })), { selected: v.selected && { id: `s${f.panels[k].series.findIndex(s => s.ds === v.selected.id)}`, rowId: v.selected.rowId } }));
         const keys = h('div', { class: 'keys' }, p.series.filter((s, i, all) => s.points.length && all.findIndex(q => q.name === s.name) === i).map(s => h('span', {}, keyOf(s), s.name))); if (o.keys) o.keys.replaceWith(keys); else o.el.append(keys); o.keys = keys; return o.el; }))),
       r.thinned && h('p', { class: 'help', id: 'result-thinned' }, 'Long curves are drawn with the lowest and highest point of each stretch. Values, tables and files hold the numbers from all points.'),
-      r.maps && mapCards(r.maps),
-      ...parted(r.tables.map(t => [partOfTable(t.title), h('details', { open: t.rows.length <= 40 }, h('summary', {}, `${t.title} (${t.rows.length} row${t.rows.length === 1 ? '' : 's'})`), t.note && h('p', { class: 'help' }, t.note), h('div', { class: 'table-wrap' }, h('table', { 'data-title': t.title }, h('thead', {}, h('tr', {}, t.columns.map(c => h('th', {}, c)))), h('tbody', {}, t.rows.slice(0, TABLE_MAX).map(x => h('tr', {}, x.map(c => h('td', { class: typeof c === 'string' ? 'left' : '' }, cell(c)))))))), t.rows.length > TABLE_MAX && h('p', { class: 'help' }, `The first ${TABLE_MAX} rows; all are in the CSV file.`))]),
-      r.methods.length > 0 && h('details', { open: true }, h('summary', {}, 'Method and assumptions'), h('ul', {}, r.methods.map(m => h('li', {}, m))))));
-  }
-  /* the tables of a simulation under the headings of its form, results first; other techniques as they come */
-  function parted(tables, last) {
-    if (!grouped(now)) return [tables.map(x => x[1]), last];
-    return [1, 2, 0].map(k => { const l = tables.filter(x => x[0] === k).map(x => x[1]); return (l.length || (k === 2 && last)) && [h('h3', { class: 'part' }, ['Input of this result', PARTS[1], 'Validation and limits'][k]), l, k === 2 && last]; });
+      r.tables.map(t => h('details', { open: t.rows.length <= 40 }, h('summary', {}, `${t.title} (${t.rows.length} row${t.rows.length === 1 ? '' : 's'})`), t.note && h('p', { class: 'help' }, t.note), h('div', { class: 'table-wrap' }, h('table', { 'data-title': t.title }, h('thead', {}, h('tr', {}, t.columns.map(c => h('th', {}, c)))), h('tbody', {}, t.rows.slice(0, TABLE_MAX).map(x => h('tr', {}, x.map(c => h('td', { class: typeof c === 'string' ? 'left' : '' }, cell(c)))))))), t.rows.length > TABLE_MAX && h('p', { class: 'help' }, `The first ${TABLE_MAX} rows; all are in the CSV file.`))),
+      r.methods.length > 0 && h('details', { open: true }, h('summary', {}, 'Method and assumptions'), h('ul', {}, r.methods.map(m => h('li', {}, m)))));
   }
   const cell = c => (typeof c === 'number' ? show(c) : c === null || c === undefined ? '' : String(c));
   const keyOf = s => swatch(s.slot, { ...(s.color ? { color: s.color } : {}), ...(s.open ? { open: true } : {}), ...(s.dash === undefined ? {} : { dash: s.dash }), ...(s.line === false ? { line: false } : {}), ...(!showsMarkers(s, s.points.length) ? { marker: false } : {}) });
@@ -172,7 +160,7 @@ export function createStudio({ project, render, setStatus, download, details, ch
     const bad = String(form[f.k] ?? '') !== '' && checkField(f, form[f.k]).bad;
     const options = f.type === 'dataset' ? P().datasets.filter(d => f.kinds.includes(d.kind)).map(d => [d.id, d.name]) : f.options;
     const value = options ? (options.some(([a]) => a === form[f.k]) ? form[f.k] : '') : form[f.k];
-    return h('div', {}, h('label', { class: `field${options || f.type === 'nums' || f.type === 'text' ? ' long' : ''}${f.wide ? ' whole' : ''}${bad ? ' bad' : ''}` }, h('span', {}, f.label, f.req && value === '' && h('b', { class: 'need', title: 'needed' }, ' *')), options ? h('select', { id, value, onchange: e => set(e.target.value) }, h('option', { value: '' }, f.req ? 'choose…' : 'none'), options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, value, placeholder: f.ph || '', inputmode: f.type === 'num' ? 'decimal' : null, onchange: e => set(e.target.value.trim()) }), h('span', { class: 'unit' }, f.unit || '')), bad && h('small', { class: 'hint' }, bad), f.help && h('p', { class: 'help' }, f.help));
+    return h('div', {}, h('label', { class: `field${options || f.type === 'nums' || f.type === 'text' ? ' long' : ''}${bad ? ' bad' : ''}` }, h('span', {}, f.label, f.req && value === '' && h('b', { class: 'need', title: 'needed' }, ' *')), options ? h('select', { id, value, onchange: e => set(e.target.value) }, h('option', { value: '' }, f.req ? 'choose…' : 'none'), options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, value, placeholder: f.ph || '', inputmode: f.type === 'num' ? 'decimal' : null, onchange: e => set(e.target.value.trim()) }), h('span', { class: 'unit' }, f.unit || '')), bad && h('small', { class: 'hint' }, bad), f.help && h('p', { class: 'help' }, f.help));
   }
   function formPanel(wf) {
     const form = formOf(P(), wf), sel = selection(P(), wf), keys = wf.meta || [], r = resultsOf(wf).find(q => !q.kept);
@@ -180,7 +168,7 @@ export function createStudio({ project, render, setStatus, download, details, ch
       wf.kinds && h('p', { class: 'meta', id: 'uses' }, sel.length ? `Uses: ${sel.map(d => d.name).join(', ')}` : `Tick a dataset on the left: ${wf.kinds.map(k => KINDS[k].name.toLowerCase()).join(' or ')}.`),
       keys.length > 0 && sel.length > 0 && h('details', { open: sel.some(d => (wf.metaReq || []).some(k => !d.meta[k])) || (sel.length <= 6 && !(isSimple() && !wf.metaHint && sel.every(d => keys.some(k => d.meta[k])))) }, h('summary', {}, 'Stated for each dataset'), h('div', { class: 'scroll-x' }, h('table', { class: 'grid-field' }, h('thead', {}, h('tr', {}, h('th', {}, ''), keys.map(k => h('th', {}, META[k].label, META[k].unit && h('small', {}, META[k].unit))))), h('tbody', {}, sel.map(d => h('tr', {}, h('td', { class: 'left' }, d.name), keys.map(k => { const id = `m-${d.id}-${k}`, set = x => edit(() => { d.meta[k] = x; errors.delete(wf.id); }), need = (wf.metaReq || []).includes(k) && !d.meta[k]; return h('td', {}, META[k].type === 'select' ? h('select', { id, class: need ? 'bad' : '', value: d.meta[k] ?? '', onchange: e => set(e.target.value) }, h('option', { value: '' }, '…'), META[k].options.map(([a, t]) => h('option', { value: a }, t))) : h('input', { id, class: `num${need || checkField(META[k], d.meta[k]).bad ? ' bad' : ''}`, value: d.meta[k] ?? '', onchange: e => set(e.target.value.trim()) })); }))))))),
       wf.max === 1 && sel.length > 1 && h('div', { class: 'one-only', id: 'one-only' }, 'This calculation takes one dataset. Use only:', h('div', { class: 'actions' }, sel.slice(0, 8).map(d => h('button', { type: 'button', class: 'mini', id: `only-${d.id}`, onclick: () => edit(() => { sel.forEach(q => { if (q !== d) use(q, false); }); errors.delete(wf.id); }) }, d.name)))),
-      grouped(now) && wf.id !== 'sim-virtual' ? partsPanel(wf, form) : splitPanel(wf, form),
+      splitPanel(wf, form),
       (errors.get(wf.id) || []).map(t => h('p', { class: 'msg error' }, t)),
       h('div', { class: 'run' }, wf.kinds && h('p', { class: 'meta', id: 'scope' }, sel.length ? `Uses ${sel.length} dataset${sel.length === 1 ? '' : 's'}: ${sel.map(d => d.name).join(', ')}` : 'No dataset is ticked for this calculation.'), h('p', { class: 'actions' }, h('button', { type: 'button', class: 'primary', id: 'run', disabled: runner.busy > 0, onclick: () => start(wf) }, wf.verb || 'Calculate'), runner.busy > 0 && h('button', { type: 'button', id: 'stop', onclick: () => { runner.cancel(); progress = ''; render(); setStatus('Stopped; nothing changed.'); } }, 'Stop'), runner.busy > 0 && h('span', { id: 'progress' }, progress || 'calculating…'))),
       r && isStale(P(), wf, r) && h('p', { class: 'help' }, 'The result shown is out of date.')];
@@ -190,18 +178,6 @@ export function createStudio({ project, render, setStatus, download, details, ch
   function splitPanel(wf, form) {
     const q = splitForm(wf, shownFields(wf, form, P())), says = saysOf(q.more, form), draw = l => l.map(f => field(wf, f, form));
     return [q.main.length ? draw(q.main) : q.more.length > 0 && h('p', { class: 'help' }, wf.metaHint || 'Nothing has to be set: you can calculate at once.'), more(`more-${wf.id}`, says.text, draw(q.more), { open: says.bad })];
-  }
-  /* the form of a simulation: Input in groups that say what they hold, Run / compare, Validation */
-  function partsPanel(wf, form) {
-    const q = partsOfForm(wf, shownFields(wf, form, P())), one = f => field(wf, f, form), text = f => { const x = form[f.k], o = (f.options || []).find(z => z[0] === x); return f.type === 'dataset' ? P().datasets.find(d => d.id === x)?.name || 'nothing chosen' : o ? o[1] : f.type === 'bool' ? (x ? f.label : '') : String(x ?? '') === '' ? '' : `${x}${f.unit ? ` ${f.unit}` : ''}`; };
-    const box = g => {
-      const fs = g.fields.filter(f => f.k), open = fs.some(f => checkField(f, f.type === 'dataset' && !P().datasets.some(d => d.id === form[f.k]) ? '' : form[f.k]).bad), first = fs.filter(f => f.type === 'num' && f.def !== undefined && f.def !== ''), ex = first.filter(f => String(form[f.k]) === String(f.def)).length;
-      return h('details', { class: 'group', open: open || heads.has(g.label), 'data-group': g.label, ontoggle: e => { if (e.target.open) heads.add(g.label); else heads.delete(g.label); } }, h('summary', {}, g.label, h('small', {}, fs.map(text).filter(Boolean).join(', ')), ex > 0 && h('small', { class: 'example' }, `${ex} of ${first.length} numbers are those of the example gel`)), g.fields.map(one));
-    };
-    const all = q.input.every(g => heads.has(g.label));
-    return [h('h3', { class: 'part' }, PARTS[0], q.input.length > 1 && h('button', { type: 'button', class: 'mini', id: 'groups-all', onclick: () => { q.input.forEach(g => (all ? heads.delete(g.label) : heads.add(g.label))); render(); } }, all ? 'Close all' : 'Open all')), q.intro.map(one), q.input.map(box),
-      h('h3', { class: 'part' }, PARTS[1]), q.run.length ? q.run.map(one) : h('p', { class: 'help' }, 'No further settings.'),
-      h('h3', { class: 'part' }, PARTS[2]), q.validation.map(one), wf.id !== 'sim-conv' && h('p', { class: 'help' }, 'Whether the numbers depend on the mesh and the time steps: “Mesh and time steps”. No calculation here shows that the model describes your gel.')];
   }
 
   /* ---------- actions ---------- */
@@ -256,25 +232,24 @@ export function createStudio({ project, render, setStatus, download, details, ch
   }
 
   function renderAll(ws, t) {
-    now = t; const T = tech(t), p = P(); v.tab[t] ||= t === 'sim' && !datasetsFor(p, t).length ? 'play' : T.kinds.length ? 'data' : T.workflows[0].id;       // a simulation needs no data
+    now = t; const T = tech(t), p = P(); v.tab[t] ||= T.kinds.length ? 'data' : T.workflows[0].id;
     if (v.selected && !p.datasets.some(d => d.id === v.selected.id)) v.selected = null;
     if (!el.side.isConnected) fill(ws, ...cols);
     const top = [el.center.scrollTop, el.panel.scrollTop], wf = wfNow(), tab = (id, label, n) => h('button', { type: 'button', role: 'tab', id: `tab-${id}`, title: T.workflows.find(w => w.id === id)?.title, 'aria-selected': String(v.tab[t] === id), onclick: () => { v.tab[t] = id; el.center.scrollTop = 0; keepFocus(render); } }, label, n > 0 && h('small', {}, ' ✓'));
     keepFocus(() => {
       sidebar();
-      const toy = T.play && v.tab[t] === 'play' && gelPlay(() => { v.tab[t] = T.workflows[0].id; render(); }), sel = datasetsFor(p, t).filter(d => plotted(d, t)), all = [...(T.play ? [['play', 'Play', 0]] : []), ...(T.kinds.length ? [['data', 'Data', 0]] : []), ...T.workflows.map(w => [w.id, tabName(w), resultsOf(w).length]), ['compare', `Results (${T.workflows.reduce((n, w) => n + resultsOf(w).length, 0)})`, 0]];
-      const bar = grouped(t) ? PARTS.map((name, k) => h('span', { class: 'tab-group' }, h('small', {}, name), all.filter(([id]) => id !== 'compare' && partOfTab(t, id) === k).map(q => tab(...q)), k === 1 && tab(...all.at(-1)))) : all.map(q => tab(...q));
+      const sel = datasetsFor(p, t).filter(d => plotted(d, t)), all = [...(T.kinds.length ? [['data', 'Data', 0]] : []), ...T.workflows.map(w => [w.id, tabName(w), resultsOf(w).length]), ['compare', `Results (${T.workflows.reduce((n, w) => n + resultsOf(w).length, 0)})`, 0]];
       const option = ([id, label, n]) => h('option', { value: id }, `${label}${n ? ' ✓' : ''}`);
-      fill(el.center, h('div', { id: 'tabs', role: 'tablist', 'aria-label': `Calculations of ${T.name}` }, bar),
-        h('label', { id: 'tab-pick-box' }, 'Show ', h('select', { id: 'tab-pick', value: v.tab[t], onchange: e => { v.tab[t] = e.target.value; el.center.scrollTop = 0; keepFocus(render); } }, grouped(t) ? PARTS.map((name, k) => h('optgroup', { label: name }, all.filter(([id]) => partOfTab(t, id) === k).map(option))) : all.map(option))),
-        toy ? toy.main : v.tab[t] === 'compare' ? compareView(resultGroups(t), (id, r) => { if (!id) return; v.tab[t] = id; if (r) v.shown[id] = r; render(); }) : wf && (resultView(wf) || !wf.kinds || list().length > 0) ? resultView(wf) || before(selection(p, wf)) : T.kinds.length && !list().length ? emptyState(t, T.kinds.map(k => KINDS[k].name.toLowerCase()), { choose, demo: tryExample }) : [drawRaw(sel), active() && dataTable(active())]);
-      fill(el.panel, toy ? toy.side : wf ? formPanel(wf) : dataPanel(active()));
+      fill(el.center, h('div', { id: 'tabs', role: 'tablist', 'aria-label': `Calculations of ${T.name}` }, all.map(q => tab(...q))),
+        h('label', { id: 'tab-pick-box' }, 'Show ', h('select', { id: 'tab-pick', value: v.tab[t], onchange: e => { v.tab[t] = e.target.value; el.center.scrollTop = 0; keepFocus(render); } }, all.map(option))),
+        v.tab[t] === 'compare' ? compareView(resultGroups(t), (id, r) => { if (!id) return; v.tab[t] = id; if (r) v.shown[id] = r; render(); }) : wf && (resultView(wf) || !wf.kinds || list().length > 0) ? resultView(wf) || before(selection(p, wf)) : T.kinds.length && !list().length ? emptyState(t, T.kinds.map(k => KINDS[k].name.toLowerCase()), { choose, demo: tryExample }) : [drawRaw(sel), active() && dataTable(active())]);
+      fill(el.panel, wf ? formPanel(wf) : dataPanel(active()));
     });
     [el.center.scrollTop, el.panel.scrollTop] = top;
   }
   /* a calculation without a result: its data, as far as they are shown in the plots; the others are named */
   function before(chosen) { const off = chosen.filter(d => !plotted(d)); return [drawRaw(chosen.filter(d => plotted(d))), off.length > 0 && h('p', { class: 'help', id: 'not-drawn' }, `Used by the calculation but not drawn (◉ is off): ${off.map(d => d.name).join(', ')}.`), h('p', { class: 'help', id: 'no-result' }, 'No result yet. Check the settings on the right and press the button.')]; }
-  const resultGroups = t => tech(t).workflows.map(wf => ({ wf, title: wf.title, errors: errors.get(wf.id), results: resultsOf(wf).map(q => { const r = asShown(q); return { r, stale: isStale(P(), wf, r) }; }) }));
+  const resultGroups = t => tech(t).workflows.map(wf => ({ wf, title: wf.title, errors: errors.get(wf.id), results: resultsOf(wf).map(r => ({ r, stale: isStale(P(), wf, r) })) }));
   /* the numbers under the page: results by state, and what is plotted and used */
   function summary(t) {
     const c = { current: 0, kept: 0, 'out of date': 0, refused: 0 }, ds = datasetsFor(P(), t);
@@ -290,10 +265,10 @@ export function createStudio({ project, render, setStatus, download, details, ch
   }
   const viewState = () => { const plot = Object.fromEntries(Object.entries(v.plot).map(([t, m]) => [t, Object.fromEntries(Object.entries(m).filter(([id]) => P().datasets.some(d => d.id === id)))]).filter(([, m]) => Object.keys(m).length)); return { tab: v.tab, active: v.active, ...(Object.keys(plot).length ? { plot } : {}) }; };
   return { render: renderAll, importFiles, demo, open, summary, techs: TECHS, demoForms: Object.assign({}, ...TECHS.map(T => Object.fromEntries(Object.entries(T.demoForms || {}).map(([id, f]) => [workflow(id) ? formKey(workflow(id)) : id, f])))), view: viewState, busy: () => runner.busy > 0,
-    reset(x = {}) { runner.cancel(); errors.clear(); plots.clear(); lastTargets = []; const ok = o => (o && typeof o === 'object' ? o : {}); Object.assign(v, { tab: Object.fromEntries(Object.entries(ok(x.tab)).filter(([t, id]) => tech(t) && (id === 'data' || id === 'compare' || (id === 'play' && tech(t).play) || workflow(id)?.tech === t))), active: { ...ok(x.active) }, selected: null, page: 0, shown: {}, plot: Object.fromEntries(Object.entries(ok(x.plot)).filter(([t]) => tech(t)).map(([t, m]) => [t, Object.fromEntries(Object.entries(ok(m)).filter(([, on]) => typeof on === 'boolean'))])) }); },
+    reset(x = {}) { runner.cancel(); errors.clear(); plots.clear(); lastTargets = []; const ok = o => (o && typeof o === 'object' ? o : {}); Object.assign(v, { tab: Object.fromEntries(Object.entries(ok(x.tab)).filter(([t, id]) => tech(t) && (id === 'data' || id === 'compare' || workflow(id)?.tech === t))), active: { ...ok(x.active) }, selected: null, page: 0, shown: {}, plot: Object.fromEntries(Object.entries(ok(x.plot)).filter(([t]) => tech(t)).map(([t, m]) => [t, Object.fromEntries(Object.entries(ok(m)).filter(([, on]) => typeof on === 'boolean'))])) }); },
     figures(t) {
       const p = P(), wf = workflow(v.tab[t]), out = [];
-      for (const w of wf ? [wf, ...tech(t).workflows.filter(q => q !== wf)] : tech(t).workflows) { const r = shownResult(w); if (r) { r.figures.forEach(f => out.push({ name: r.figures.length > 1 || f.title !== r.title ? `${w.title}: ${f.title}` : f.title, figure: f, result: r, stale: isStale(p, w, r) })); (r.maps || []).forEach(m => out.push({ name: `${w.title}: ${m.title}`, map: m, result: r, stale: isStale(p, w, r) })); } }
+      for (const w of wf ? [wf, ...tech(t).workflows.filter(q => q !== wf)] : tech(t).workflows) { const r = shownResult(w); if (r) { r.figures.forEach(f => out.push({ name: r.figures.length > 1 || f.title !== r.title ? `${w.title}: ${f.title}` : f.title, figure: f, result: r, stale: isStale(p, w, r) })); } }
       const raw = rawPlots(datasetsFor(p, t).filter(d => plotted(d, t))).map(q => ({ name: `Data: ${q.title}`, figure: { panels: [{ x: { label: q.xl, scale: 'linear' }, y: { label: q.yl, scale: 'linear' }, series: q.series.map(s => { const pts = s.points.filter(z => !s.dim.has(z.rowId)); return { name: s.name, slot: s.slot, kind: 'measured', x: pts.map(z => z.x), y: pts.map(z => z.y), row: pts.map(z => z.rowId) }; }) }] }, sources: q.series.map(s => { const d = p.datasets.find(z => z.id === s.id); return { dataset: d.name, file: fileOf(p, d).name, sha256: fileOf(p, d).sha256, stated: d.meta, leftOutLines: d.exclude }; }) }));
       const all = wf ? [...out, ...raw] : [...raw, ...out];
       return all.length ? figureSource(all) : null;

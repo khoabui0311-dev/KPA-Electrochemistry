@@ -28,10 +28,10 @@ export function sheetName(name, taken) {
   return x;
 }
 /* the column name of a role, such that an import finds the role and the unit by itself */
-const NAMES = { t: 'Time', E: 'Potential', V: 'Voltage', I: 'Current', M: 'Load', u: 'Displacement', soc: 'SOC', sig: 'Uncertainty', cycle: 'Cycle number' };
-const LOAD = { P: 'kPa', F: 'N', S: '%', D: 'µm', A: 'V' }, UNIT = { time: 's', volt: 'V', length: 'm', soc: 'fraction', count: '' };
+const NAMES = { t: 'Time', E: 'Potential', V: 'Voltage', I: 'Current', soc: 'SOC', cycle: 'Cycle number' };
+const UNIT = { time: 's', volt: 'V', soc: 'fraction', count: '' };
 export function columnName(kind, role, basis) {
-  const { q } = KINDS[kind].roles[role], name = NAMES[role] || (q === 'current' ? 'Current' : 'Voltage'), unit = q === 'current' ? basis : q === 'load' ? LOAD[basis] : UNIT[q];
+  const { q } = KINDS[kind].roles[role], name = NAMES[role] || (q === 'current' ? 'Current' : 'Voltage'), unit = q === 'current' ? basis : UNIT[q];
   return unit ? `${name} (${unit})` : name;
 }
 const joined = cells => (cells || []).join(' | ').slice(0, 32000);
@@ -93,8 +93,8 @@ export function collect(p, { tech = null, only = false, data = true, results = t
     const nameOf = id => p.spectra.find(x => x.id === id)?.name ?? id, ids = eis ? p.spectra.flatMap(x => resultsOf(p, x).map(() => [x.id, x.name])) : [];
     if (ids.length) hold('EIS results', ids.length, ids);
     if (eis) for (const o of p.series.filter(q => q.result)) hold(`EIS temperature series ${o.group}`, 1, o.result.points.flatMap(q => q.members).map(id => [id, nameOf(id)]));
-    // the names a result was saved with, as in its sheet; a circuit fit it was made from is named there too
-    for (const r of p.results) if (tech === null || r.tech === tech) hold(`${r.title}${r.kept ? ` ${r.label || 'kept'}` : ''}`, 1, [...r.inputs.datasets.map(d => [d.id, r.names[d.id] || d.id]), ...(r.inputs.linked?.fit ? [[r.inputs.linked.fit.id, `${nameOf(r.inputs.linked.fit.id)} (EIS fit)`]] : [])]);
+    // the names a result was saved with, as in its sheet
+    for (const r of p.results) if (tech === null || r.tech === tech) hold(`${r.title}${r.kept ? ` ${r.label || 'kept'}` : ''}`, 1, [...r.inputs.datasets.map(d => [d.id, r.names[d.id] || d.id])]);
   }
   return { sheets, data: nData, results: nResults, contents: { data: data ? [...spectra, ...sets].map(x => x.name) : [], results: held } };
 }

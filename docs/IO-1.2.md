@@ -14,7 +14,7 @@
 | `.xls`, `.xlsb`, `.ods`, workbook with a password | no | – | refused by name; save as `.xlsx` |
 | Project `.kpa.json` | yes | yes | version 3 as before; version 4 when it holds a workbook, which rc.8 refuses as "newer" |
 
-Excel works for every technique: EIS, CV, charge–discharge, polarization/LSV, OCV, current or potential against time, piezo, load/displacement.
+Excel works for every technique: EIS, CV, charge–discharge, polarization/LSV, OCV, current or potential against time.
 
 ## How a workbook is read
 
