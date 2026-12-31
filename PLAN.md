@@ -171,6 +171,7 @@ R1 to R8 were accepted in the independent review of #30 (d194b72).
 |---|---|---|---|---|---|
 | V1 | Wrong results and data loss: canceled save, close film currents, times and log units, peak of a short press | L | – | Each reported input gives the right value or none | **built**, not reviewed |
 | V2 | Kind of impedance in `.mpr`, measured capacity without mass or volume, pending and failed recovery copies, long names in warnings, qualification link | M | – | Each reported input is covered by a test | **built**, not reviewed |
+| V4 | Findings of the review of 2.1.0: discharge current of a file, fade after formation cycles, 1C of an unknown capacity, commas in an oven program, dates of a temperature log | M | V10 | `suite_gcd.test.mjs`, `version2.test.mjs`, `app/e2e/version2.mjs` | **built** as 2.1.1 |
 | V3 | Raw OCV training does not depend on later presses | M | – | An edit of a later press changes no training fit | separate pull request |
 
 **For the owner to decide** (the app only says what it does now):
